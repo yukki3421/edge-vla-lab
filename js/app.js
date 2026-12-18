@@ -48,6 +48,7 @@
     fltQuant: 'all',
     fltEngine: 'all',
     fltPassOnly: false,
+    fltOptChain: false,
     fltSearch: '',
     sortCol: 'totalMs',
     sortAsc: true,
@@ -918,6 +919,10 @@
     const handsonSet = new Set(DATA.hardware.filter(h => h.group === 'handson').map(h => h.id));
     const q = state.fltSearch.trim().toLowerCase();
 
+    if (state.fltOptChain) {
+      return DATA.runs.filter(r => r.optStep != null).sort((a, b) => a.optStep - b.optStep);
+    }
+
     return DATA.runs.filter(r => {
       if (state.fltModel !== 'all' && r.modelId !== state.fltModel) return false;
       if (state.fltHw === 'handson' && !handsonSet.has(r.hwId)) return false;
@@ -1184,9 +1189,9 @@
         <span class="kpi-sub">${bestEff ? `${esc(bestEff.platformLabel)} · ${fmt(bestEff.powerW, 1)}W · ${fmt(bestEff.powerW / bestEff.fps, 1)} J/帧` : '—'}</span>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Orin NX 16G / 香橙派 20T CPU 状态</span><span class="src-pill src-measured">真机摸底</span></div>
-        <span class="kpi-value" style="color:var(--color-warn)">Orin 5.37核 · OPi 4核</span>
-        <span class="kpi-sub">Orin 含 ROS2 5.37/8 核 (推理净增 +0.22 核)；香橙派仅 3 Ctrl + 1 AI 核</span>
+        <div class="kpi-top"><span class="kpi-label">Orin NX 16G / 香橙派 20T CPU 状态</span><span class="src-pill src-measured">真机实测</span></div>
+        <span class="kpi-value" style="color:var(--color-warn)">Orin 最忙核 82.9%</span>
+        <span class="kpi-sub">Orin NX 4 块 INT8 隔离进程占 0.83 核（峰 91%，无 CUDA Graph）；香橙派仅 3 Ctrl + 1 AI 核，尚未实测</span>
       </div>
     `;
 
@@ -1273,16 +1278,16 @@
           <td>12 核 Arm Neoverse-V3AE</td>
           <td>tegrastats 250ms 逐核均值</td>
           <td class="mono">0.76–1.01 核 (单核 100%)</td>
-          <td class="mono" style="color:var(--color-pass);font-weight:700;">0.04–0.16 核 (0.3%–1.4%)</td>
+          <td class="mono" style="color:var(--color-pass);font-weight:700;">0.04–0.16 核 (0.3%–1.4%)；最忙单核均值 5.0%–8.5%</td>
           <td class="wrap-cell">必须保持整图/双图 CUDA Graph，释放 >98.7% CPU 给真机 ROS2、相机驱动与 SLAM</td>
         </tr>
         <tr>
           <td><b>Jetson Orin NX 16G</b></td>
           <td>8 核 Arm Cortex-A78AE</td>
           <td>tegrastats 逐核 (含真机后台)</td>
-          <td class="mono">整机 5.37 核 (推理净增 +0.22 核)</td>
+          <td class="mono">h=50 隔离进程 0.83 核，最忙单核均值 82.9%；h=10 整机差分口径 5.37 核 (净增 +0.22)</td>
           <td class="mono">4 块拆块无法单 Graph</td>
-          <td class="wrap-cell">纯 TRT 零 PyTorch 可将整机内存从 14.24 GB 压至 7.62 GB，但算力与 25W 墙限制仅 0.95 FPS</td>
+          <td class="wrap-cell">纯 TRT 零 PyTorch 可将整机内存从 14.24 GB 压至 7.62 GB，但算力与 25W 墙限制仅 0.95 FPS；TRT 8.6 无 Graph 拆块逐层派发吃掉近 1 个 ARM 核（开 BlockingSync 仍 84.0%），CPU 同样吃紧</td>
         </tr>
         <tr>
           <td><b>香橙派 AIpro 20T</b></td>
@@ -1305,7 +1310,7 @@
           <td>14 核容器配额 (128 核宿主)</td>
           <td>/proc/self/stat 10s 稳态</td>
           <td class="mono">1.83 核 (64线程 OpenMP 抢占)</td>
-          <td class="mono">1.00–1.11 核 (限 4 线程)</td>
+          <td class="mono">1.00–1.11 核 (限 4 线程)；最忙单核均值 97%+ (CUDA 自旋等待)</td>
           <td class="wrap-cell">共享宿主机务必设置 OMP_NUM_THREADS=4 防线程抢占，可将 CPU 预处理从 1,132 ms 降至 9.8 ms</td>
         </tr>
       </tbody>
@@ -1631,6 +1636,11 @@
     $('flt-quant').addEventListener('change', e => { state.fltQuant = e.target.value; renderAll(); });
     $('flt-engine').addEventListener('change', e => { state.fltEngine = e.target.value; renderAll(); });
     $('flt-pass-only').addEventListener('change', e => { state.fltPassOnly = e.target.checked; renderAll(); });
+    $('flt-opt-chain').addEventListener('change', e => {
+      state.fltOptChain = e.target.checked;
+      if (e.target.checked) { state.sortCol = 'optStep'; state.sortAsc = true; }
+      renderAll();
+    });
     $('flt-search').addEventListener('input', e => { state.fltSearch = e.target.value; renderAll(); });
 
     // Accuracy model switcher

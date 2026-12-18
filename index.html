@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261218i">
+  <link rel="stylesheet" href="styles.css?v=20261218k">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -559,6 +559,10 @@
               <input type="checkbox" id="flt-pass-only">
               <span>仅看达标 (≥红线 FPS)</span>
             </label>
+            <label class="toggle-row" style="font-size:0.78rem;padding:0 4px;" title="只显示 LingBot 在 Thor T4000 上的 13 个优化阶段 (Step 0–12)，按步骤顺序排列，并忽略其他筛选条件">
+              <input type="checkbox" id="flt-opt-chain">
+              <span>仅看 12 步优化链 (Step 0–12)</span>
+            </label>
             <input type="search" id="flt-search" class="text-input" style="max-width:200px;font-family:var(--font-sans);" placeholder="搜索方案 / 备注...">
           </div>
 
@@ -926,10 +930,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261218i"></script>
-  <script src="js/engine.js?v=20261218i"></script>
-  <script src="js/charts.js?v=20261218i"></script>
-  <script src="js/app.js?v=20261218i"></script>
+  <script src="js/data.js?v=20261218k"></script>
+  <script src="js/engine.js?v=20261218k"></script>
+  <script src="js/charts.js?v=20261218k"></script>
+  <script src="js/app.js?v=20261218k"></script>
 </body>
 </html>
 

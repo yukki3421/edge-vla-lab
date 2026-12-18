@@ -166,7 +166,7 @@
      per-stage profiles (eta_c = F/(P*T), eta_b = W/(B*T)), with hierarchical
      fallback  (hw+model+class) -> (hw+model) -> (hw+class) -> (hw) -> prior.
      ====================================================================== */
-  const EXCLUDE_TAGS = ['bug', 'antipattern'];
+  const EXCLUDE_TAGS = ['bug', 'antipattern', 'opt_step'];
 
   function implClass(run) {
     const e = run.engine || '';

@@ -1583,14 +1583,16 @@
       "memNote": "显存 8.48 GB (JAX 张量 6.66)",
       "gpuUtil": 78.2,
       "gpuUtilPeak": 81,
-      "cpuUtilPct": 7.4,
-      "cpuCoresUsed": 1.03,
-      "cpuNote": "1.03 / 14 核配额",
+      "cpuUtilPct": 7.7,
+      "cpuCoresUsed": 1.08,
+      "cpuNote": "1.08 / 14 核配额；最忙单核均值 97.9% (峰 100%)，含 CUDA 自旋等待",
       "powerW": 273.6,
       "tempC": 56.5,
       "status": "pass",
       "tag": "ref",
-      "note": "绝对精度金标；功耗为 Thor 的 4.7×"
+      "note": "绝对精度金标；功耗为 Thor 的 4.7×",
+      "cpuMaxCorePct": 97.9,
+      "cpuPeakCorePct": 100
     },
     {
       "id": "bimanual_a800_pt_compile",
@@ -1618,14 +1620,16 @@
       "memNote": "显存 8.06 GB (张量 7.14)",
       "gpuUtil": 65.5,
       "gpuUtilPeak": 73,
-      "cpuUtilPct": 7.1,
-      "cpuCoresUsed": 1.0,
-      "cpuNote": "1.00 / 14 核配额",
+      "cpuUtilPct": 7.2,
+      "cpuCoresUsed": 1.01,
+      "cpuNote": "1.01 / 14 核配额；最忙单核均值 97.4% (峰 100%)，含 CUDA 自旋等待",
       "powerW": 249.3,
       "tempC": 52.9,
       "status": "pass",
       "tag": "ref",
-      "note": "JAX→PyTorch 权重转换 100% 无损 (0.067°)"
+      "note": "JAX→PyTorch 权重转换 100% 无损 (0.067°)",
+      "cpuMaxCorePct": 97.4,
+      "cpuPeakCorePct": 100
     },
     {
       "id": "bimanual_t4000_bf16",
@@ -1655,13 +1659,14 @@
       "gpuUtilPeak": 95,
       "cpuUtilPct": 0.9,
       "cpuCoresUsed": 0.11,
-      "cpuNote": "0.11 / 12 核 (峰 17%)",
+      "cpuNote": "0.11 / 12 核；最忙单核均值 8.5% (峰 17%)",
       "powerW": 57.6,
       "tempC": 64.0,
       "status": "pass",
       "tag": "baseline",
       "note": "Thor 端侧 BF16 基准 (vs JAX 仅差 0.068°)",
-      "cpuPeakCorePct": 17
+      "cpuPeakCorePct": 17,
+      "cpuMaxCorePct": 8.5
     },
     {
       "id": "bimanual_t4000_fp8",
@@ -1691,7 +1696,7 @@
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.8,
       "cpuCoresUsed": 0.09,
-      "cpuNote": "0.09 / 12 核",
+      "cpuNote": "0.09 / 12 核；最忙单核均值 5.6% (峰 28%)",
       "powerW": 60.5,
       "tempC": 62.4,
       "status": "pass",
@@ -1704,7 +1709,8 @@
         "expert": 40.71,
         "nonGraphSum": 89.04
       },
-      "cpuPeakCorePct": 28
+      "cpuPeakCorePct": 28,
+      "cpuMaxCorePct": 5.6
     },
     {
       "id": "bimanual_t4000_nvfp4",
@@ -1734,7 +1740,7 @@
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.8,
       "cpuCoresUsed": 0.1,
-      "cpuNote": "0.10 / 12 核",
+      "cpuNote": "0.10 / 12 核；最忙单核均值 6.6% (峰 11%)",
       "powerW": 58.1,
       "tempC": 62.4,
       "status": "pass",
@@ -1747,7 +1753,8 @@
         "expert": 37.04,
         "nonGraphSum": 76.47
       },
-      "cpuPeakCorePct": 11
+      "cpuPeakCorePct": 11,
+      "cpuMaxCorePct": 6.6
     },
     {
       "id": "bimanual_t4000_int8",
@@ -1777,7 +1784,7 @@
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.6,
       "cpuCoresUsed": 0.08,
-      "cpuNote": "0.08 / 12 核",
+      "cpuNote": "0.08 / 12 核；最忙单核均值 5.0% (峰 11%)",
       "powerW": 52.6,
       "tempC": 59.8,
       "status": "pass",
@@ -1790,7 +1797,8 @@
         "expert": 45.64,
         "nonGraphSum": 96.14
       },
-      "cpuPeakCorePct": 11
+      "cpuPeakCorePct": 11,
+      "cpuMaxCorePct": 5.0
     },
     {
       "id": "bimanual_orin_int8",
@@ -1818,10 +1826,10 @@
       "memNote": "整机峰 8.58 GB (CUDA 增量 2.70)",
       "gpuUtil": 96.9,
       "gpuUtilPeak": 99,
-      "cpuUtilPct": null,
-      "cpuCoresUsed": null,
-      "cpuNetCores": 0.22,
-      "cpuNote": "同架构净增约 +0.22 核",
+      "cpuUtilPct": 10.4,
+      "cpuCoresUsed": 0.83,
+      "cpuNetCores": 0.83,
+      "cpuNote": "隔离进程 0.83 / 8 核；最忙单核均值 82.9% (峰 91%)，开 BlockingSync 仍 84.0%；整机含 ROS2 后台 75.9% / 6.07 核、最忙单核 95.3%",
       "powerW": 24.4,
       "tempC": 59.0,
       "status": "fail",
@@ -1833,7 +1841,9 @@
         "vlm": 603.37,
         "expert": 348.72,
         "nonGraphSum": 1151.74
-      }
+      },
+      "cpuMaxCorePct": 82.9,
+      "cpuPeakCorePct": 91
     },
     {
       "id": "lb_a800_bf16_unpinned",
@@ -2320,7 +2330,7 @@
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "PyTorch BF16 (Eager 基线)",
+      "scheme": "Step 0 起点: PyTorch BF16 Eager (无图/无量化/无融合)",
       "engine": "PyTorch",
       "quant": "BF16",
       "cudaGraph": false,
@@ -2356,14 +2366,15 @@
       },
       "cpuMaxCorePct": 93.9,
       "powerGpuW": 16.0,
-      "cpuPeakCorePct": 100
+      "cpuPeakCorePct": 100,
+      "optStep": 0
     },
     {
       "id": "lb_t4000_bf16_dualgraph",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "PyTorch BF16 (双图 CUDAGraph)",
+      "scheme": "Step 1: +双静态 CUDA Graph (BF16)",
       "engine": "PyTorch",
       "quant": "BF16",
       "cudaGraph": true,
@@ -2399,7 +2410,8 @@
       },
       "cpuMaxCorePct": 7.3,
       "powerGpuW": 21.5,
-      "cpuPeakCorePct": 15
+      "cpuPeakCorePct": 15,
+      "optStep": 1
     },
     {
       "id": "lb_t4000_fp16_dualgraph",
@@ -2529,7 +2541,7 @@
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 3: Hybrid TRT FP8 + FP8 MoE (未融合)",
+      "scheme": "Step 3: +专家 MoE 换自写 FP8 Triton 核 (未融合)",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8",
       "cudaGraph": true,
@@ -2565,7 +2577,8 @@
       },
       "cpuMaxCorePct": 9.0,
       "powerGpuW": 21.9,
-      "cpuPeakCorePct": 18
+      "cpuPeakCorePct": 18,
+      "optStep": 3
     },
     {
       "id": "lb_t4000_trt_nvfp4_moe",
@@ -2613,7 +2626,7 @@
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 4: TRT FP8 + cuDNN BF16 SDPA",
+      "scheme": "Step 4: +cuDNN BF16 SDPA 注意力",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8",
       "cudaGraph": true,
@@ -2633,7 +2646,7 @@
       "gpuUtil": 91.6,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
-      "cpuCoresUsed": 0.21,
+      "cpuCoresUsed": 0.18,
       "cpuMaxCorePct": 10.6,
       "cpuNote": "均值 1.5% (最忙单核 10.6%)",
       "powerW": 45.6,
@@ -2648,14 +2661,15 @@
         "vlm": 50.1,
         "expert": 191.5,
         "nonGraphSum": 268.6
-      }
+      },
+      "optStep": 4
     },
     {
       "id": "lb_t4000_step6_mrope",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 6: +静态KV + 合并QKV + Triton mRoPE",
+      "scheme": "Step 6: +合并 QKV/Shared + Triton mRoPE (首破 4 FPS)",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8",
       "cudaGraph": true,
@@ -2675,7 +2689,7 @@
       "gpuUtil": 96.4,
       "gpuUtilPeak": 97,
       "cpuUtilPct": 1.7,
-      "cpuCoresUsed": 0.24,
+      "cpuCoresUsed": 0.2,
       "cpuMaxCorePct": 11.3,
       "cpuNote": "均值 1.7% (最忙单核 11.3%)",
       "powerW": 47.7,
@@ -2690,14 +2704,15 @@
         "vlm": 50.1,
         "expert": 155.5,
         "nonGraphSum": 232.6
-      }
+      },
+      "optStep": 6
     },
     {
       "id": "lb_t4000_step8_vitgraph",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 8: +AdaRMS融合 + 静态 ViT Graph",
+      "scheme": "Step 8: +去 ViT 同步 + 静态 ViT Graph",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8",
       "cudaGraph": true,
@@ -2717,7 +2732,7 @@
       "gpuUtil": 94.7,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.2,
-      "cpuCoresUsed": 0.17,
+      "cpuCoresUsed": 0.14,
       "cpuMaxCorePct": 6.8,
       "cpuNote": "均值 1.2% (最忙单核骤降至 6.8%)",
       "powerW": 51.3,
@@ -2732,14 +2747,15 @@
         "vlm": 50.1,
         "expert": 136.5,
         "nonGraphSum": 206.6
-      }
+      },
+      "optStep": 8
     },
     {
       "id": "lb_t4000_step9_router_fp8",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 9: 全FP8 融合 (Router+自清零)",
+      "scheme": "Step 9: +融合 Router + 自清零 (全 FP8 无损版)",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8",
       "cudaGraph": true,
@@ -2759,7 +2775,7 @@
       "gpuUtil": 85.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.6,
-      "cpuCoresUsed": 0.22,
+      "cpuCoresUsed": 0.19,
       "cpuMaxCorePct": 7.6,
       "cpuNote": "均值 1.6% (最忙单核 7.6%)",
       "powerW": 52.9,
@@ -2774,14 +2790,15 @@
         "vlm": 50.2,
         "expert": 121.3,
         "nonGraphSum": 191.5
-      }
+      },
+      "optStep": 9
     },
     {
       "id": "lb_t4000_step10_vlm_nvfp4",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 10: 融合版 + TRT NVFP4 VLM",
+      "scheme": "Step 10: +VLM 换 TRT NVFP4 引擎",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8+NVFP4",
       "cudaGraph": true,
@@ -2801,7 +2818,7 @@
       "gpuUtil": 92.7,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.9,
-      "cpuCoresUsed": 0.27,
+      "cpuCoresUsed": 0.23,
       "cpuMaxCorePct": 7.9,
       "cpuNote": "均值 1.9% (最忙单核 7.9%)",
       "powerW": 51.6,
@@ -2816,14 +2833,15 @@
         "vlm": 46.44,
         "expert": 121.4,
         "nonGraphSum": 187.84
-      }
+      },
+      "optStep": 10
     },
     {
       "id": "lb_t4000_step11_moe_nvfp4",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 11: +sm_110a 硬件解包 4-bit NVFP4 MoE",
+      "scheme": "Step 11: +专家 MoE 升 4-bit NVFP4 (sm_110a)",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8+NVFP4",
       "cudaGraph": true,
@@ -2843,7 +2861,7 @@
       "gpuUtil": 82.2,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
-      "cpuCoresUsed": 0.21,
+      "cpuCoresUsed": 0.18,
       "cpuMaxCorePct": 7.2,
       "cpuNote": "均值 1.5% (最忙单核 7.2%)",
       "powerW": 50.8,
@@ -2858,14 +2876,15 @@
         "vlm": 46.44,
         "expert": 103.58,
         "nonGraphSum": 170.02
-      }
+      },
+      "optStep": 11
     },
     {
       "id": "lb_t4000_step12_nvfp4_fp8dense",
       "modelId": "lingbot_vla_v2",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "Step 12: 满血 NVFP4 MoE + 原生 FP8 稠密层",
+      "scheme": "Step 12: +专家稠密层压原生 FP8 (满血版)",
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8+NVFP4",
       "cudaGraph": true,
@@ -2885,7 +2904,7 @@
       "gpuUtil": 93.6,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.8,
-      "cpuCoresUsed": 0.25,
+      "cpuCoresUsed": 0.22,
       "cpuMaxCorePct": 7.6,
       "cpuNote": "均值 1.8% (最忙单核 7.6%，释放 >98% CPU)",
       "powerW": 50.0,
@@ -2900,7 +2919,142 @@
         "vlm": 46.44,
         "expert": 90.68,
         "nonGraphSum": 157.12
-      }
+      },
+      "optStep": 12
+    },
+    {
+      "id": "lb_t4000_step2_vlm_fp8",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "Step 2: +VLM 转 TRT FP8 引擎",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "FP8",
+      "cudaGraph": true,
+      "scope": "val_64 (12 步优化链 · 第 2 步)",
+      "totalMs": 386.76,
+      "modelMs": 376.24,
+      "fps": 2.59,
+      "speedup": 1.74,
+      "cosineMean": 0.9996,
+      "cosineMin": null,
+      "maeDeg": 0.08,
+      "gt10Deg": 0.77,
+      "gt50Deg": 1.97,
+      "sizeGB": 9.03,
+      "memPeakGB": 25.39,
+      "memNote": "GPU显存 9.38 GB / RSS 25.39 GB",
+      "gpuUtil": 90.2,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.1,
+      "cpuCoresUsed": 0.13,
+      "cpuMaxCorePct": 8.2,
+      "cpuNote": "均值 1.1% (最忙单核均值 8.2%)",
+      "powerW": 46.2,
+      "powerGpuW": 21.1,
+      "tempC": 61.4,
+      "status": "warn",
+      "tag": "opt_step",
+      "note": "36L VLM 主干 7.27→3.54 GB，Prefill 95.6→50.1 ms；动作专家仍为 BF16",
+      "stages": {
+        "cpu": 10.52,
+        "vision": 27.0,
+        "vlm": 50.1,
+        "expert": 299.5,
+        "nonGraphSum": 376.6
+      },
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "bf16"
+      },
+      "optStep": 2
+    },
+    {
+      "id": "lb_t4000_step5_static_kv",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "Step 5: +预分配静态 KV 缓冲",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "FP8",
+      "cudaGraph": true,
+      "scope": "val_64 (12 步优化链 · 第 5 步)",
+      "totalMs": 266.9,
+      "modelMs": 256.1,
+      "fps": 3.75,
+      "speedup": 2.52,
+      "cosineMean": 0.99961,
+      "cosineMin": 0.9983,
+      "maeDeg": 0.123,
+      "gt10Deg": 0.77,
+      "gt50Deg": 1.97,
+      "sizeGB": 7.68,
+      "memPeakGB": 23.97,
+      "memNote": "GPU显存 7.88 GB / RSS 23.97 GB",
+      "gpuUtil": 85.2,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.5,
+      "cpuCoresUsed": 0.18,
+      "cpuMaxCorePct": 9.5,
+      "cpuNote": "均值 1.5% (最忙单核均值 9.5%)",
+      "powerW": 45.7,
+      "powerGpuW": 22.1,
+      "tempC": 62.5,
+      "status": "warn",
+      "tag": "opt_step",
+      "note": "消除 720 次 KV torch.cat 与 72 次入口拷贝，动作专家 191.5→179.3 ms",
+      "stages": {
+        "cpu": 10.8,
+        "vision": 27.0,
+        "vlm": 50.1,
+        "expert": 179.3,
+        "nonGraphSum": 256.4
+      },
+      "optStep": 5
+    },
+    {
+      "id": "lb_t4000_step7_adarms",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "Step 7: +36L AdaRMS 合并 + Triton 归一化核",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "FP8",
+      "cudaGraph": true,
+      "scope": "val_64 (12 步优化链 · 第 7 步)",
+      "totalMs": 224.1,
+      "modelMs": 213.35,
+      "fps": 4.46,
+      "speedup": 3.0,
+      "cosineMean": 0.99962,
+      "cosineMin": 0.9985,
+      "maeDeg": 0.123,
+      "gt10Deg": 0.77,
+      "gt50Deg": 1.97,
+      "sizeGB": 7.68,
+      "memPeakGB": 24.46,
+      "memNote": "GPU显存 8.49 GB / RSS 24.46 GB",
+      "gpuUtil": 90.0,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.8,
+      "cpuCoresUsed": 0.22,
+      "cpuMaxCorePct": 12.2,
+      "cpuNote": "均值 1.8% (最忙单核均值 12.2%)",
+      "powerW": 50.3,
+      "powerGpuW": 24.3,
+      "tempC": 63.7,
+      "status": "pass",
+      "tag": "opt_step",
+      "note": "AdaRMS 投影 1,440→10 次，减约 10,000 个小核，动作专家 155.5→136.5 ms",
+      "stages": {
+        "cpu": 10.75,
+        "vision": 27.0,
+        "vlm": 50.1,
+        "expert": 136.5,
+        "nonGraphSum": 213.6
+      },
+      "optStep": 7
     }
   ],
   "lingbotExpertInternal": [
