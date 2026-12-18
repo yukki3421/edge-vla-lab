@@ -1,0 +1,940 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
+  <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
+  <link rel="stylesheet" href="styles.css?v=20261218h">
+</head>
+<body>
+  <!-- Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-row">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/>
+            <line x1="9" y1="2" x2="9" y2="6"/><line x1="15" y1="2" x2="15" y2="6"/>
+            <line x1="9" y1="18" x2="9" y2="22"/><line x1="15" y1="18" x2="15" y2="22"/>
+            <line x1="2" y1="9" x2="6" y2="9"/><line x1="2" y1="15" x2="6" y2="15"/>
+            <line x1="18" y1="9" x2="22" y2="9"/><line x1="18" y1="15" x2="22" y2="15"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="app-title">Edge VLA 硬件协同与实测实验台</h1>
+          <span class="app-subtitle">Robotics Edge Chip Benchmark &amp; Roofline Co-Design Lab</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-sidebar-toggle" class="btn btn-soft" title="展开或收起左侧假设推演参数栏">
+          <span id="sidebar-toggle-text">⚙ 展开推演参数</span>
+        </button>
+        <select id="hw-select" class="select-control" title="选择目标 GPU / NPU 硬件平台"></select>
+        <button type="button" id="btn-snapshot" class="btn btn-soft" title="保存当前左侧理论配置为基准 A 用于 A/B 对比">
+          <span>保存理论快照 A</span>
+          <span id="snapshot-badge" class="badge badge-info hidden">A</span>
+        </button>
+        <button type="button" id="btn-open-add" class="btn btn-primary">+ 新增 / 导入实测</button>
+        <button type="button" id="btn-export-json" class="btn" title="导出完整 benchmarks.json (含新增记录)">导出 JSON</button>
+      </div>
+    </div>
+
+    <div class="header-row header-row-secondary">
+      <div class="model-pills" id="model-pills" role="group" aria-label="评测 VLA 模型切换"></div>
+      <div class="handson-chips" id="handson-chips" role="group" aria-label="手头 4 款实测芯片快捷切换"></div>
+    </div>
+  </header>
+
+  <div class="app-shell sidebar-collapsed" id="app-shell">
+    <!-- Collapsible Left Co-Design Parameter Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:0.84rem;font-weight:700;color:var(--text-primary);">假设推演计算器 (What-If)</span>
+        <button type="button" id="btn-reset-params" class="btn btn-ghost" style="padding:2px 7px;font-size:0.76rem;">恢复芯片默认</button>
+      </div>
+      <div class="whatif-banner">
+        <strong>注意区分：公式推算 ≠ 真机实测</strong>
+        调整下方参数仅重算右侧的「公式推算」和 Roofline / Cost Model，<b>不会改动</b>你的真机实测表格与图表。
+      </div>
+
+      <!-- Group 1: Model & VLA Input -->
+      <details class="param-group" open>
+        <summary class="param-group-summary">
+          <span class="group-index">01</span>
+          <span>VLA 输入与实时性目标</span>
+        </summary>
+        <div class="param-group-body">
+          <div class="field-block">
+            <div class="field-label-row">
+              <label class="field-label" for="inp-target-fps">业务控制频率红线 (Target FPS)</label>
+              <span class="field-val" id="val-target-fps">4.0 FPS (250ms)</span>
+            </div>
+            <input type="range" id="inp-target-fps" class="range-input" min="2" max="20" step="0.5" value="4">
+            <div class="quick-chips" data-target="inp-target-fps">
+              <button type="button" class="chip-btn active" data-val="4">4 FPS</button>
+              <button type="button" class="chip-btn" data-val="5">5 FPS</button>
+              <button type="button" class="chip-btn" data-val="10">10 FPS</button>
+              <button type="button" class="chip-btn" data-val="15">15 FPS</button>
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label" for="inp-cameras">相机路数</label>
+                <span class="field-val" id="val-cameras">3 路</span>
+              </div>
+              <input type="range" id="inp-cameras" class="range-input" min="1" max="4" step="1" value="3">
+            </div>
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label" for="inp-steps">去噪步数 S</label>
+                <span class="field-val" id="val-steps">10 步</span>
+              </div>
+              <input type="range" id="inp-steps" class="range-input" min="1" max="20" step="1" value="10">
+            </div>
+          </div>
+
+          <div class="field-block">
+            <div class="field-label-row">
+              <label class="field-label" for="inp-horizon">Action Horizon (动作块长度)</label>
+              <span class="field-val" id="val-horizon">10 步</span>
+            </div>
+            <input type="range" id="inp-horizon" class="range-input" min="5" max="100" step="5" value="10">
+            <div class="quick-chips" data-target="inp-horizon">
+              <button type="button" class="chip-btn" data-val="10">h=10</button>
+              <button type="button" class="chip-btn" data-val="25">h=25</button>
+              <button type="button" class="chip-btn" data-val="50">h=50</button>
+              <button type="button" class="chip-btn" data-val="100">h=100</button>
+            </div>
+          </div>
+          <div class="sidebar-hint" id="model-arch-hint"></div>
+        </div>
+      </details>
+
+      <!-- Group 2: Per-Module Quantization & Runtime -->
+      <details class="param-group" open>
+        <summary class="param-group-summary">
+          <span class="group-index">02</span>
+          <span>分模块精度与推理引擎</span>
+        </summary>
+        <div class="param-group-body">
+          <div class="field-block">
+            <span class="field-label">一键载入当前芯片已实测方案</span>
+            <div class="quick-chips" id="tested-scheme-chips"></div>
+          </div>
+          <div id="scheme-match-status" class="scheme-match-box"></div>
+          <div class="field-grid-3">
+            <div class="field-block">
+              <label class="field-label" for="sel-prec-vision">视觉 ViT</label>
+              <select id="sel-prec-vision" class="select-control" style="padding:4px 5px;font-size:0.78rem;">
+                <option value="bf16">BF16</option>
+                <option value="fp16">FP16</option>
+                <option value="fp8">FP8</option>
+                <option value="int8">INT8</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label class="field-label" for="sel-prec-vlm">VLM 主干</label>
+              <select id="sel-prec-vlm" class="select-control" style="padding:4px 5px;font-size:0.78rem;">
+                <option value="bf16">BF16</option>
+                <option value="fp16">FP16</option>
+                <option value="fp8">FP8</option>
+                <option value="int8">INT8</option>
+                <option value="nvfp4">NVFP4</option>
+                <option value="w4a16">W4A16</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label class="field-label" for="sel-prec-expert">动作专家</label>
+              <select id="sel-prec-expert" class="select-control" style="padding:4px 5px;font-size:0.78rem;">
+                <option value="bf16">BF16</option>
+                <option value="fp16">FP16</option>
+                <option value="fp8">FP8</option>
+                <option value="int8">INT8</option>
+                <option value="nvfp4">NVFP4</option>
+                <option value="w4a16">W4A16</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label class="field-label" for="sel-runtime">推理引擎形态</label>
+            <select id="sel-runtime" class="select-control" style="font-size:0.8rem;">
+              <option value="trt">TensorRT 静态整图 (推荐)</option>
+              <option value="hybrid">Hybrid TRT + 融合 Triton MoE</option>
+              <option value="pytorch">PyTorch Eager / Compile</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <span>启用静态 CUDA Graph 捕获</span>
+            <input type="checkbox" id="chk-cuda-graph" checked>
+          </label>
+          <label class="toggle-row">
+            <span>Roofline 采用实测带宽 (关闭=理论峰值)</span>
+            <input type="checkbox" id="chk-measured-bw" checked>
+          </label>
+        </div>
+      </details>
+
+      <!-- Group 3: System Reserve & Efficiency Calibration -->
+      <details class="param-group">
+        <summary class="param-group-summary">
+          <span class="group-index">03</span>
+          <span>系统预留与利用率校准</span>
+        </summary>
+        <div class="param-group-body">
+          <div class="field-block">
+            <div class="field-label-row">
+              <label class="field-label" for="inp-ros-reserve">统一内存 OS / ROS2 / SLAM 预留</label>
+              <span class="field-val" id="val-ros-reserve">2.5 GB</span>
+            </div>
+            <input type="range" id="inp-ros-reserve" class="range-input" min="0" max="12" step="0.5" value="2.5">
+          </div>
+
+          <div class="field-block">
+            <label class="field-label" for="sel-cal-mode">Cost model 效率系数来源</label>
+            <select id="sel-cal-mode" class="select-control" style="font-size:0.8rem;">
+              <option value="fit">实测反推 η（默认，分层回退）</option>
+              <option value="prior">先验 η（手工经验值，仅作对照）</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <span>手动覆写有效算力 / 带宽利用率</span>
+            <input type="checkbox" id="chk-eff-override">
+          </label>
+
+          <div id="eff-override-box" class="field-grid-2 hidden">
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label" for="inp-comp-eff">算力达成率</label>
+                <span class="field-val" id="val-comp-eff">28%</span>
+              </div>
+              <input type="range" id="inp-comp-eff" class="range-input" min="10" max="90" step="2" value="28">
+            </div>
+            <div class="field-block">
+              <div class="field-label-row">
+                <label class="field-label" for="inp-bw-eff">带宽达成率</label>
+                <span class="field-val" id="val-bw-eff">70%</span>
+              </div>
+              <input type="range" id="inp-bw-eff" class="range-input" min="15" max="95" step="2" value="70">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Group 4: Custom Hardware Override -->
+      <details class="param-group" id="group-hw-override">
+        <summary class="param-group-summary">
+          <span class="group-index">04</span>
+          <span>自定义芯片参数覆盖</span>
+        </summary>
+        <div class="param-group-body">
+          <label class="toggle-row">
+            <span>启用硬件参数手动覆写 (What-If)</span>
+            <input type="checkbox" id="chk-hw-override">
+          </label>
+          <div id="hw-override-fields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="field-grid-2">
+              <div class="field-block">
+                <label class="field-label">内存容量 (GB)</label>
+                <input type="number" id="ov-mem" class="num-input" min="4" max="256" step="4" value="64">
+              </div>
+              <div class="field-block">
+                <label class="field-label">内存带宽 (GB/s)</label>
+                <input type="number" id="ov-bw" class="num-input" min="16" max="3000" step="8" value="242">
+              </div>
+            </div>
+            <div class="field-grid-3">
+              <div class="field-block">
+                <label class="field-label">FP16 (T)</label>
+                <input type="number" id="ov-fp16" class="num-input" min="1" max="1000" step="5" value="150">
+              </div>
+              <div class="field-block">
+                <label class="field-label">FP8/INT8 (T)</label>
+                <input type="number" id="ov-int8" class="num-input" min="1" max="2000" step="10" value="300">
+              </div>
+              <div class="field-block">
+                <label class="field-label">FP4 (T)</label>
+                <input type="number" id="ov-fp4" class="num-input" min="1" max="3000" step="10" value="600">
+              </div>
+            </div>
+            <div class="field-grid-2">
+              <div class="field-block">
+                <label class="field-label">CPU 核数</label>
+                <input type="number" id="ov-cpu" class="num-input" min="2" max="64" step="1" value="12">
+              </div>
+              <div class="field-block">
+                <label class="field-label">额定 TDP (W)</label>
+                <input type="number" id="ov-tdp" class="num-input" min="5" max="600" step="5" value="70">
+              </div>
+            </div>
+          </div>
+          <div class="sidebar-hint" id="hw-spec-summary"></div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Navigation Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="分析视图切换">
+        <button type="button" class="tab-btn active" role="tab" data-tab="overview"><span class="tab-num">1</span>总览与六重约束</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="roofline"><span class="tab-num">2</span>Roofline &amp; Cost Model</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="benchmarks"><span class="tab-num">3</span>实测总表与分阶段拆解</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="resources"><span class="tab-num">4</span>内存 / CPU 核数 / 能效</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="accuracy"><span class="tab-num">5</span>精度长尾与真机误差</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="matrix"><span class="tab-num">6</span>芯片选型库与 A/B 对比</button>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW & 6 CONSTRAINTS -->
+      <section id="tab-overview" class="tab-panel active">
+        <div id="exec-summary-banner" class="exec-summary-card"></div>
+        <div class="kpi-grid" id="overview-kpis"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">机器人端侧 VLA 六重硬件协同约束体检 (C1–C6)</h2>
+              <p class="card-desc" id="constraints-subtitle">随左侧芯片、模型、步数与精度参数实时重算</p>
+            </div>
+            <div id="constraints-summary-badge"></div>
+          </div>
+          <div class="constraints-grid" id="constraints-grid"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="pareto-title">帧率 × 余弦精度 × 功耗帕累托气泡图</h2>
+                <p class="card-desc">越往右上越优（帧率高 + 精度高）；气泡大小代表稳态功耗 (W)，虚线为控制频率红线</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-pareto"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">端到端总延迟 &amp; 稳态功耗双栏对比</h2>
+                <p class="card-desc">横向对比云端 / 3090 / Thor / Orin 在当前模型下的速度与功耗差距</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-lat-power"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">核心工程攻关与跨平台发现摘要</h2>
+              <p class="card-desc" id="findings-desc">仅显示与当前所选模型相关的工程攻关结论</p>
+            </div>
+          </div>
+          <div class="findings-grid" id="findings-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ROOFLINE & COST MODEL -->
+      <section id="tab-roofline" class="tab-panel">
+        <div class="guide-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.9rem;font-weight:700;color:var(--text-primary);">30 秒看懂本页（怎么给导师讲 Roofline 与 Cost Model）</span>
+            <span class="badge badge-info">大白话导览</span>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <b>① Roofline 折线图看什么（§3）</b>
+              每条折线是一块芯片的理论天花板：<b>左半段斜坡 = 内存带宽上限，右半段平顶 = 算力上限</b>。点落在斜坡下方（如动作专家）说明<b>卡带宽</b>；落在平顶下方（如视觉/VLM）说明<b>卡算力</b>。
+            </div>
+            <div class="guide-item">
+              <b>② Cost Model 与 η 系数是什么（§1·§4）</b>
+              真机跑不满纸面峰值，所以我们用你的分阶段实测数据反推出芯片“实际发挥了几成”（<b>η<sub>c</sub> 算力达成率、η<sub>b</sub> 带宽达成率</b>）。§4 条形图里<b>实色 = 理想极限，斜纹 = 没跑满的效率损失</b>。
+            </div>
+            <div class="guide-item">
+              <b>③ 怎么区分实测与外推（§2·§5·§6）</b>
+              标 <span class="src-pill src-measured">实测反推</span> 表示用该芯片真机数据标定过（同模型中位误差 ~10%）；标 <span class="src-pill src-prior">先验外推</span>（如香橙派 20T）表示还没跑出阶段数据，只是按经验估算量级。
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§1 建模规格：Roofline 模型 + 标定 Cost Model</h2>
+              <p class="card-desc">先给出可复现的数学定义与假设，再用实测分阶段数据反推效率系数并做留一法（LOO）验证</p>
+            </div>
+            <span class="badge badge-info">1 MAC = 2 FLOPs · GFLOP ÷ TFLOPS = ms</span>
+          </div>
+          <div class="grid-2">
+            <div class="spec-card">
+              <div class="spec-title"><span class="badge badge-info">A</span> Roofline 模型（理想上界）</div>
+              <div class="formula-block">
+                <div class="f-line"><span class="f-name">算术强度</span><span class="f-eq">AI = F / W</span><span class="f-note">FLOPs / Byte</span></div>
+                <div class="f-line"><span class="f-name">屋顶线</span><span class="f-eq">P<sub>att</sub>(AI) = min( P<sub>peak</sub>(prec), B<sub>eff</sub> · AI )</span></div>
+                <div class="f-line"><span class="f-name">拐点</span><span class="f-eq">AI* = P<sub>peak</sub> / B<sub>eff</sub></span><span class="f-note">AI &lt; AI* ⇒ 带宽受限</span></div>
+                <div class="f-line"><span class="f-name">理想耗时</span><span class="f-eq">T<sub>ideal,m</sub> = max( F<sub>m</sub> / P<sub>peak</sub>, W<sub>m</sub> / B<sub>eff</sub> )</span></div>
+              </div>
+              <div class="spec-sub">工作量缩放（相对模型基准静态图 F⁰ / W⁰）</div>
+              <div class="formula-block compact">
+                <div class="f-line"><span class="f-eq">F<sub>vis</sub> = F⁰ · N<sub>cam</sub>/N⁰</span><span class="f-note">3 路相机 ViT</span></div>
+                <div class="f-line"><span class="f-eq">F<sub>vlm</sub> = F⁰ · P/P⁰,  P = N<sub>cam</sub>·t<sub>img</sub> + t<sub>text</sub></span></div>
+                <div class="f-line"><span class="f-eq">F<sub>exp</sub> = F⁰ · (h/h⁰) · (S/S⁰)</span><span class="f-note">h: horizon, S: 去噪步数</span></div>
+                <div class="f-line"><span class="f-eq">W<sub>exp</sub> = W⁰ · (S/S⁰) · b(prec)/2</span><span class="f-note">每步重读权重</span></div>
+                <div class="f-line"><span class="f-eq">b: BF16/FP16 = 2 · FP8/INT8 = 1 · NVFP4 = 0.5625 B</span></div>
+              </div>
+            </div>
+            <div class="spec-card">
+              <div class="spec-title"><span class="badge badge-pass">B</span> Cost Model（效率折算 + 实测标定）</div>
+              <div class="formula-block">
+                <div class="f-line"><span class="f-name">模块耗时</span><span class="f-eq">T<sub>m</sub> = max( F<sub>m</sub> / (η<sub>c</sub>·P<sub>peak</sub>), W<sub>m</sub> / (η<sub>b</sub>·B<sub>eff</sub>) )</span></div>
+                <div class="f-line"><span class="f-name">单帧延迟</span><span class="f-eq">T<sub>frame</sub> = T<sub>cpu</sub> + T<sub>vis</sub> + T<sub>vlm</sub> + T<sub>exp</sub></span></div>
+                <div class="f-line"><span class="f-name">控制频率</span><span class="f-eq">FPS = 1000 / T<sub>frame</sub></span></div>
+                <div class="f-line"><span class="f-name">反推标定</span><span class="f-eq">η<sub>c</sub> = F / (P·T̂),  η<sub>b</sub> = W / (B·T̂)</span><span class="f-note">T̂ = 实测阶段耗时 × k</span></div>
+                <div class="f-line"><span class="f-name">归一系数</span><span class="f-eq">k = T<sub>model,graph</sub> / Σ T<sub>stage,profile</sub></span></div>
+              </div>
+              <div class="spec-sub">内存 / 能耗</div>
+              <div class="formula-block compact">
+                <div class="f-line"><span class="f-eq">M = Σ params·b + M<sub>runtime</sub> + M<sub>act</sub> + M<sub>sys</sub></span></div>
+                <div class="f-line"><span class="f-eq">E<sub>frame</sub> = P̄ · T<sub>frame</sub>,   η<sub>E</sub> = FPS / P̄</span></div>
+              </div>
+              <div class="spec-sub">标定策略（分层回退）</div>
+              <div class="spec-list">
+                <span>① 同芯片·同模型·同实现类 → ② 同芯片·同模型 → ③ 同芯片·同实现类（跨模型外推）→ ④ 同芯片 → ⑤ 先验</span>
+                <span>实现类：<b>trt</b>（TensorRT / Hybrid）· <b>ptg</b>（PyTorch + CUDA Graph）· <b>pte</b>（PyTorch Eager）</span>
+              </div>
+            </div>
+          </div>
+          <div class="spec-assume">
+            <b>建模假设与边界</b>：峰值算力取稠密口径（不吃稀疏水分）；batch = 1；阶段串行无重叠；
+            MoE 门控 / Attention / RoPE / Norm 等非 GEMM 开销没有单列，被吸收进 η<sub>b</sub>（因此 LingBot 的预测误差大于 π0.5，见 §5）；
+            没有实测分阶段数据的芯片（如香橙派 20T）只能用先验效率，结果为<b>外推而非预测</b>。
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§2 当前配置的模型参数代入</h2>
+              <p class="card-desc" id="live-param-subtitle">随左侧芯片 / 模型 / 精度 / 步数实时代入</p>
+            </div>
+            <span id="live-cal-badge"></span>
+          </div>
+          <div class="table-scroll"><table class="data-table" id="table-live-params"></table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§3 Roofline 图：多芯片 Log-Log 屋顶线</h2>
+              <p class="card-desc">圆点 = 当前模型三段（标定后）工作点；菱形 = 真机实测整网落点；竖线 = 各模块算术强度</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label style="font-size:0.78rem;color:var(--text-secondary);">屋顶线精度口径：</label>
+              <select id="sel-roofline-prec" class="select-control" style="font-size:0.78rem;padding:4px 8px;">
+                <option value="best_native">各芯片原生最快精度 (FP4/INT8/FP16)</option>
+                <option value="fp8">统一 FP8 (不支持回退 FP16)</option>
+                <option value="int8">统一 INT8</option>
+                <option value="bf16">统一 BF16 / FP16</option>
+              </select>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-roofline"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§4 Cost Model 分解：理想 Roofline → 效率损失 → 预测延迟</h2>
+              <p class="card-desc">每行为一种「芯片 × 原生最优量化」配置；实色 = 理想 Roofline 下限，斜纹 = 效率损失；◆ = 同芯片同模型最佳实测</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-cost-stack"></div>
+          <div class="table-scroll" style="margin-top:12px;"><table class="data-table" id="table-modules"></table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§5 标定与验证：从实测反推 η，并做留一法（LOO）检验</h2>
+              <p class="card-desc">每条带分阶段数据的实测记录反推出 η<sub>c</sub> / η<sub>b</sub>；验证时把该记录自己从标定集中剔除再预测。<b>本节统计覆盖全部 3 个模型，与左上角所选模型无关</b></p>
+            </div>
+          </div>
+          <div id="validation-kpis" class="kpi-grid" style="margin-bottom:12px;"></div>
+          <div class="grid-2">
+            <div>
+              <div class="spec-sub" style="margin-bottom:6px;">Parity 图：预测 vs 实测端到端延迟</div>
+              <div class="chart-wrap" id="chart-parity"></div>
+            </div>
+            <div>
+              <div class="spec-sub" style="margin-bottom:6px;">读图结论</div>
+              <div id="validation-findings" class="finding-stack"></div>
+            </div>
+          </div>
+          <div class="spec-sub" style="margin:14px 0 6px;">标定表（按 芯片 × 模型 × 实现类 汇总的效率系数）</div>
+          <div class="table-scroll"><table class="data-table" id="table-calibration"></table></div>
+          <details class="detail-fold">
+            <summary>展开逐条记录：反推效率 / 预测误差明细</summary>
+            <div class="table-scroll" style="margin-top:8px;max-height:420px;overflow-y:auto;"><table class="data-table" id="table-validation-rows"></table></div>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§6 设计空间：灵敏度扫描与「达标所需」求解</h2>
+              <p class="card-desc">在当前模型 / 相机路数 / Horizon 下，各芯片使用原生最优量化；虚线 = 未标定先验（外推）</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="spec-sub" style="margin-bottom:6px;">去噪步数 S 灵敏度（FPS vs S）</div>
+              <div class="chart-wrap" id="chart-sens-steps"></div>
+            </div>
+            <div>
+              <div class="spec-sub" style="margin-bottom:6px;" id="sens-bw-title">带宽 × 算力 缩放（所选芯片）</div>
+              <div class="chart-wrap" id="chart-sens-bw"></div>
+            </div>
+          </div>
+          <div class="spec-sub" style="margin:14px 0 6px;" id="design-space-title">达标所需（目标 FPS）</div>
+          <div class="table-scroll"><table class="data-table" id="table-design-space"></table></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§7 手头 4 款芯片 + 基准芯片的当前配置理论横向预测</h2>
+              <p class="card-desc">同一套模型 / 量化配置放到不同板卡上，各自卡在算力、带宽还是内存？</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table-handson-sim"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FULL BENCHMARK TABLE & STAGE BREAKDOWN -->
+      <section id="tab-benchmarks" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">全平台统一实测总表（点击列头排序，点击 A/B 固定对比）</h2>
+              <p class="card-desc">已整合 pi05_libero、双臂操作任务 A pi0.5 (h=50)、LingBot-VLA-V2 6B 全部实测记录，支持实时筛选与追加</p>
+            </div>
+            <span id="table-count-badge" class="badge badge-info"></span>
+          </div>
+
+          <div id="ab-summary-bar" class="ab-summary-bar"></div>
+
+          <div class="table-toolbar">
+            <select id="flt-model" class="select-control" style="font-size:0.8rem;">
+              <option value="all">全部模型 (3)</option>
+            </select>
+            <select id="flt-hw" class="select-control" style="font-size:0.8rem;">
+              <option value="all">全部平台</option>
+              <option value="handson">仅手头 4 款芯片</option>
+            </select>
+            <select id="flt-quant" class="select-control" style="font-size:0.8rem;">
+              <option value="all">全部精度 / 量化</option>
+              <option value="BF16">BF16</option>
+              <option value="FP16">FP16</option>
+              <option value="FP8">FP8</option>
+              <option value="FP8+NVFP4">FP8+NVFP4</option>
+              <option value="INT8">INT8</option>
+            </select>
+            <select id="flt-engine" class="select-control" style="font-size:0.8rem;">
+              <option value="all">全部推理引擎</option>
+              <option value="TensorRT">TensorRT</option>
+              <option value="Hybrid TRT+Triton">Hybrid TRT+Triton</option>
+              <option value="PyTorch">PyTorch</option>
+              <option value="TorchAO">TorchAO</option>
+              <option value="JAX">JAX</option>
+              <option value="CANN">CANN</option>
+            </select>
+            <label class="toggle-row" style="font-size:0.78rem;padding:0 4px;">
+              <input type="checkbox" id="flt-pass-only">
+              <span>仅看达标 (≥红线 FPS)</span>
+            </label>
+            <input type="search" id="flt-search" class="text-input" style="max-width:200px;font-family:var(--font-sans);" placeholder="搜索方案 / 备注...">
+          </div>
+
+          <div class="table-scroll" style="max-height:480px;overflow-y:auto;">
+            <table class="data-table" id="table-benchmarks"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）</h2>
+              <p class="card-desc">悬停各色段查看精确毫秒数与占比；括号内 G: 为开启 CUDA Graph 后的真机实测纯模型延迟</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-stages"></div>
+        </div>
+
+        <div class="card" id="lingbot-steps12-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">LingBot-VLA-V2 · Thor T4000 12 步实测优化全记录（673.3 ms → 167.2 ms / 5.98 FPS）</h2>
+              <p class="card-desc">第 6 步跨过 4 FPS 红线，第 11–12 步实测反超桌面 RTX 3090 INT8 (182.2 ms) 与云端 A800 BF16 (237.3 ms)</p>
+            </div>
+            <span class="src-pill src-measured">真机 12 步 Perfetto 实测</span>
+          </div>
+          <div class="chart-wrap" id="chart-steps12"></div>
+          <details class="detail-fold">
+            <summary>展开第 12 步 Action Expert（90.7 ms）Perfetto 算子级耗时明细（GPU 打包率 99.54%）</summary>
+            <div class="table-scroll" style="margin-top:8px;">
+              <table class="data-table" id="table-step12-ops"></table>
+            </div>
+          </details>
+        </div>
+
+        <div class="grid-2" id="spotlight-row">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="spotlight-left-title">专项深度剖析</h2>
+                <p class="card-desc" id="spotlight-left-desc"></p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-spotlight-left"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="spotlight-right-title">专项对比 / 路线图</h2>
+                <p class="card-desc" id="spotlight-right-desc"></p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-spotlight-right"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SYSTEM RESOURCES (MEMORY / CPU CORES / POWER) -->
+      <section id="tab-resources" class="tab-panel">
+        <div class="kpi-grid" id="resource-kpis"></div>
+
+        <div class="card" id="cpu-focus-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="cpu-focus-title">端侧 CPU 占用专题</h2>
+              <p class="card-desc" id="cpu-focus-desc">端侧芯片不仅看全核平均 CPU%，更要盯「最忙单核」：起点 Python 派发顶满单核 93.9% 拖死 GPU，经双 Graph + ViT 静态图后降至 6.8%–7.6%，释放 &gt;98% 算力给 ROS2 / SLAM / 运控</p>
+            </div>
+            <span class="src-pill src-measured">tegrastats 200ms 稳态实测</span>
+          </div>
+          <div class="sidebar-hint" style="margin-bottom:10px;"><b>三种 CPU 口径，不要混用</b>：① <b>CPU 占核</b> = 全核利用率之和 ÷ 100；② <b>最忙单核均值</b> = 稳态窗口内最忙那个核的平均利用率（Perfetto 报告）；③ <b>单核峰值</b> = 窗口内任一核的瞬时最高值（其他报告括号里的「峰」）。同一配置下 ②≠③，例如 Thor LingBot BF16 双 Graph：最忙单核均值 7.3%，单核峰值 15%。</div>
+          <div id="cpu-focus-lingbot">
+          <div class="grid-2">
+            <div>
+              <div class="spec-sub" style="margin-top:0;">CPU 整体均值 (%) vs 最忙单核 (%) 两级骤降曲线</div>
+              <div class="chart-wrap" id="chart-cpu-step-curve"></div>
+            </div>
+            <div>
+              <div class="spec-sub" style="margin-top:0;">整板功耗 vs GPU 核功耗 &amp; 单帧能耗 (26.2 J → 8.4 J)</div>
+              <div class="chart-wrap" id="chart-power-step-curve"></div>
+            </div>
+          </div>
+          <details class="detail-fold" open>
+            <summary>Thor T4000 12 步全量硬件资源实测明细（CPU 均值 / 最忙单核 / GPU 显存 / RSS / 整板功耗 / 单帧能耗）</summary>
+            <div class="table-scroll" style="margin-top:8px;max-height:380px;overflow-y:auto;">
+              <table class="data-table" id="table-steps12-hw"></table>
+            </div>
+          </details>
+          </div>
+          <div id="cpu-focus-generic" class="hidden">
+            <div class="table-scroll"><table class="data-table" id="table-cpu-model"></table></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">显存 / 统一内存峰值占用 vs 硬件可用容量</h2>
+                <p class="card-desc">当前所选模型各方案的峰值内存 / 显存占硬件可用容量的比例，用来识别 OOM 红线与量化的内存压缩效果</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-mem-res"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">CPU 等效占用核数 &amp; GPU 利用率双视角</h2>
+                <p class="card-desc">Thor 开 CUDA Graph 仅占 0.08–0.16 核（释放 >98.7% 给 ROS2）；未开 Graph/Eager 飙升至 ~1 核</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-cpu-res"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">端侧能效排行榜 (FPS / Watt) 与单帧能耗</h2>
+              <p class="card-desc">按 FPS / W 从高到低排序，仅统计当前所选模型的实测记录；单帧能耗 = 功耗 ÷ 帧率</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-efficiency"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">各平台 CPU 核数统计口径与系统部署要点</h2>
+              <p class="card-desc">区分 ARM 统一内存板卡（tegrastats 全核采样）与 x86/云端宿主机（CUDA 默认自旋等待占核）</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table-cpu-notes"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: ACCURACY, TAIL RISK & ROBOT GT -->
+      <section id="tab-accuracy" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="acc-tail-title">量化偏差分位数与长尾稳定性检验（P95 / P99 / Max / 溢出帧）</h2>
+              <p class="card-desc">同时评估真机高频滚动窗口（前 10 步 ≈ 0.33s）与完整动作块（全 50 步）的最坏单关节偏差</p>
+            </div>
+            <div class="model-pills" id="acc-model-switch">
+              <button type="button" class="pill-tab active" data-acc-model="pi05_bimanual">π0.5 双臂操作任务 A (val_120)</button>
+              <button type="button" class="pill-tab" data-acc-model="lingbot_vla_v2">LingBot-VLA-V2 6B (val_64)</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table-tail-acc"></table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">按预测步长 GT 双臂关节误差曲线 (t+0 → t+50)</h2>
+                <p class="card-desc">对比云端金标、Thor 量化方案、Orin NX 与原地不动下界</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-horizon-curve"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">TRT 10.16 #5012 NVFP4 精度破案全链路</h2>
+                <p class="card-desc">从 -0.5866 / 0.6764 排查定位至 Myelin 哈希 Bug 并通过 gateup_proj 恢复至 0.99938</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-acc-bug5012"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="subtask-title">业务子任务逐项 GT 双臂关节 MAE 拆解</h2>
+              <p class="card-desc">核查高动态大幅动作子任务下量化方案是否存在精度坍塌</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-subtasks"></div>
+        </div>
+
+        <div class="card" id="joints14-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">双臂 Piper 14 个自由度逐关节误差明细 (π0.5 双臂操作任务 A基线)</h2>
+              <p class="card-desc">蓝色为旋转关节 (°)，橙色为夹爪开合 (mm)；对比全 50 步与真机滚动前 10 步 MAE</p>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chart-joints14"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: 24-CHIP SURVEY & A/B COMPARISON -->
+      <section id="tab-matrix" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">A / B 方案并排对比实验台</h2>
+              <p class="card-desc">支持「任意两条实测记录 A vs B」或「理论快照 A vs 当前左侧实时配置 B」</p>
+            </div>
+            <div class="model-pills">
+              <button type="button" class="pill-tab active" data-ab-mode="runs">实测记录 A vs B</button>
+              <button type="button" class="pill-tab" data-ab-mode="analytical">理论快照 A vs 实时 B</button>
+            </div>
+          </div>
+
+          <div id="ab-runs-controls" class="ab-grid">
+            <div class="ab-box">
+              <label class="field-label" for="sel-ab-a" style="display:block;margin-bottom:4px;">基准方案 A (Baseline)</label>
+              <select id="sel-ab-a" class="select-control" style="width:100%;font-size:0.8rem;"></select>
+            </div>
+            <div class="ab-box">
+              <label class="field-label" for="sel-ab-b" style="display:block;margin-bottom:4px;">对照方案 B (Candidate)</label>
+              <select id="sel-ab-b" class="select-control" style="width:100%;font-size:0.8rem;"></select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table" id="table-ab-diff"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">具身智能 24 款推理芯片全量选型调研矩阵（严格区分稠密 vs 稀疏算力）</h2>
+              <p class="card-desc">标 ★ 为手头实测 4 款芯片；硬门槛建议：内存 ≥ 32 GB + 带宽 ≥ 200 GB/s</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="flt-survey-form" class="select-control" style="font-size:0.78rem;padding:4px 8px;">
+                <option value="all">全部形态 (本体+台下)</option>
+                <option value="本体">仅机器人本体端侧</option>
+                <option value="台下">仅台下工控机 / 机房</option>
+              </select>
+              <select id="flt-survey-vendor" class="select-control" style="font-size:0.78rem;padding:4px 8px;">
+                <option value="all">全部阵营 (NV+国产)</option>
+                <option value="NVIDIA">仅 NVIDIA</option>
+                <option value="国产">仅国产芯片</option>
+              </select>
+              <select id="flt-survey-verdict" class="select-control" style="font-size:0.78rem;padding:4px 8px;">
+                <option value="all">全部结论</option>
+                <option value="pass">仅达标推荐</option>
+                <option value="warn">压线 / 需验证</option>
+                <option value="fail">已淘汰</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="table-chip-survey"></table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Import Benchmark Modal -->
+  <div id="modal-add" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-add-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-add-title" style="font-size:1rem;font-weight:700;">新增实测记录 / 导入 benchmarks.json</h3>
+        <button type="button" id="btn-close-modal" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <button type="button" class="pill-tab active" data-modal-pane="form">手动录入单条实测 (如香橙派补测)</button>
+        <button type="button" class="pill-tab" data-modal-pane="import">导入 JSON 文件</button>
+      </div>
+
+      <form id="form-add-run">
+        <div class="form-grid">
+          <div class="field-block">
+            <label class="field-label">评测模型</label>
+            <select id="add-model" class="select-control"></select>
+          </div>
+          <div class="field-block">
+            <label class="field-label">硬件平台</label>
+            <select id="add-hw" class="select-control"></select>
+          </div>
+          <div class="field-block">
+            <label class="field-label">推理与量化方案名称 *</label>
+            <input type="text" id="add-scheme" class="text-input" style="font-family:var(--font-sans);" placeholder="如：CANN ATC INT8 (.om 整图)" required>
+          </div>
+          <div class="field-block">
+            <label class="field-label">引擎 / 量化精度</label>
+            <div class="field-grid-2">
+              <select id="add-engine" class="select-control" style="font-size:0.78rem;">
+                <option value="TensorRT">TensorRT</option>
+                <option value="Hybrid TRT+Triton">Hybrid TRT+Triton</option>
+                <option value="CANN">CANN</option>
+                <option value="PyTorch">PyTorch</option>
+                <option value="ONNX">ONNX</option>
+              </select>
+              <select id="add-quant" class="select-control" style="font-size:0.78rem;">
+                <option value="INT8">INT8</option>
+                <option value="FP8">FP8</option>
+                <option value="FP8+NVFP4">FP8+NVFP4</option>
+                <option value="FP16">FP16</option>
+                <option value="BF16">BF16</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-block">
+            <label class="field-label">总延迟 (ms) *</label>
+            <input type="number" id="add-total-ms" class="num-input" step="0.01" placeholder="如 1850.5" required>
+          </div>
+          <div class="field-block">
+            <label class="field-label">纯模型延迟 (ms)</label>
+            <input type="number" id="add-model-ms" class="num-input" step="0.01" placeholder="留空默认同总延迟">
+          </div>
+          <div class="field-block">
+            <label class="field-label">余弦相似度均值</label>
+            <input type="number" id="add-cosine" class="num-input" step="0.00001" min="-1" max="1" placeholder="如 0.9952">
+          </div>
+          <div class="field-block">
+            <label class="field-label">峰值显存/内存 (GB)</label>
+            <input type="number" id="add-mem" class="num-input" step="0.01" placeholder="如 6.4">
+          </div>
+          <div class="field-block">
+            <label class="field-label">CPU 等效占用核数</label>
+            <input type="number" id="add-cpu-cores" class="num-input" step="0.01" placeholder="如 1.25">
+          </div>
+          <div class="field-block">
+            <label class="field-label">GPU / NPU 利用率 (%)</label>
+            <input type="number" id="add-gpu-util" class="num-input" step="0.1" placeholder="如 92.5">
+          </div>
+          <div class="field-block">
+            <label class="field-label">稳态功耗 (W)</label>
+            <input type="number" id="add-power" class="num-input" step="0.1" placeholder="如 18.5">
+          </div>
+          <div class="field-block">
+            <label class="field-label">备注 / 测试口径</label>
+            <input type="text" id="add-note" class="text-input" style="font-family:var(--font-sans);" placeholder="如：LIBERO 10帧均值，4核ARM">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="btn-cancel-add" class="btn">取消</button>
+          <button type="submit" class="btn btn-primary">写入看板并立即刷新</button>
+        </div>
+      </form>
+
+      <div id="pane-import" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <p style="font-size:0.82rem;color:var(--text-secondary);">选择此前导出的 <code>benchmarks.json</code>，或直接粘贴符合 Schema 的 JSON 内容导入覆盖当前浏览器视图：</p>
+        <input type="file" id="inp-import-file" accept=".json,application/json" class="text-input">
+        <textarea id="txt-import-json" rows="7" class="text-input" style="resize:vertical;" placeholder='{"hardware":[...], "models":[...], "runs":[...]}'></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" id="btn-do-import" class="btn btn-primary">解析并导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Chart Tooltip -->
+  <div id="chart-tooltip" role="tooltip"></div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <span>100% 静态零外部 CDN 离线计算引擎 · 可直接部署至 GitHub Pages · 已脱敏公开版</span>
+    <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
+  </footer>
+
+  <script src="js/data.js?v=20261218h"></script>
+  <script src="js/engine.js?v=20261218h"></script>
+  <script src="js/charts.js?v=20261218h"></script>
+  <script src="js/app.js?v=20261218h"></script>
+</body>
+</html>
+
+
+
+
+
+
