@@ -387,17 +387,17 @@
 
   const EXEC_SUMMARIES = {
     pi05_libero: {
-      title: 'π0.5 · LIBERO (h=10) 一页汇报结论',
+      title: 'π0.5 · LIBERO (h=10) 一页结论',
       badge: 'Thor T4000 达标 3.9×',
       body: '<b>Thor T4000</b> 全面过 4 FPS 红线：<code>gateup NVFP4</code> 实测 <b>63.5 ms (15.74 FPS / 57.5W / 4.04 GB)</b> 全能最优，<code>纯 FP8</code> (<b>75.8 ms / 13.2 FPS / Cos 0.9996</b>) 最稳备选；<b>RTX 3090</b> (57.7 ms / 282W) 作台下对照；<b>Orin NX 16G</b> 实测仅 <b>0.95 FPS</b>（慢 Thor 10.5×）已淘汰；<b>香橙派 20T</b> 算力/带宽弱于 Orin，不建议投入整模移植。'
     },
     pi05_bimanual: {
-      title: 'π0.5 · 双臂操作任务 A (h=50) 一页汇报结论',
+      title: 'π0.5 · 双臂操作任务 A (h=50) 一页结论',
       badge: '58W Thor 反超 274W A800',
       body: '车载 58W <b>Thor T4000</b> 三套 TRT 引擎（<b>68.8–88.4 ms / 11.3–14.5 FPS</b>）端到端全部<b>反超 274W 云端 A800 原版 JAX</b>（91.1 ms）：<code>纯 FP8</code> 长尾最稳（120 帧最差余弦 0.9989），<code>SmoothQuant INT8</code> 护头后均值最贴原版且功耗仅 52.6W；<b>Orin NX 16G</b> 4 块零 PyTorch 免 OOM（8.58 GB），但顶满 25W 仅 <b>0.86 FPS</b>，实测淘汰。'
     },
     lingbot_vla_v2: {
-      title: 'LingBot-VLA-V2 · 6B MoE 一页汇报结论',
+      title: 'LingBot-VLA-V2 · 6B MoE 一页结论',
       badge: '12步 5.98 FPS · 反超 3090 & A800',
       body: '在 50W <b>Thor T4000</b> 上经 Perfetto 定位 37,008 个细碎核并完成 <b>12 步实测优化</b>，端到端从 673.3 ms 压至 <b>167.15 ms (5.98 FPS / 4.03× / 5.11 GB / 8.4 J/帧)</b>，正式反超云端 <b>A800 BF16 (237 ms)</b> 与桌面 <b>RTX 3090 INT8 (182 ms)</b>；其中 <b>第 9 步全 FP8 融合版</b>（201.5 ms / 4.96 FPS / Cos 0.99961）几乎无损，且端侧 <b>最忙单核 CPU 从 93.9% 骤降至 6.8%–7.6%</b>（全核均值 1.2%–1.8%，释放 &gt;98% CPU 给 ROS2/SLAM）。'
     }
@@ -462,7 +462,7 @@
       statusEl.innerHTML = `<b>🟠 暂无实测 · 先验外推</b>：${esc(an.hw.shortName)} 尚无分阶段实测，当前数字为经验系数估算量级。`;
     } else {
       statusEl.className = 'scheme-match-box whatif';
-      statusEl.innerHTML = `<b>🧪 自定义假设组合（未实测）</b>：你调整了精度/步数/配置，当前数字为标定 Cost Model 公式推算值。`;
+      statusEl.innerHTML = `<b>🧪 自定义假设组合（未实测）</b>：精度 / 步数 / 配置已偏离实测方案，当前数字为标定 Cost Model 公式推算值。`;
     }
   }
 
