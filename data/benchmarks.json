@@ -4027,7 +4027,16 @@
       "source": "官方实测",
       "difficulty": "★☆☆☆☆ (1–3天)",
       "verdict": "pass",
-      "conclusion": "旗舰标杆"
+      "conclusion": "旗舰标杆",
+      "denseFp16": 259,
+      "denseFp16Text": "259T",
+      "denseFp8": 517,
+      "denseFp8Text": "517T",
+      "denseFp4": 1035,
+      "denseFp4Text": "1035T",
+      "denseInt8": 517,
+      "denseInt8Text": "517T",
+      "estMsNum": 48.8
     },
     {
       "form": "本体",
@@ -4046,7 +4055,16 @@
       "source": "实测",
       "difficulty": "★☆☆☆☆ (1–3天)",
       "verdict": "pass",
-      "conclusion": "本体首选 (手头实测)"
+      "conclusion": "本体首选 (手头实测)",
+      "denseFp16": 150,
+      "denseFp16Text": "150T",
+      "denseFp8": 300,
+      "denseFp8Text": "300T",
+      "denseFp4": 600,
+      "denseFp4Text": "600T",
+      "denseInt8": 300,
+      "denseInt8Text": "300T",
+      "estMsNum": 63.5
     },
     {
       "form": "本体",
@@ -4065,7 +4083,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (1–3天)",
       "verdict": "pass",
-      "conclusion": "高性价比备选"
+      "conclusion": "高性价比备选",
+      "denseFp16": 108,
+      "denseFp16Text": "~108T",
+      "denseFp8": 216,
+      "denseFp8Text": "~216T",
+      "denseFp4": 432,
+      "denseFp4Text": "~432T",
+      "denseInt8": 216,
+      "denseInt8Text": "~216T",
+      "estMsNum": 75.0
     },
     {
       "form": "本体",
@@ -4084,7 +4111,16 @@
       "source": "估算",
       "difficulty": "★★★★☆ (3–6周)",
       "verdict": "pass",
-      "conclusion": "国产 P1 对接 · 架构最对标 Thor"
+      "conclusion": "国产 P1 对接 · 架构最对标 Thor",
+      "denseFp16": null,
+      "denseFp16Text": "待核",
+      "denseFp8": null,
+      "denseFp8Text": "待核",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "待核",
+      "estMsNum": 80.0
     },
     {
       "form": "本体",
@@ -4103,7 +4139,16 @@
       "source": "估算",
       "difficulty": "★★★☆☆ (2–4周)",
       "verdict": "pass",
-      "conclusion": "国产 P0 首选借测"
+      "conclusion": "国产 P0 首选借测",
+      "denseFp16": null,
+      "denseFp16Text": "待核",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "待核",
+      "estMsNum": 90.0
     },
     {
       "form": "本体",
@@ -4122,7 +4167,16 @@
       "source": "社区实测",
       "difficulty": "★★☆☆☆ (1–2周)",
       "verdict": "warn",
-      "conclusion": "达标但新价倒挂不如 Thor"
+      "conclusion": "达标但新价倒挂不如 Thor",
+      "denseFp16": 42.6,
+      "denseFp16Text": "42.6T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 85,
+      "denseInt8Text": "85T",
+      "estMsNum": 92.0
     },
     {
       "form": "本体",
@@ -4141,7 +4195,16 @@
       "source": "估算",
       "difficulty": "★★☆☆☆ (1–2周)",
       "verdict": "warn",
-      "conclusion": "压线，无 7B 余量"
+      "conclusion": "压线，无 7B 余量",
+      "denseFp16": 31,
+      "denseFp16Text": "~31T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 62,
+      "denseInt8Text": "~62T",
+      "estMsNum": 120.0
     },
     {
       "form": "本体",
@@ -4160,7 +4223,16 @@
       "source": "估算",
       "difficulty": "★★★★☆ (3–6周)",
       "verdict": "warn",
-      "conclusion": "难小批量单采"
+      "conclusion": "难小批量单采",
+      "denseFp16": 100,
+      "denseFp16Text": "100T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 200,
+      "denseInt8Text": "200T",
+      "estMsNum": 130.0
     },
     {
       "form": "本体",
@@ -4179,7 +4251,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (1–3天)",
       "verdict": "warn",
-      "conclusion": "16G 统一内存真机易 OOM"
+      "conclusion": "16G 统一内存真机易 OOM",
+      "denseFp16": 50,
+      "denseFp16Text": "~50T",
+      "denseFp8": 100,
+      "denseFp8Text": "~100T",
+      "denseFp4": 200,
+      "denseFp4Text": "~200T",
+      "denseInt8": 100,
+      "denseInt8Text": "~100T",
+      "estMsNum": 130.0
     },
     {
       "form": "本体",
@@ -4198,7 +4279,16 @@
       "source": "估算",
       "difficulty": "★★★☆☆ (2–4周)",
       "verdict": "fail",
-      "conclusion": "带宽窄难稳 4 FPS，适小脑/ACT"
+      "conclusion": "带宽窄难稳 4 FPS，适小脑/ACT",
+      "denseFp16": null,
+      "denseFp16Text": "待核",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "待核",
+      "estMsNum": 230.0
     },
     {
       "form": "本体",
@@ -4217,7 +4307,16 @@
       "source": "实测",
       "difficulty": "★★☆☆☆ (1–2周)",
       "verdict": "fail",
-      "conclusion": "实测淘汰 (手头实测)"
+      "conclusion": "实测淘汰 (手头实测)",
+      "denseFp16": 15,
+      "denseFp16Text": "15T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 30.1,
+      "denseInt8Text": "30.1T",
+      "estMsNum": 1058.0
     },
     {
       "form": "本体",
@@ -4236,7 +4335,16 @@
       "source": "硬件摸底+推算",
       "difficulty": "★★★★☆ (已淘汰)",
       "verdict": "fail",
-      "conclusion": "淘汰 (手头板卡，适 2D 质检/轻量任务)"
+      "conclusion": "淘汰 (手头板卡，适 2D 质检/轻量任务)",
+      "denseFp16": 10,
+      "denseFp16Text": "10T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 20,
+      "denseInt8Text": "20T",
+      "estMsNum": 1500.0
     },
     {
       "form": "台下",
@@ -4255,7 +4363,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "单卡性能天花板"
+      "conclusion": "单卡性能天花板",
+      "denseFp16": null,
+      "denseFp16Text": "未标",
+      "denseFp8": 594,
+      "denseFp8Text": "~594T",
+      "denseFp4": 1188,
+      "denseFp4Text": "~1188T",
+      "denseInt8": null,
+      "denseInt8Text": "—",
+      "estMsNum": 15.0
     },
     {
       "form": "台下",
@@ -4274,7 +4391,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "台架最稳主力"
+      "conclusion": "台架最稳主力",
+      "denseFp16": 294,
+      "denseFp16Text": "294T",
+      "denseFp8": 588,
+      "denseFp8Text": "588T",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "—",
+      "estMsNum": 25.0
     },
     {
       "form": "台下",
@@ -4293,7 +4419,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "台架性价比之王"
+      "conclusion": "台架性价比之王",
+      "denseFp16": 113,
+      "denseFp16Text": "113T",
+      "denseFp8": 225,
+      "denseFp8Text": "225T",
+      "denseFp4": 900,
+      "denseFp4Text": "900T",
+      "denseInt8": 225,
+      "denseInt8Text": "225T",
+      "estMsNum": 25.0
     },
     {
       "form": "台下",
@@ -4312,7 +4447,16 @@
       "source": "实测",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "高带宽台下实测主力 (手头实测)"
+      "conclusion": "高带宽台下实测主力 (手头实测)",
+      "denseFp16": 71,
+      "denseFp16Text": "71T (142T FP16累)",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 284,
+      "denseInt8Text": "284T",
+      "estMsNum": 57.7
     },
     {
       "form": "台下",
@@ -4331,7 +4475,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "机房多机并发"
+      "conclusion": "机房多机并发",
+      "denseFp16": 362,
+      "denseFp16Text": "362T",
+      "denseFp8": 733,
+      "denseFp8Text": "733T",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "—",
+      "estMsNum": 25.0
     },
     {
       "form": "台下",
@@ -4350,7 +4503,16 @@
       "source": "估算",
       "difficulty": "★★★☆☆ (2–5周)",
       "verdict": "pass",
-      "conclusion": "国产机房天花板"
+      "conclusion": "国产机房天花板",
+      "denseFp16": 300,
+      "denseFp16Text": "280–320T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 600,
+      "denseInt8Text": "560–640T",
+      "estMsNum": 35.0
     },
     {
       "form": "台下",
@@ -4369,7 +4531,16 @@
       "source": "估算",
       "difficulty": "★★☆☆☆ (1–2周)",
       "verdict": "pass",
-      "conclusion": "国产类 CUDA 最省事"
+      "conclusion": "国产类 CUDA 最省事",
+      "denseFp16": 260,
+      "denseFp16Text": "240–280T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 520,
+      "denseInt8Text": "480–560T",
+      "estMsNum": 40.0
     },
     {
       "form": "台下",
@@ -4388,7 +4559,16 @@
       "source": "估算",
       "difficulty": "★★☆☆☆ (1–3周)",
       "verdict": "pass",
-      "conclusion": "信创类 CUDA 友好"
+      "conclusion": "信创类 CUDA 友好",
+      "denseFp16": 218,
+      "denseFp16Text": "180–256T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "待核",
+      "estMsNum": 45.0
     },
     {
       "form": "台下",
@@ -4407,7 +4587,16 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "72W 省电但单价贵"
+      "conclusion": "72W 省电但单价贵",
+      "denseFp16": 121,
+      "denseFp16Text": "121T",
+      "denseFp8": 242,
+      "denseFp8Text": "242T",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": null,
+      "denseInt8Text": "—",
+      "estMsNum": 65.0
     },
     {
       "form": "台下",
@@ -4426,7 +4615,16 @@
       "source": "估算",
       "difficulty": "★★★☆☆ (2–4周)",
       "verdict": "pass",
-      "conclusion": "达标 (需机房强风道)"
+      "conclusion": "达标 (需机房强风道)",
+      "denseFp16": 100,
+      "denseFp16Text": "100T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 200,
+      "denseInt8Text": "200T",
+      "estMsNum": 75.0
     },
     {
       "form": "台下",
@@ -4445,7 +4643,16 @@
       "source": "估算",
       "difficulty": "★★★★☆ (3–6周)",
       "verdict": "pass",
-      "conclusion": "生态较封闭，兼有 75W 版"
+      "conclusion": "生态较封闭，兼有 75W 版",
+      "denseFp16": 96,
+      "denseFp16Text": "96T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 256,
+      "denseInt8Text": "256T",
+      "estMsNum": 80.0
     },
     {
       "form": "台下",
@@ -4464,7 +4671,16 @@
       "source": "估算",
       "difficulty": "★★★★☆ (3–6周)",
       "verdict": "warn",
-      "conclusion": "万元大显存，但须先借卡防 VLA 回退 CPU"
+      "conclusion": "万元大显存，但须先借卡防 VLA 回退 CPU",
+      "denseFp16": 70,
+      "denseFp16Text": "单芯 70T",
+      "denseFp8": null,
+      "denseFp8Text": "—",
+      "denseFp4": null,
+      "denseFp4Text": "—",
+      "denseInt8": 140,
+      "denseInt8Text": "单芯 140T",
+      "estMsNum": 100.0
     }
   ],
   "engineeringFindings": [
