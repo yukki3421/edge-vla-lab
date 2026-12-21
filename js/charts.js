@@ -470,8 +470,8 @@
     if (!list.length) return emptyState(container, '当前筛选条件下暂无分阶段拆解记录');
 
     const rowH = 32;
-    const W = 780;
-    const m = { t: 32, r: 122, b: 22, l: 218 };
+    const W = 800;
+    const m = { t: 32, r: 122, b: 22, l: 232 };
     const H = m.t + m.b + list.length * rowH;
     const pw = W - m.l - m.r;
 
@@ -498,7 +498,7 @@
       const total = (st.cpu || 0) + st.vision + st.vlm + st.expert;
       if (i % 2 === 1) svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="var(--chart-surface)" opacity="0.65" />`;
 
-      const lbl = shortRunLabel(r, 27);
+      const lbl = shortRunLabel(r, 31);
       svg += `<text x="${m.l - 10}" y="${y + 20}" text-anchor="end" font-size="10.2" fill="var(--chart-text)">${esc(lbl)}</text>`;
 
       let curX = m.l;

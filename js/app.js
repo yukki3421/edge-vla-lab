@@ -52,6 +52,9 @@
     fltSearch: '',
     sortCol: 'totalMs',
     sortAsc: true,
+    // Stage breakdown chart filters (hide cloud A800 by default)
+    stageHwHidden: { a800_80g: true },
+    stageKeyOnly: true,
     // Accuracy tab model
     accModel: 'pi05_bimanual',
     // A/B state
@@ -59,10 +62,12 @@
     abRunA: 'libero_t4000_fp8_10f',
     abRunB: 'libero_t4000_nvfp4_gateup',
     analyticalSnapshotA: null,
-    // Survey filters
+    // Survey filters & sorting
     surveyForm: 'all',
     surveyVendor: 'all',
-    surveyVerdict: 'all'
+    surveyVerdict: 'all',
+    surveySortCol: null,
+    surveySortAsc: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -82,7 +87,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261218', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261221b', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -948,6 +953,129 @@
     });
   }
 
+  function renderStageSection(stageModel) {
+    const bar = $('stage-filter-bar');
+    const badge = $('stage-count-badge');
+    const chartEl = $('chart-stages');
+    if (!chartEl) return;
+
+    const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages);
+    const hwColorMap = {
+      thor_t4000: '#059669',
+      thor_t5000: '#0891b2',
+      rtx_3090: '#2563eb',
+      orin_nx_16g: '#dc2626',
+      orangepi_aipro_20t: '#d97706',
+      a800_80g: '#7c3aed'
+    };
+    const hwNameMap = {
+      thor_t4000: 'Thor T4000',
+      thor_t5000: 'Thor T5000',
+      rtx_3090: 'RTX 3090',
+      orin_nx_16g: 'Orin NX 16G',
+      orangepi_aipro_20t: '香橙派 20T',
+      a800_80g: 'A800 80G (云端)'
+    };
+
+    // Preferred display order: edge chips first, cloud A800 last
+    const preferredOrder = ['thor_t4000', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'thor_t5000', 'a800_80g'];
+    const hwCounts = new Map();
+    allStageRuns.forEach(r => {
+      const k = r.hwId || 'other';
+      hwCounts.set(k, (hwCounts.get(k) || 0) + 1);
+    });
+    const hwList = Array.from(hwCounts.keys()).sort((a, b) => {
+      const ia = preferredOrder.indexOf(a);
+      const ib = preferredOrder.indexOf(b);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    const hasMany = allStageRuns.length > 10;
+    const filtered = allStageRuns.filter(r => {
+      if (state.stageHwHidden[r.hwId]) return false;
+      if (hasMany && state.stageKeyOnly) {
+        if (r.tag === 'opt_step' || r.tag === 'bug' || r.tag === 'antipattern') return false;
+      }
+      return true;
+    });
+
+    if (badge) {
+      badge.textContent = `显示 ${filtered.length} / ${allStageRuns.length} 条`;
+    }
+
+    if (bar) {
+      if (!allStageRuns.length) {
+        bar.innerHTML = '';
+        bar.style.display = 'none';
+      } else {
+        bar.style.display = 'flex';
+        const pillsHtml = hwList.map(hwId => {
+          const checked = !state.stageHwHidden[hwId];
+          const dot = hwColorMap[hwId] || '#64748b';
+          const label = hwNameMap[hwId] || hwId;
+          const cnt = hwCounts.get(hwId) || 0;
+          return `<label class="stage-hw-pill ${checked ? 'active' : ''}">
+            <input type="checkbox" data-stage-hw="${esc(hwId)}" ${checked ? 'checked' : ''}>
+            <span class="stage-hw-dot" style="background:${dot};"></span>
+            <span>${esc(label)}</span>
+            <span class="stage-hw-cnt">(${cnt})</span>
+          </label>`;
+        }).join('');
+
+        const hasThor = hwCounts.has('thor_t4000');
+        const quickHtml = `
+          <span class="stage-filter-sep"></span>
+          ${hasThor ? `<button type="button" class="stage-quick-btn" id="btn-stage-only-thor">仅看 Thor</button>` : ''}
+          <button type="button" class="stage-quick-btn" id="btn-stage-all-hw">全选机器</button>
+        `;
+        const keyToggleHtml = hasMany ? `
+          <span class="stage-filter-sep"></span>
+          <label class="stage-hw-pill ${state.stageKeyOnly ? 'active' : ''}" title="仅展示各芯片关键基线 / 推荐 / 最优方案，隐藏中间优化步骤与异常项">
+            <input type="checkbox" id="chk-stage-key-only" ${state.stageKeyOnly ? 'checked' : ''}>
+            <span>精简模式（仅关键方案）</span>
+          </label>
+        ` : '';
+
+        bar.innerHTML = `<span class="stage-filter-label">显示机器：</span>${pillsHtml}${quickHtml}${keyToggleHtml}`;
+
+        bar.querySelectorAll('input[data-stage-hw]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const k = cb.dataset.stageHw;
+            state.stageHwHidden[k] = !cb.checked;
+            renderStageSection(stageModel);
+          });
+        });
+        const btnOnlyThor = $('btn-stage-only-thor');
+        if (btnOnlyThor) {
+          btnOnlyThor.addEventListener('click', () => {
+            hwList.forEach(k => { state.stageHwHidden[k] = (k !== 'thor_t4000'); });
+            renderStageSection(stageModel);
+          });
+        }
+        const btnAllHw = $('btn-stage-all-hw');
+        if (btnAllHw) {
+          btnAllHw.addEventListener('click', () => {
+            hwList.forEach(k => { state.stageHwHidden[k] = false; });
+            renderStageSection(stageModel);
+          });
+        }
+        const chkKey = $('chk-stage-key-only');
+        if (chkKey) {
+          chkKey.addEventListener('change', () => {
+            state.stageKeyOnly = chkKey.checked;
+            renderStageSection(stageModel);
+          });
+        }
+      }
+    }
+
+    if (!filtered.length && allStageRuns.length > 0) {
+      chartEl.innerHTML = '<div class="chart-empty">请至少勾选一台机器查看分阶段耗时拆解</div>';
+      return;
+    }
+    window.VLACharts.renderStageBreakdownChart(chartEl, filtered);
+  }
+
   function renderAbSummary() {
     const el = $('ab-summary-bar');
     if (!el) return;
@@ -1092,10 +1220,9 @@
       });
     });
 
-    // Stacked stage chart (follows current model unless filter picks one)
+    // Stacked stage chart with per-machine checkbox filters
     const stageModel = state.fltModel !== 'all' ? state.fltModel : state.modelId;
-    const stageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages);
-    window.VLACharts.renderStageBreakdownChart($('chart-stages'), stageRuns);
+    renderStageSection(stageModel);
 
     // 12-Step Perfetto card (show prominently for LingBot, keep accessible)
     const s12Card = $('lingbot-steps12-card');
@@ -1519,7 +1646,36 @@
       if (state.surveyVendor !== 'all' && c.vendor !== state.surveyVendor) return false;
       if (state.surveyVerdict !== 'all' && c.verdict !== state.surveyVerdict) return false;
       return true;
-    });
+    }).slice();
+
+    if (state.surveySortCol) {
+      const col = state.surveySortCol;
+      surveyList.sort((a, b) => {
+        const va = a[col];
+        const vb = b[col];
+        const na = va == null || Number.isNaN(va);
+        const nb = vb == null || Number.isNaN(vb);
+        if (na && nb) return 0;
+        if (na) return 1;
+        if (nb) return -1;
+        if (typeof va === 'number' && typeof vb === 'number') {
+          return state.surveySortAsc ? (va - vb) : (vb - va);
+        }
+        return state.surveySortAsc
+          ? String(va).localeCompare(String(vb))
+          : String(vb).localeCompare(String(va));
+      });
+    }
+
+    const sArrow = key => {
+      if (state.surveySortCol === key) return state.surveySortAsc ? ' ▲' : ' ▼';
+      return ' <span style="opacity:0.35;font-size:0.7em;">⇅</span>';
+    };
+    const renderPrecCell = (num, txt) => {
+      if (num != null) return `<td class="num mono"><b>${esc(txt || (num + 'T'))}</b></td>`;
+      const isPending = txt === '待核' || txt === '未标';
+      return `<td class="num mono" style="color:var(--text-muted);font-size:0.74rem;">${esc(isPending ? txt : '—')}</td>`;
+    };
 
     $('table-chip-survey').innerHTML = `
       <thead>
@@ -1528,13 +1684,16 @@
           <th>阵营</th>
           <th>芯片型号</th>
           <th>架构</th>
-          <th class="num">内存 (GB)</th>
-          <th class="num">带宽 (GB/s)</th>
-          <th>稠密算力 (Dense)</th>
+          <th class="num" data-survey-sort="memGB" style="cursor:pointer;" title="点击按内存排序">内存 (GB)${sArrow('memGB')}</th>
+          <th class="num" data-survey-sort="bwGBs" style="cursor:pointer;" title="点击按带宽排序">带宽 (GB/s)${sArrow('bwGBs')}</th>
+          <th class="num" data-survey-sort="denseFp16" style="cursor:pointer;" title="点击按 FP16 稠密算力排序">FP16 稠密${sArrow('denseFp16')}</th>
+          <th class="num" data-survey-sort="denseFp8" style="cursor:pointer;" title="点击按 FP8 稠密算力排序">FP8 稠密${sArrow('denseFp8')}</th>
+          <th class="num" data-survey-sort="denseFp4" style="cursor:pointer;" title="点击按 FP4 稠密算力排序">FP4 稠密${sArrow('denseFp4')}</th>
+          <th class="num" data-survey-sort="denseInt8" style="cursor:pointer;" title="点击按 INT8 稠密算力排序">INT8 稠密${sArrow('denseInt8')}</th>
           <th>官标/稀疏</th>
           <th>原生精度</th>
           <th>TDP / 价格</th>
-          <th>pi0.5 延迟 / FPS</th>
+          <th data-survey-sort="estMsNum" style="cursor:pointer;" title="点击按 pi0.5 延迟排序">pi0.5 延迟 / FPS${sArrow('estMsNum')}</th>
           <th>口径 / 迁移难度</th>
           <th>4 FPS 选型结论</th>
         </tr>
@@ -1548,7 +1707,10 @@
             <td style="font-size:0.75rem;color:var(--text-secondary);">${esc(c.arch)}</td>
             <td class="num">${c.memGB != null ? c.memGB : '待核'}</td>
             <td class="num">${c.bwGBs != null ? fmt(c.bwGBs, 1) : '待核'}</td>
-            <td class="mono" style="font-size:0.75rem;">${esc(c.dense)}</td>
+            ${renderPrecCell(c.denseFp16, c.denseFp16Text)}
+            ${renderPrecCell(c.denseFp8, c.denseFp8Text)}
+            ${renderPrecCell(c.denseFp4, c.denseFp4Text)}
+            ${renderPrecCell(c.denseInt8, c.denseInt8Text)}
             <td class="mono" style="font-size:0.74rem;color:var(--text-muted);">${esc(c.sparse)}</td>
             <td style="font-size:0.75rem;">${esc(c.precisions)}</td>
             <td style="font-size:0.75rem;">${esc(c.tdp)}<div style="color:var(--text-muted)">${esc(c.price)}</div></td>
@@ -1559,6 +1721,19 @@
         `).join('')}
       </tbody>
     `;
+
+    $('table-chip-survey').querySelectorAll('th[data-survey-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const k = th.dataset.surveySort;
+        if (state.surveySortCol === k) {
+          state.surveySortAsc = !state.surveySortAsc;
+        } else {
+          state.surveySortCol = k;
+          state.surveySortAsc = (k === 'estMsNum');
+        }
+        renderMatrixTab(an);
+      });
+    });
   }
 
   /* ========================================================================

@@ -898,6 +898,79 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .ab-summary-bar.empty { border-color: var(--border-subtle); border-left-color: var(--border-strong); background: var(--bg-subtle); color: var(--text-muted); }
 .ab-tag { font-family: var(--font-mono); font-weight: 800; font-size: 0.72rem; padding: 1px 7px; border-radius: 4px; color: #fff; }
+
+/* Stage breakdown hardware selector bar */
+.stage-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-size: 0.78rem;
+}
+.stage-filter-label {
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-right: 2px;
+}
+.stage-hw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.stage-hw-pill input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.stage-hw-pill.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.stage-hw-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.stage-hw-cnt {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+.stage-filter-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+  margin: 0 2px;
+}
+.stage-quick-btn {
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.stage-quick-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
 .ab-tag.a { background: #64748b; }
 .ab-tag.b { background: var(--accent); }
 .ab-side { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
