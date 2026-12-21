@@ -590,7 +590,16 @@
             <span class="src-pill src-measured">真机 12 步 Perfetto 实测</span>
           </div>
           <div class="chart-wrap" id="chart-steps12"></div>
-          <details class="detail-fold">
+          <details class="detail-fold" open style="margin-top:10px;">
+            <summary>12 步逐项优化明细（改动模块、优化做法、量化方案、耗时与精度变化）</summary>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+              「量化方案」按 <code>VLM 主干 / 专家 MoE / 专家稠密层</code> 依次标注：<b>专家 MoE</b> 指动作专家内 36×32 稀疏路由 FFN（1.36B）；<b>专家稠密层</b> 指动作专家内不走路由、每 token 全量计算的 4 组线性层（<code>QKV + O + Shared + 36L AdaRMS</code>，0.43B）；ViT、Router、SDPA 与归一化全程保持 BF16/FP32。
+            </p>
+            <div class="table-scroll">
+              <table class="data-table" id="table-steps12-guide"></table>
+            </div>
+          </details>
+          <details class="detail-fold" style="margin-top:8px;">
             <summary>展开第 12 步 Action Expert（90.7 ms）Perfetto 算子级耗时明细（GPU 打包率 99.54%）</summary>
             <div class="table-scroll" style="margin-top:8px;">
               <table class="data-table" id="table-step12-ops"></table>

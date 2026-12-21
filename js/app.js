@@ -1103,6 +1103,42 @@
       s12Card.classList.toggle('hidden', stageModel !== 'lingbot_vla_v2');
       if (stageModel === 'lingbot_vla_v2' && DATA.lingbotSteps12) {
         window.VLACharts.renderSteps12WaterfallChart($('chart-steps12'), DATA.lingbotSteps12, state.targetFps);
+        const guideTbl = $('table-steps12-guide');
+        if (guideTbl) {
+          const modBadge = m => {
+            if (m === '动作专家') return 'badge-info';
+            if (m === 'VLM 主干') return 'badge-pass';
+            if (m === 'ViT 视觉') return 'badge-warn';
+            return 'badge-neutral';
+          };
+          guideTbl.innerHTML = `
+            <thead><tr>
+              <th>优化步骤</th><th>改动模块</th><th>具体改动内容（痛点与做法）</th><th>量化方案 (VLM/MoE/稠密)</th>
+              <th>被改模块耗时变化 (ms)</th><th class="num">端到端 (ms)</th><th class="num">纯模型 (ms)</th>
+              <th class="num">FPS</th><th class="num">本步省时</th>
+              <th class="num">vs A800 余弦 (Min)</th><th>vs A800 偏差 (全50步)</th><th class="num">GT 误差 (前10/全50)</th>
+            </tr></thead>
+            <tbody>${DATA.lingbotSteps12.map(s => `
+              <tr style="${(s.idx === 9 || s.idx === 12) ? 'background:var(--accent-soft);' : ''}">
+                <td><b>${esc(s.step)}</b></td>
+                <td><span class="badge ${modBadge(s.module)}">${esc(s.module)}</span></td>
+                <td class="wrap-cell" style="min-width:250px;">
+                  <div><b>${esc(s.change)}</b></div>
+                  ${s.problem ? `<div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px;">痛点：${esc(s.problem)}</div>` : ''}
+                  ${s.method ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:1px;">做法：${esc(s.method)}</div>` : ''}
+                </td>
+                <td><span class="badge badge-neutral" style="font-size:0.71rem;">${esc(s.quantScheme || '—')}</span></td>
+                <td class="mono" style="font-size:0.76rem;white-space:nowrap;">${esc(s.moduleDelta || '—')}</td>
+                <td class="num"><b>${fmt(s.totalMs, 2)}</b></td>
+                <td class="num">${fmt(s.modelMs, 2)}</td>
+                <td class="num"><span class="badge ${s.fps >= state.targetFps ? 'badge-pass' : 'badge-warn'}">${fmt(s.fps, 2)}</span></td>
+                <td class="num mono" style="color:${s.saveMs > 0 ? 'var(--color-pass)' : 'var(--text-muted)'};font-weight:600;">${s.saveMs > 0 ? '−' + fmt(s.saveMs, 1) + ' ms' : '—'}</td>
+                <td class="num mono">${s.idx === 2 ? '~0.9996' : s.cos.toFixed(5)} ${s.cosMin && s.idx !== 2 ? `<span style="color:var(--text-muted)">(${s.cosMin.toFixed(4)})</span>` : ''}</td>
+                <td style="font-size:0.74rem;color:var(--text-secondary);white-space:nowrap;">${esc(s.vsA800Note || (fmt(s.vsA800Deg, 3) + '°'))}</td>
+                <td class="num mono">${s.gt10Deg != null ? fmt(s.gt10Deg, 2) + '°' : '—'} / ${fmt(s.gt50Deg, 2)}°</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
         $('table-step12-ops').innerHTML = `
           <thead><tr><th>排名</th><th>Action Expert 算子（第12步）</th><th class="num">每帧调用</th><th class="num">第10步 (ms)</th><th class="num">第12步 (ms)</th><th class="num">单次 (µs)</th><th class="num">占比</th><th>说明</th></tr></thead>
           <tbody>${(DATA.lingbotStep12Ops || []).map(o => `
