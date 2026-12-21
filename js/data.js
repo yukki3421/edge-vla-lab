@@ -1,10 +1,9 @@
-// Auto-synced fallback bundle from data/benchmarks.json for file:// offline opening.
 window.VLA_DEFAULT_DATA = {
   "meta": {
     "title": "Edge VLA 硬件协同与实测实验台",
     "subtitle": "Edge VLA Co-Design & Benchmark Lab",
-    "version": "2026.12.17",
-    "updatedAt": "2026-12-17",
+    "version": "2026.12.21",
+    "updatedAt": "2026-12-21",
     "defaultTargetFps": 4.0,
     "unitsNote": "1 MAC = 2 FLOPs | 内存 1 GB = 1024^3 B (实测按报告口径标注) | 带宽 GB/s = 10^9 B/s"
   },
@@ -980,12 +979,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.8,
       "cpuCoresUsed": 0.1,
-      "cpuNote": "0.10 / 12 核",
+      "cpuNote": "0.10 / 12 核；最忙单核均值 7.4% (峰 45%)",
       "powerW": 53.4,
       "tempC": 61.9,
       "status": "pass",
       "tag": "baseline",
-      "note": "较 JP 7.1 旧栈快 18.4% (torch.compile 稳态)"
+      "note": "较 JP 7.1 旧栈快 18.4% (torch.compile 稳态)",
+      "cpuMaxCorePct": 7.4,
+      "cpuPeakCorePct": 45
     },
     {
       "id": "libero_t4000_bf16_real",
@@ -1012,12 +1013,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.0,
       "cpuCoresUsed": 0.12,
-      "cpuNote": "0.12 / 12 核",
+      "cpuNote": "0.12 / 12 核；最忙单核均值 8.1% (峰 15%)",
       "powerW": 55.3,
       "tempC": 62.5,
       "status": "pass",
       "tag": "baseline",
-      "note": "新栈真图精度金标"
+      "note": "新栈真图精度金标",
+      "cpuMaxCorePct": 8.1,
+      "cpuPeakCorePct": 15
     },
     {
       "id": "libero_t4000_fp8_10f",
@@ -1044,7 +1047,7 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.7,
       "cpuCoresUsed": 0.08,
-      "cpuNote": "0.08 / 12 核",
+      "cpuNote": "0.08 / 12 核；最忙单核均值 4.9% (峰 9%)",
       "powerW": 62.1,
       "tempC": 62.6,
       "status": "pass",
@@ -1056,7 +1059,9 @@ window.VLA_DEFAULT_DATA = {
         "vlm": 38.73,
         "expert": 32.46,
         "nonGraphSum": 81.27
-      }
+      },
+      "cpuMaxCorePct": 4.9,
+      "cpuPeakCorePct": 9
     },
     {
       "id": "libero_t4000_nvfp4_bug_syn",
@@ -1083,12 +1088,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.3,
       "cpuCoresUsed": 0.04,
-      "cpuNote": "0.04 / 12 核",
+      "cpuNote": "0.04 / 12 核；最忙单核均值 3.0% (峰 7%)",
       "powerW": 57.0,
       "tempC": 61.0,
       "status": "fail",
       "tag": "bug",
-      "note": "触发 TRT 10.16 #5012 __myl_FcMulDyna 哈希串台 Bug"
+      "note": "触发 TRT 10.16 #5012 __myl_FcMulDyna 哈希串台 Bug",
+      "cpuMaxCorePct": 3.0,
+      "cpuPeakCorePct": 7
     },
     {
       "id": "libero_t4000_nvfp4_bug_real",
@@ -1115,12 +1122,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.9,
       "cpuCoresUsed": 0.11,
-      "cpuNote": "0.11 / 12 核",
+      "cpuNote": "0.11 / 12 核；最忙单核均值 7.8% (峰 12%)",
       "powerW": 55.0,
       "tempC": 61.3,
       "status": "fail",
       "tag": "bug",
-      "note": "17 层 MLP 共用缩放哈希导致第 16 层溢出 +inf"
+      "note": "17 层 MLP 共用缩放哈希导致第 16 层溢出 +inf",
+      "cpuMaxCorePct": 7.8,
+      "cpuPeakCorePct": 12
     },
     {
       "id": "libero_t4000_nvfp4_markdebug",
@@ -1147,12 +1156,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 95,
       "cpuUtilPct": 7.1,
       "cpuCoresUsed": 0.86,
-      "cpuNote": "0.86 / 12 核 (禁 Graph 飙升 10×)",
+      "cpuNote": "0.86 / 12 核 (禁 Graph 飙升 10×)；最忙单核均值 64.5% (峰 84%)",
       "powerW": 46.6,
       "tempC": 57.9,
       "status": "pass",
       "tag": "workaround",
-      "note": "精度彻底恢复；禁用 Graph 致 CPU 飙升 10×、GPU 掉至 68.6%"
+      "note": "精度彻底恢复；禁用 Graph 致 CPU 飙升 10×、GPU 掉至 68.6%",
+      "cpuMaxCorePct": 64.5,
+      "cpuPeakCorePct": 84
     },
     {
       "id": "libero_t4000_nvfp4_gateup_syn",
@@ -1179,12 +1190,14 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.4,
       "cpuCoresUsed": 0.05,
-      "cpuNote": "0.05 / 12 核",
+      "cpuNote": "0.05 / 12 核；最忙单核均值 3.8% (峰 44%)",
       "powerW": 57.1,
       "tempC": 59.6,
       "status": "pass",
       "tag": "best",
-      "note": "满血反超旧栈且精度超官方 T5000 (0.9946)"
+      "note": "满血反超旧栈且精度超官方 T5000 (0.9946)",
+      "cpuMaxCorePct": 3.8,
+      "cpuPeakCorePct": 44
     },
     {
       "id": "libero_t4000_nvfp4_gateup",
@@ -1211,7 +1224,7 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.8,
       "cpuCoresUsed": 0.09,
-      "cpuNote": "0.09 / 12 核 (释放 >99% CPU)",
+      "cpuNote": "0.09 / 12 核 (释放 >99% CPU)；最忙单核均值 6.4% (峰 9%)",
       "powerW": 57.5,
       "tempC": 60.9,
       "status": "pass",
@@ -1223,7 +1236,9 @@ window.VLA_DEFAULT_DATA = {
         "vlm": 30.76,
         "expert": 31.93,
         "nonGraphSum": 71.2
-      }
+      },
+      "cpuMaxCorePct": 6.4,
+      "cpuPeakCorePct": 9
     },
     {
       "id": "libero_t4000_int8_whole",
@@ -1250,7 +1265,7 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 98,
       "cpuUtilPct": 0.6,
       "cpuCoresUsed": 0.07,
-      "cpuNote": "0.07 / 12 核",
+      "cpuNote": "0.07 / 12 核；最忙单核均值 5.2% (峰 8%)",
       "powerW": 54.3,
       "tempC": 59.9,
       "status": "warn",
@@ -1262,7 +1277,9 @@ window.VLA_DEFAULT_DATA = {
         "vlm": 41.29,
         "expert": 33.78,
         "nonGraphSum": 86.66
-      }
+      },
+      "cpuMaxCorePct": 5.2,
+      "cpuPeakCorePct": 8
     },
     {
       "id": "libero_t4000_int8_split",
@@ -1289,7 +1306,7 @@ window.VLA_DEFAULT_DATA = {
       "gpuUtilPeak": 97,
       "cpuUtilPct": 6.4,
       "cpuCoresUsed": 0.76,
-      "cpuNote": "0.76 / 12 核 (拆块无整图 Graph)",
+      "cpuNote": "0.76 / 12 核 (拆块无整图 Graph)；最忙单核均值 70.4% (峰 76%)",
       "powerW": 53.3,
       "tempC": 56.4,
       "status": "pass",
@@ -1301,7 +1318,9 @@ window.VLA_DEFAULT_DATA = {
         "vlm": 34.08,
         "expert": 50.08,
         "nonGraphSum": 94.85
-      }
+      },
+      "cpuMaxCorePct": 70.4,
+      "cpuPeakCorePct": 76
     },
     {
       "id": "libero_3090_bf16",
@@ -3056,6 +3075,264 @@ window.VLA_DEFAULT_DATA = {
         "nonGraphSum": 213.6
       },
       "optStep": 7
+    },
+    {
+      "id": "lb_t4000_int8_step3",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "INT8 Step 3: TRT INT8 VLM + 融合 INT8 MoE",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor INT8 对照 · 第 3 步)",
+      "totalMs": 358.28,
+      "modelMs": 347.47,
+      "fps": 2.79,
+      "speedup": 1.88,
+      "cosineMean": 0.99231,
+      "cosineMin": 0.9704,
+      "maeDeg": 0.602,
+      "gt10Deg": 0.8,
+      "gt50Deg": 1.95,
+      "sizeGB": 7.78,
+      "memPeakGB": 24.16,
+      "memNote": "GPU显存 8.11 GB (4.47+3.64) / RSS 24.16 GB",
+      "gpuUtil": 94.0,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.8,
+      "cpuCoresUsed": 0.22,
+      "cpuMaxCorePct": 10.5,
+      "cpuNote": "12核均值 1.8% (最忙单核均值 10.5%)",
+      "powerW": 46.1,
+      "powerGpuW": 21.8,
+      "tempC": 61.9,
+      "status": "warn",
+      "tag": "opt_step",
+      "note": "INT8_DEFAULT_CFG(v_proj FP16) TRT VLM 56.3ms(cos_V=0.78) + Triton INT8 MoE；SmoothQuant 引擎在 sm_110 报 CUDA error 700",
+      "stages": {
+        "cpu": 10.81,
+        "vision": 26.83,
+        "vlm": 56.26,
+        "expert": 264.21,
+        "nonGraphSum": 347.3
+      },
+      "optStep": 3
+    },
+    {
+      "id": "lb_t4000_int8_step4",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "INT8 Step 4: +cuDNN BF16 SDPA",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor INT8 对照 · 第 4 步)",
+      "totalMs": 282.92,
+      "modelMs": 270.21,
+      "fps": 3.53,
+      "speedup": 2.38,
+      "cosineMean": 0.99231,
+      "cosineMin": 0.9701,
+      "maeDeg": 0.601,
+      "gt10Deg": 0.79,
+      "gt50Deg": 1.95,
+      "sizeGB": 7.78,
+      "memPeakGB": 24.14,
+      "memNote": "GPU显存 8.03 GB (4.38+3.64) / RSS 24.14 GB",
+      "gpuUtil": 93.5,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.7,
+      "cpuCoresUsed": 0.2,
+      "cpuMaxCorePct": 10.6,
+      "cpuNote": "12核均值 1.7% (最忙单核均值 10.6%)",
+      "powerW": 45.7,
+      "powerGpuW": 21.6,
+      "tempC": 63.3,
+      "status": "warn",
+      "tag": "opt_step",
+      "note": "同步骤比 FP8 (279.27 ms) 慢 3.65 ms，余弦偏差保持 0.9923",
+      "stages": {
+        "cpu": 12.7,
+        "vision": 26.81,
+        "vlm": 56.21,
+        "expert": 187.17,
+        "nonGraphSum": 270.19
+      },
+      "optStep": 4
+    },
+    {
+      "id": "lb_t4000_int8_step8",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "INT8 Step 8: +静态KV/mRoPE/AdaRMS/ViT Graph",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor INT8 对照 · 第 8 步)",
+      "totalMs": 219.52,
+      "modelMs": 209.17,
+      "fps": 4.56,
+      "speedup": 3.07,
+      "cosineMean": 0.99233,
+      "cosineMin": 0.9702,
+      "maeDeg": 0.601,
+      "gt10Deg": 0.79,
+      "gt50Deg": 1.95,
+      "sizeGB": 7.78,
+      "memPeakGB": 24.51,
+      "memNote": "GPU显存 8.57 GB (4.93+3.64) / RSS 24.51 GB",
+      "gpuUtil": 94.9,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.2,
+      "cpuCoresUsed": 0.14,
+      "cpuMaxCorePct": 6.5,
+      "cpuNote": "12核均值 1.2% (最忙单核均值 6.5%)",
+      "powerW": 51.9,
+      "powerGpuW": 24.8,
+      "tempC": 65.3,
+      "status": "pass",
+      "tag": "opt_step",
+      "note": "同步骤比 FP8 (216.73 ms) 慢 2.79 ms，跨过 4.0 FPS 红线",
+      "stages": {
+        "cpu": 10.35,
+        "vision": 19.98,
+        "vlm": 56.52,
+        "expert": 133.1,
+        "nonGraphSum": 209.6
+      },
+      "optStep": 8
+    },
+    {
+      "id": "lb_t4000_int8_step9",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "INT8 Step 9: +融合 Router Top-4 (全套融合)",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor INT8 对照 · 第 9 步)",
+      "totalMs": 203.41,
+      "modelMs": 192.99,
+      "fps": 4.92,
+      "speedup": 3.31,
+      "cosineMean": 0.99229,
+      "cosineMin": 0.97,
+      "maeDeg": 0.602,
+      "gt10Deg": 0.8,
+      "gt50Deg": 1.95,
+      "sizeGB": 7.78,
+      "memPeakGB": 24.3,
+      "memNote": "GPU显存 8.56 GB (4.92+3.64) / RSS 24.30 GB",
+      "gpuUtil": 93.5,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.4,
+      "cpuCoresUsed": 0.17,
+      "cpuMaxCorePct": 6.6,
+      "cpuNote": "12核均值 1.4% (最忙单核均值 6.6%)",
+      "powerW": 54.4,
+      "powerGpuW": 26.0,
+      "tempC": 66.7,
+      "status": "pass",
+      "tag": "opt_step",
+      "note": "同步骤比 FP8 (201.46 ms) 慢 1.95 ms，专家略快但 VLM INT8 引擎慢 6.5 ms",
+      "stages": {
+        "cpu": 10.42,
+        "vision": 20.0,
+        "vlm": 56.71,
+        "expert": 116.87,
+        "nonGraphSum": 193.58
+      },
+      "optStep": 9
+    },
+    {
+      "id": "lb_t4000_int8_step12_pure",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "Step 12 (全 INT8): INT8 VLM + INT8 MoE + _int_mm 稠密",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor 全 INT8 终版)",
+      "totalMs": 198.7,
+      "modelMs": 188.29,
+      "fps": 5.03,
+      "speedup": 3.39,
+      "cosineMean": 0.99224,
+      "cosineMin": 0.9698,
+      "maeDeg": 0.605,
+      "gt10Deg": 0.8,
+      "gt50Deg": 1.95,
+      "sizeGB": 7.35,
+      "memPeakGB": 24.03,
+      "memNote": "GPU显存 7.54 GB (3.89+3.64) / RSS 24.03 GB",
+      "gpuUtil": 81.7,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.4,
+      "cpuCoresUsed": 0.17,
+      "cpuMaxCorePct": 7.3,
+      "cpuNote": "12核均值 1.4% (最忙单核均值 7.3%)",
+      "powerW": 53.8,
+      "powerGpuW": 26.7,
+      "tempC": 67.8,
+      "status": "pass",
+      "tag": "int8_best",
+      "note": "全 INT8 路线最快档 (5.03 FPS)；vs A800 偏差约 FP8 的 5 倍 (源头为 VLM INT8 cos_V=0.78)，单帧能耗 10.7 J",
+      "stages": {
+        "cpu": 10.41,
+        "vision": 19.96,
+        "vlm": 56.61,
+        "expert": 112.31,
+        "nonGraphSum": 188.88
+      },
+      "optStep": 12
+    },
+    {
+      "id": "lb_t4000_int8_step12_nvfp4",
+      "modelId": "lingbot_vla_v2",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "Step 12 (混合): 双 NVFP4 + _int_mm INT8 稠密层",
+      "engine": "Hybrid TRT+Triton",
+      "quant": "NVFP4+INT8",
+      "cudaGraph": true,
+      "scope": "val_64 (Thor NVFP4 + INT8 稠密对照)",
+      "totalMs": 175.16,
+      "modelMs": 164.94,
+      "fps": 5.71,
+      "speedup": 3.84,
+      "cosineMean": 0.99637,
+      "cosineMin": 0.9808,
+      "maeDeg": 0.379,
+      "gt10Deg": 0.78,
+      "gt50Deg": 1.98,
+      "sizeGB": 5.11,
+      "memPeakGB": 9.18,
+      "memNote": "GPU显存 5.29 GB (3.25+2.04) / RSS 9.18 GB",
+      "gpuUtil": 88.5,
+      "gpuUtilPeak": 98,
+      "cpuUtilPct": 1.5,
+      "cpuCoresUsed": 0.18,
+      "cpuMaxCorePct": 7.1,
+      "cpuNote": "12核均值 1.5% (最忙单核均值 7.1%)",
+      "powerW": 51.0,
+      "powerGpuW": 26.1,
+      "tempC": 69.5,
+      "status": "pass",
+      "tag": "cross_compare",
+      "note": "同 NVFP4 底座下，_int_mm INT8 稠密层精度与 FP8 持平 (Cos 0.99637)，但因 INT32 输出反量化与 64 行补齐慢 8.0 ms",
+      "stages": {
+        "cpu": 10.23,
+        "vision": 19.92,
+        "vlm": 46.31,
+        "expert": 98.94,
+        "nonGraphSum": 165.17
+      },
+      "optStep": 12
     }
   ],
   "lingbotExpertInternal": [
@@ -4269,7 +4546,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 16.0,
       "tempC": 61.5,
       "energyJ": 26.2,
-      "fpsPerW": 0.038
+      "fpsPerW": 0.038,
+      "quantScheme": "BF16 / BF16 / BF16"
     },
     {
       "idx": 1,
@@ -4296,7 +4574,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 21.5,
       "tempC": 60.7,
       "energyJ": 20.5,
-      "fpsPerW": 0.049
+      "fpsPerW": 0.049,
+      "quantScheme": "BF16 / BF16 / BF16"
     },
     {
       "idx": 2,
@@ -4323,7 +4602,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 21.1,
       "tempC": 61.4,
       "energyJ": 17.8,
-      "fpsPerW": 0.056
+      "fpsPerW": 0.056,
+      "quantScheme": "FP8 / BF16 / BF16"
     },
     {
       "idx": 3,
@@ -4350,7 +4630,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 21.9,
       "tempC": 61.1,
       "energyJ": 16.3,
-      "fpsPerW": 0.061
+      "fpsPerW": 0.061,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 4,
@@ -4377,7 +4658,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 22.0,
       "tempC": 62.7,
       "energyJ": 12.7,
-      "fpsPerW": 0.079
+      "fpsPerW": 0.079,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 5,
@@ -4404,7 +4686,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 22.1,
       "tempC": 62.5,
       "energyJ": 12.2,
-      "fpsPerW": 0.082
+      "fpsPerW": 0.082,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 6,
@@ -4431,7 +4714,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 22.9,
       "tempC": 62.2,
       "energyJ": 11.6,
-      "fpsPerW": 0.086
+      "fpsPerW": 0.086,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 7,
@@ -4458,7 +4742,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 24.3,
       "tempC": 63.7,
       "energyJ": 11.3,
-      "fpsPerW": 0.089
+      "fpsPerW": 0.089,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 8,
@@ -4485,7 +4770,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 24.9,
       "tempC": 64.5,
       "energyJ": 11.1,
-      "fpsPerW": 0.09
+      "fpsPerW": 0.09,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 9,
@@ -4512,7 +4798,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 26.0,
       "tempC": 60.0,
       "energyJ": 10.7,
-      "fpsPerW": 0.094
+      "fpsPerW": 0.094,
+      "quantScheme": "FP8 / FP8 / BF16"
     },
     {
       "idx": 10,
@@ -4539,7 +4826,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 24.7,
       "tempC": 63.0,
       "energyJ": 10.2,
-      "fpsPerW": 0.098
+      "fpsPerW": 0.098,
+      "quantScheme": "NVFP4 / FP8 / BF16"
     },
     {
       "idx": 11,
@@ -4566,7 +4854,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 25.0,
       "tempC": 66.5,
       "energyJ": 9.2,
-      "fpsPerW": 0.109
+      "fpsPerW": 0.109,
+      "quantScheme": "NVFP4 / NVFP4 / BF16"
     },
     {
       "idx": 12,
@@ -4593,7 +4882,8 @@ window.VLA_DEFAULT_DATA = {
       "powerGpuW": 26.1,
       "tempC": 63.8,
       "energyJ": 8.4,
-      "fpsPerW": 0.12
+      "fpsPerW": 0.12,
+      "quantScheme": "NVFP4 / NVFP4 / FP8"
     }
   ],
   "lingbotStep12Ops": [
@@ -4686,6 +4976,122 @@ window.VLA_DEFAULT_DATA = {
       "us": 1.95,
       "pct": 5.4,
       "desc": "2×动态FP8 AdaRMS + 行量化 + silu_fp8 + 自清零"
+    }
+  ],
+  "lingbotInt8Compare": [
+    {
+      "step": "第 3 步",
+      "quantScheme": "INT8 / INT8 / BF16",
+      "totalMs": 358.28,
+      "modelMs": 347.47,
+      "fps": 2.79,
+      "vlmMs": 56.26,
+      "expertMs": 264.21,
+      "weightGB": 7.78,
+      "cos": 0.99231,
+      "cosMin": 0.9704,
+      "vsA800Deg": 0.602,
+      "gt50Deg": 1.95,
+      "powerW": 46.1,
+      "energyJ": 16.5,
+      "refLabel": "同步骤 FP8/FP8/BF16",
+      "refMs": 356.99,
+      "refCos": 0.9996
+    },
+    {
+      "step": "第 4 步",
+      "quantScheme": "INT8 / INT8 / BF16",
+      "totalMs": 282.92,
+      "modelMs": 270.21,
+      "fps": 3.53,
+      "vlmMs": 56.21,
+      "expertMs": 187.17,
+      "weightGB": 7.78,
+      "cos": 0.99231,
+      "cosMin": 0.9701,
+      "vsA800Deg": 0.601,
+      "gt50Deg": 1.95,
+      "powerW": 45.7,
+      "energyJ": 12.9,
+      "refLabel": "同步骤 FP8/FP8/BF16",
+      "refMs": 279.27,
+      "refCos": 0.99961
+    },
+    {
+      "step": "第 8 步",
+      "quantScheme": "INT8 / INT8 / BF16",
+      "totalMs": 219.52,
+      "modelMs": 209.17,
+      "fps": 4.56,
+      "vlmMs": 56.52,
+      "expertMs": 133.1,
+      "weightGB": 7.78,
+      "cos": 0.99233,
+      "cosMin": 0.9702,
+      "vsA800Deg": 0.601,
+      "gt50Deg": 1.95,
+      "powerW": 51.9,
+      "energyJ": 11.4,
+      "refLabel": "同步骤 FP8/FP8/BF16",
+      "refMs": 216.73,
+      "refCos": 0.99962
+    },
+    {
+      "step": "第 9 步",
+      "quantScheme": "INT8 / INT8 / BF16",
+      "totalMs": 203.41,
+      "modelMs": 192.99,
+      "fps": 4.92,
+      "vlmMs": 56.71,
+      "expertMs": 116.87,
+      "weightGB": 7.78,
+      "cos": 0.99229,
+      "cosMin": 0.97,
+      "vsA800Deg": 0.602,
+      "gt50Deg": 1.95,
+      "powerW": 54.4,
+      "energyJ": 11.1,
+      "refLabel": "同步骤 FP8/FP8/BF16",
+      "refMs": 201.46,
+      "refCos": 0.99961
+    },
+    {
+      "step": "第 12 步 (全 INT8)",
+      "quantScheme": "INT8 / INT8 / INT8",
+      "totalMs": 198.7,
+      "modelMs": 188.29,
+      "fps": 5.03,
+      "vlmMs": 56.61,
+      "expertMs": 112.31,
+      "weightGB": 7.35,
+      "cos": 0.99224,
+      "cosMin": 0.9698,
+      "vsA800Deg": 0.605,
+      "gt50Deg": 1.95,
+      "powerW": 53.8,
+      "energyJ": 10.7,
+      "refLabel": "对照第9步全FP8",
+      "refMs": 201.46,
+      "refCos": 0.99961
+    },
+    {
+      "step": "第 12 步 (NVFP4+INT8稠密)",
+      "quantScheme": "NVFP4 / NVFP4 / INT8",
+      "totalMs": 175.16,
+      "modelMs": 164.94,
+      "fps": 5.71,
+      "vlmMs": 46.31,
+      "expertMs": 98.94,
+      "weightGB": 5.11,
+      "cos": 0.99637,
+      "cosMin": 0.9808,
+      "vsA800Deg": 0.379,
+      "gt50Deg": 1.98,
+      "powerW": 51.0,
+      "energyJ": 8.9,
+      "refLabel": "对照第12步主方案(FP8稠密)",
+      "refMs": 167.15,
+      "refCos": 0.99621
     }
   ]
 };

@@ -1117,6 +1117,30 @@
               <td class="wrap-cell" style="font-size:0.74rem;color:var(--text-secondary);">${esc(o.desc)}</td>
             </tr>`).join('')}
           </tbody>`;
+        const int8Tbl = $('table-int8-compare');
+        if (int8Tbl && DATA.lingbotInt8Compare) {
+          int8Tbl.innerHTML = `
+            <thead><tr>
+              <th>步骤</th><th>量化方案 (VLM/MoE/稠密)</th><th class="num">端到端 (ms)</th><th class="num">纯模型 (ms)</th>
+              <th class="num">FPS</th><th class="num">VLM / 专家 (ms)</th><th class="num">权重</th>
+              <th class="num">vs A800 余弦 (Min)</th><th class="num">vs A800 / GT50</th><th class="num">功耗 / 能耗</th><th>同步骤 FP8/NVFP4 对照</th>
+            </tr></thead>
+            <tbody>${DATA.lingbotInt8Compare.map(x => `
+              <tr>
+                <td><b>${esc(x.step)}</b></td>
+                <td><span class="badge badge-neutral">${esc(x.quantScheme)}</span></td>
+                <td class="num"><b>${fmt(x.totalMs, 2)}</b></td>
+                <td class="num">${fmt(x.modelMs, 2)}</td>
+                <td class="num"><b>${fmt(x.fps, 2)}</b></td>
+                <td class="num">${fmt(x.vlmMs, 1)} / ${fmt(x.expertMs, 1)}</td>
+                <td class="num">${fmt(x.weightGB, 2)} GB</td>
+                <td class="num">${x.cos.toFixed(5)} <span style="color:var(--text-muted)">(${x.cosMin.toFixed(4)})</span></td>
+                <td class="num">${fmt(x.vsA800Deg, 3)}° / ${fmt(x.gt50Deg, 2)}°</td>
+                <td class="num">${fmt(x.powerW, 1)} W · ${fmt(x.energyJ, 1)} J</td>
+                <td style="font-size:0.74rem;color:var(--text-secondary);">${esc(x.refLabel)}: <b>${fmt(x.refMs, 2)} ms</b> (Cos ${x.refCos.toFixed(5)})</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
       }
     }
 
@@ -1207,7 +1231,7 @@
       $('table-steps12-hw').innerHTML = `
         <thead>
           <tr>
-            <th>步骤</th><th>阶段方案</th><th class="num">FPS</th><th class="num">活跃权重</th>
+            <th>步骤</th><th>阶段方案</th><th>量化方案 (VLM/MoE/稠密)</th><th class="num">FPS</th><th class="num">活跃权重</th>
             <th class="num">GPU 核显存</th><th class="num">RSS (HWM)</th>
             <th class="num">CPU 全核均值</th><th class="num">最忙单核均值</th>
             <th class="num">GPU 利用率</th><th class="num">整板 (GPU核) W</th><th class="num">温度</th><th class="num">单帧能耗 / 能效</th>
@@ -1218,6 +1242,7 @@
             <tr style="${(s.idx === 9 || s.idx === 12) ? 'background:var(--accent-soft);font-weight:600;' : ''}">
               <td><b>${esc(s.step)}</b></td>
               <td>${esc(s.short)}<div style="font-size:0.71rem;color:var(--text-muted);">${esc(s.module)}</div></td>
+              <td><span class="badge badge-neutral" style="font-size:0.71rem;">${esc(s.quantScheme || '—')}</span></td>
               <td class="num"><b>${fmt(s.fps, 2)}</b></td>
               <td class="num">${fmt(s.weightGB, 2)} GB</td>
               <td class="num">${fmt(s.gpuVramGB, 2)} GB</td>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261218k">
+  <link rel="stylesheet" href="styles.css?v=20261221a">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -596,6 +596,15 @@
               <table class="data-table" id="table-step12-ops"></table>
             </div>
           </details>
+          <details class="detail-fold" style="margin-top:8px;">
+            <summary>展开 Thor T4000 INT8 全链路对照（第 3/4/8/9/12 步，对比同步骤 FP8 / NVFP4）</summary>
+            <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;">
+              TRT <code>INT8_SMOOTHQUANT_CFG</code> 引擎在 Thor (<code>sm_110</code>) 运行时报 <code>CUDA error 700</code>，改用 <code>INT8_DEFAULT_CFG</code>（<code>v_proj</code> 保留 FP16）+ Triton INT8 MoE + 原生 <code>torch._int_mm</code> 实测。VLM INT8 引擎 <code>cos_V=0.78</code> 是精度偏差主要来源，且 <code>_int_mm</code> 稠密层因 INT32 输出反量化与 64 行补齐比 FP8 慢约 8 ms。
+            </p>
+            <div class="table-scroll">
+              <table class="data-table" id="table-int8-compare"></table>
+            </div>
+          </details>
         </div>
 
         <div class="grid-2" id="spotlight-row">
@@ -930,10 +939,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261218k"></script>
-  <script src="js/engine.js?v=20261218k"></script>
-  <script src="js/charts.js?v=20261218k"></script>
-  <script src="js/app.js?v=20261218k"></script>
+  <script src="js/data.js?v=20261221a"></script>
+  <script src="js/engine.js?v=20261221a"></script>
+  <script src="js/charts.js?v=20261221a"></script>
+  <script src="js/app.js?v=20261221a"></script>
 </body>
 </html>
 

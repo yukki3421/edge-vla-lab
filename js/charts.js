@@ -46,6 +46,10 @@
       .replace(/\(compile,\s*合成图\)/g, '(合成)')
       .replace(/\(compile,\s*LIBERO\)/g, '(真图)')
       .replace(/\(torch\.compile\)/g, '(compile)')
+      .replace(/Step 9:\s*\+融合 Router \+ 自清零 \(全 FP8 无损版\)/g, 'Step 9 全FP8融合(无损)')
+      .replace(/Step 12:\s*\+专家稠密层压原生 FP8 \(满血版\)/g, 'Step 12 满血版(NVFP4+FP8)')
+      .replace(/Step 12 \(全 INT8\):\s*INT8 VLM \+ INT8 MoE \+ _int_mm 稠密/g, 'Step 12 全INT8(融合)')
+      .replace(/Step 12 \(混合\):\s*双 NVFP4 \+ _int_mm INT8 稠密层/g, 'Step 12 混合(NVFP4+INT8)')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -54,6 +58,49 @@
     const raw = `${shortPlatform(r.platformLabel, r.hwId)} · ${shortScheme(r.scheme)}`;
     const lim = maxLen || 28;
     return raw.length > lim ? raw.slice(0, lim - 1) + '…' : raw;
+  }
+
+  function pickBalancedRuns(valid, maxRows) {
+    if (!valid || valid.length <= maxRows) return valid || [];
+    const tagRank = t => {
+      if (t === 'best' || t === 'recommended_stable' || t === 'best_desktop' || t === 'baseline_cloud' || t === 'int8_best') return 0;
+      if (t === 'baseline_graph' || t === 'baseline' || t === 'cross_compare') return 1;
+      if (t === 'opt_step') return 4;
+      if (t === 'antipattern') return 3;
+      return 2;
+    };
+    const hwOrder = [];
+    const groups = new Map();
+    valid.forEach((r, idx) => {
+      const k = r.hwId || 'other';
+      if (!groups.has(k)) {
+        hwOrder.push(k);
+        groups.set(k, []);
+      }
+      groups.get(k).push({ r, idx });
+    });
+    const queues = hwOrder.map(k =>
+      groups.get(k).slice().sort((a, b) => {
+        const d = tagRank(a.r.tag) - tagRank(b.r.tag);
+        if (d !== 0) return d;
+        const ta = typeof a.r.totalMs === 'number' ? a.r.totalMs : 1e9;
+        const tb = typeof b.r.totalMs === 'number' ? b.r.totalMs : 1e9;
+        return ta - tb;
+      })
+    );
+    const chosen = new Set();
+    let added = true;
+    while (chosen.size < maxRows && added) {
+      added = false;
+      for (const q of queues) {
+        if (chosen.size >= maxRows) break;
+        if (q.length) {
+          chosen.add(q.shift().idx);
+          added = true;
+        }
+      }
+    }
+    return valid.filter((_, idx) => chosen.has(idx));
   }
 
   function hwColor(hwId) {
@@ -364,12 +411,12 @@
     const valid = (runs || []).filter(r => typeof r.totalMs === 'number' && r.totalMs > 0 && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无延迟实测数据');
 
-    const rows = valid.slice(0, 11);
+    const rows = pickBalancedRuns(valid, 12);
     const rowH = 27;
-    const W = 580;
-    const m = { t: 26, r: 44, b: 20, l: 196 };
+    const W = 616;
+    const m = { t: 26, r: 44, b: valid.length > rows.length ? 28 : 20, l: 224 };
     const H = m.t + m.b + rows.length * rowH;
-    const latW = 185;
+    const latW = 190;
     const pwrX = m.l + latW + 58;
     const pwrW = W - pwrX - m.r;
 
@@ -388,7 +435,7 @@
     rows.forEach((r, i) => {
       const y = m.t + i * rowH;
       const c = hwColor(r.hwId);
-      const lbl = shortRunLabel(r, 26);
+      const lbl = shortRunLabel(r, 31);
       const bwLat = Math.max(3, (r.totalMs / maxMs) * latW);
       const tip = `<b>${esc(r.platformLabel)}</b><br/>${esc(r.scheme)}<br/>总延迟: <b>${fmt(r.totalMs, 2)} ms</b> (${fmt(r.fps, 2)} FPS)<br/>模型延迟: ${fmt(r.modelMs, 2)} ms<br/>功耗: <b>${r.powerW ? fmt(r.powerW, 1) + ' W' : '—'}</b> | 温度: ${r.tempC ? fmt(r.tempC, 1) + ' °C' : '—'}`;
 
@@ -405,6 +452,10 @@
         svg += `<text x="${pwrX + 2}" y="${y + 16.5}" font-size="9.5" fill="var(--chart-muted)">—</text>`;
       }
     });
+
+    if (valid.length > rows.length) {
+      svg += `<text x="${W - 8}" y="${H - 7}" text-anchor="end" font-size="9.2" fill="var(--chart-muted)">已按芯片均衡抽取代表方案 (${rows.length} / ${valid.length} 条)，全部记录见「实测总表」</text>`;
+    }
 
     svg += `</svg>`;
     container.innerHTML = svg;
@@ -604,7 +655,7 @@
     const valid = (runs || []).filter(r => typeof r.memPeakGB === 'number' && r.memPeakGB > 0 && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无显存 / 统一内存实测记录');
 
-    const rows = valid.slice(0, 12);
+    const rows = pickBalancedRuns(valid, 12);
     const rowH = 28;
     const W = 600;
     const m = { t: 24, r: 108, b: 18, l: 215 };
@@ -643,7 +694,7 @@
     const valid = (runs || []).filter(r => (typeof r.cpuCoresUsed === 'number' || typeof r.gpuUtil === 'number') && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无 CPU 核数 / GPU 利用率实测记录');
 
-    const rows = valid.slice(0, 12);
+    const rows = pickBalancedRuns(valid, 12);
     const rowH = 28;
     const W = 600;
     const m = { t: 24, r: 20, b: 18, l: 215 };
@@ -697,8 +748,11 @@
      10. Energy Efficiency Chart (FPS per Watt)
      ------------------------------------------------------------------------ */
   function renderEfficiencyChart(container, runs) {
-    const valid = (runs || [])
-      .filter(r => typeof r.fps === 'number' && typeof r.powerW === 'number' && r.powerW > 0 && r.tag !== 'bug')
+    const allEff = (runs || [])
+      .filter(r => typeof r.fps === 'number' && typeof r.powerW === 'number' && r.powerW > 0 && r.tag !== 'bug');
+    const nonOpt = allEff.filter(r => r.tag !== 'opt_step');
+    const pool = nonOpt.length >= 6 ? nonOpt : allEff;
+    const valid = pool
       .map(r => ({ ...r, eff: r.fps / r.powerW }))
       .sort((a, b) => b.eff - a.eff)
       .slice(0, 10);
@@ -1089,7 +1143,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     17. Edge CPU Load Evolution (14-core Avg % vs Busiest Single Core %)
+     17. Edge CPU Load Evolution (12-core Avg % vs Busiest Single Core %)
      ------------------------------------------------------------------------ */
   function renderCpuStepCurveChart(container, steps12) {
     if (!steps12 || !steps12.length) return emptyState(container, '暂无 12 步 CPU 实测数据');
@@ -1251,7 +1305,7 @@
       const y = sy(s.totalMs);
       const h = m.t + ph - y;
       const col = i === 0 ? '#64748b' : (i <= 3 ? '#2563eb' : (i <= 9 ? '#0891b2' : '#059669'));
-      const tip = `<b>${esc(s.step)} · ${esc(s.short)}</b> (${esc(s.module)})<br/>${esc(s.change)}<br/>端到端延迟: <b>${fmt(s.totalMs, 2)} ms (${fmt(s.fps, 2)} FPS)</b>${s.saveMs > 0 ? ` · 本步省 <b>-${fmt(s.saveMs, 1)} ms</b>` : ''}<br/>余弦均值: ${s.cos.toFixed(5)} | GT全50步: ${fmt(s.gt50Deg, 2)}°<br/>最忙单核 CPU: <b>${fmt(s.cpuMaxCorePct, 1)}%</b> | 整板功耗: ${fmt(s.powerTotalW, 1)} W`;
+      const tip = `<b>${esc(s.step)} · ${esc(s.short)}</b> (${esc(s.module)})<br/>量化方案 (VLM/MoE/稠密): <b>${esc(s.quantScheme || '—')}</b><br/>${esc(s.change)}<br/>端到端延迟: <b>${fmt(s.totalMs, 2)} ms (${fmt(s.fps, 2)} FPS)</b>${s.saveMs > 0 ? ` · 本步省 <b>-${fmt(s.saveMs, 1)} ms</b>` : ''}<br/>余弦均值: ${s.cos.toFixed(5)} | GT全50步: ${fmt(s.gt50Deg, 2)}°<br/>最忙单核 CPU: <b>${fmt(s.cpuMaxCorePct, 1)}%</b> | 整板功耗: ${fmt(s.powerTotalW, 1)} W`;
       svg += `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="3" fill="${col}" opacity="0.9" data-tip="${esc(tip)}" style="cursor:pointer" />`;
       if (i === 0 || i === 1 || i === 3 || i === 4 || i === 6 || i === 9 || i === 11 || i === 12) {
         svg += `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="9" font-weight="700" fill="${col}" class="mono">${fmt(s.totalMs, 0)}</text>`;
