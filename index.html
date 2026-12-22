@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
+  <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090 / 4090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2 / FLUX3-action CoT) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261222b">
+  <link rel="stylesheet" href="styles.css?v=20261222c">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -102,10 +102,10 @@
               <label class="field-label" for="inp-horizon">Action Horizon (动作块长度)</label>
               <span class="field-val" id="val-horizon">10 步</span>
             </div>
-            <input type="range" id="inp-horizon" class="range-input" min="5" max="100" step="5" value="10">
+            <input type="range" id="inp-horizon" class="range-input" min="1" max="100" step="1" value="10">
             <div class="quick-chips" data-target="inp-horizon">
               <button type="button" class="chip-btn" data-val="10">h=10</button>
-              <button type="button" class="chip-btn" data-val="25">h=25</button>
+              <button type="button" class="chip-btn" data-val="32">h=32</button>
               <button type="button" class="chip-btn" data-val="50">h=50</button>
               <button type="button" class="chip-btn" data-val="100">h=100</button>
             </div>
@@ -523,7 +523,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">全平台统一实测总表（点击列头排序，点击 A/B 固定对比）</h2>
-              <p class="card-desc">已整合 pi05_libero、双臂操作任务 A pi0.5 (h=50)、LingBot-VLA-V2 6B 全部实测记录，支持实时筛选与追加</p>
+              <p class="card-desc">已整合 pi05_libero、双臂操作任务 A pi0.5 (h=50)、LingBot-VLA-V2 6B、FLUX3-action CoT 12.7B 全部实测记录，支持实时筛选与追加</p>
             </div>
             <span id="table-count-badge" class="badge badge-info"></span>
           </div>
@@ -532,7 +532,7 @@
 
           <div class="table-toolbar">
             <select id="flt-model" class="select-control" style="font-size:0.8rem;">
-              <option value="all">全部模型 (3)</option>
+              <option value="all">全部模型 (4)</option>
             </select>
             <select id="flt-hw" class="select-control" style="font-size:0.8rem;">
               <option value="all">全部平台</option>
@@ -544,12 +544,14 @@
               <option value="FP16">FP16</option>
               <option value="FP8">FP8</option>
               <option value="FP8+NVFP4">FP8+NVFP4</option>
+              <option value="NVFP4">NVFP4</option>
               <option value="INT8">INT8</option>
             </select>
             <select id="flt-engine" class="select-control" style="font-size:0.8rem;">
               <option value="all">全部推理引擎</option>
               <option value="TensorRT">TensorRT</option>
               <option value="Hybrid TRT+Triton">Hybrid TRT+Triton</option>
+              <option value="Hybrid TE+Triton">Hybrid TE+Triton</option>
               <option value="PyTorch">PyTorch</option>
               <option value="TorchAO">TorchAO</option>
               <option value="JAX">JAX</option>
@@ -574,7 +576,7 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）</h2>
+              <h2 class="card-title" id="stage-breakdown-title">多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）</h2>
               <p class="card-desc">勾选需要对比的机器（未勾选如云端 A800 不显示，横轴比例自动拉宽）；悬停各色段查看精确毫秒数与占比</p>
             </div>
             <span class="badge badge-neutral" id="stage-count-badge">—</span>
@@ -614,6 +616,45 @@
             </p>
             <div class="table-scroll">
               <table class="data-table" id="table-int8-compare"></table>
+            </div>
+          </details>
+        </div>
+
+        <div class="card hidden" id="flux3-opt-card">
+          <details class="card-fold" open>
+            <summary class="card-header card-fold-summary">
+              <div>
+                <h2 class="card-title">FLUX3-action CoT (12.7B DiT) · Thor T4000 优化阶梯与算力墙瓶颈剖析</h2>
+                <p class="card-desc">单帧 117.35 TFLOPs 极度算力受限（97.3% 在 4 步 DiT，85% Token 为推理丢弃的未来 8 帧视频）；经 Triton NA2D + cuDNN FMHA + TE 打包量化 + CUDA Graph，Thor 实测反超同事 Thor 1.5–2.1× 及 3090</p>
+              </div>
+              <div class="card-fold-actions">
+                <span class="src-pill src-measured">真机实测 · Perfetto X 光</span>
+                <span class="card-fold-toggle" aria-hidden="true"></span>
+              </div>
+            </summary>
+            <div class="card-fold-body">
+              <div class="chart-wrap" id="chart-flux3-waterfall"></div>
+              <details class="detail-fold" open style="margin-top:10px;">
+                <summary>逐项工程优化与算法消融明细（改动模块、痛点与做法、分段耗时、显存、功耗与精度变化）</summary>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+                  <b>硬件瓶颈特征对比</b>：π0.5 与 LingBot-VLA-V2 属于<b>带宽受限</b>（AI 74–368 &lt; 549）；FLUX3-action 单帧算量高达 <b>117.35 TFLOPs</b>（AI 2,400 ≫ 549），属于<b>极端算力受限</b>。4090 配方（<code>FP16-mixed / TorchAO FP8</code>）搬到 Thor 反而变慢（4.15–4.74 s），必须走 <b>Triton 零拷贝融合 + Blackwell cuDNN FMHA + TE 打包 GEMM + CUDA Graph</b> 路线。
+                </p>
+                <div class="table-scroll">
+                  <table class="data-table" id="table-flux3-guide"></table>
+                </div>
+              </details>
+              <details class="detail-fold" style="margin-top:8px;">
+                <summary>展开 1 步 / 2 步 / 4 步横向对齐表（我方 Thor TE 优化 vs 同事 Thor / RTX 3090 / RTX 4090）</summary>
+                <div class="table-scroll" style="margin-top:8px;">
+                  <table class="data-table" id="table-flux3-colleague"></table>
+                </div>
+              </details>
+              <details class="detail-fold" style="margin-top:8px;">
+                <summary>展开 Perfetto 算子级 X 光明细（Step 0 13,766 核 / 3,893 ms → Step 3a v1 → Step 4c v2 1,130 ms）</summary>
+                <div class="table-scroll" style="margin-top:8px;">
+                  <table class="data-table" id="table-flux3-perfetto"></table>
+                </div>
+              </details>
             </div>
           </details>
         </div>
@@ -774,6 +815,7 @@
             <div class="model-pills" id="acc-model-switch">
               <button type="button" class="pill-tab active" data-acc-model="pi05_bimanual">π0.5 双臂操作任务 A (val_120)</button>
               <button type="button" class="pill-tab" data-acc-model="lingbot_vla_v2">LingBot-VLA-V2 6B (val_64)</button>
+              <button type="button" class="pill-tab" data-acc-model="flux3_action">FLUX3-action CoT (selftest 8)</button>
             </div>
           </div>
           <div class="table-scroll">
@@ -781,7 +823,28 @@
           </div>
         </div>
 
-        <div class="grid-2">
+        <div class="grid-2 hidden" id="acc-flux3-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">减步数（保 8 帧）vs 砍未来视频帧（8→0 帧）速度-精度权衡</h2>
+                <p class="card-desc">不重训直接截断未来视频帧会让双臂误差从 1.49° 崩至 6.86°、夹爪放大 10×；算法蒸馏纯动作后可冲 5–6 FPS</p>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-acc-flux3-ablation"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">FLUX3-action 量化精度与鲁棒性核心结论</h2>
+                <p class="card-desc">基于 zerith_flux15p 8 窗口 selftest（seed=0，含 JPEG vs Raw 扰动检验）</p>
+              </div>
+            </div>
+            <div id="flux3-acc-findings" class="finding-stack"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" id="acc-standard-charts">
           <div class="card">
             <div class="card-header">
               <div>
@@ -803,7 +866,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="subtask-card">
           <div class="card-header">
             <div>
               <h2 class="card-title" id="subtask-title">业务子任务逐项 GT 双臂关节 MAE 拆解</h2>
@@ -992,10 +1055,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261222b"></script>
-  <script src="js/engine.js?v=20261222b"></script>
-  <script src="js/charts.js?v=20261222b"></script>
-  <script src="js/app.js?v=20261222b"></script>
+  <script src="js/data.js?v=20261222c"></script>
+  <script src="js/engine.js?v=20261222c"></script>
+  <script src="js/charts.js?v=20261222c"></script>
+  <script src="js/app.js?v=20261222c"></script>
 </body>
 </html>
 

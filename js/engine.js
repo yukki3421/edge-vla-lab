@@ -152,7 +152,9 @@
       r.hwId === hwId &&
       typeof r.totalMs === 'number' &&
       r.totalMs > 0 &&
-      r.tag !== 'bug'
+      r.tag !== 'bug' &&
+      r.tag !== 'ablation' &&
+      r.tag !== 'antipattern'
     );
     if (!matching.length) return null;
     // Prefer passing accuracy (cos >= 0.985 or null) & fastest totalMs
@@ -166,7 +168,7 @@
      per-stage profiles (eta_c = F/(P*T), eta_b = W/(B*T)), with hierarchical
      fallback  (hw+model+class) -> (hw+model) -> (hw+class) -> (hw) -> prior.
      ====================================================================== */
-  const EXCLUDE_TAGS = ['bug', 'antipattern', 'opt_step'];
+  const EXCLUDE_TAGS = ['bug', 'antipattern', 'opt_step', 'ablation'];
 
   function implClass(run) {
     const e = run.engine || '';
@@ -205,10 +207,22 @@
     const bw = getEffectiveBandwidth(hw, true).bwGBs;
     const pkV = getComputeForPrecision(hw, pv).tflops;
     const pkL = getComputeForPrecision(hw, pl).tflops;
+    const pkE = getComputeForPrecision(hw, pe).tflops;
     const wE = m.expert.baseWeightReadGB_bf16 * getPrecisionMeta(pe).bytes / 2.0;
-    const etaCv = (m.vision.baseFlopsG / pkV) / (run.stages.vision * k);
-    const etaCl = (m.vlm.baseFlopsG / pkL) / (run.stages.vlm * k);
-    const etaB = ((wE / bw) * 1000) / (run.stages.expert * k);
+    const wL = m.vlm.baseWeightReadGB_bf16 * getPrecisionMeta(pl).bytes / 2.0;
+    const expertIsCompute = (m.expert.baseFlopsG / pkE) > ((wE / bw) * 1000);
+    let etaCv, etaCl, etaB;
+    if (expertIsCompute) {
+      // Compute-dominant DiT / world-model expert (e.g. FLUX3-action): calibrate compute eff from DiT & BW eff from VLM
+      const etaCe = (m.expert.baseFlopsG / pkE) / (run.stages.expert * k);
+      etaCv = etaCe;
+      etaCl = etaCe;
+      etaB = run.stages.vlm > 0 ? ((wL / bw) * 1000) / (run.stages.vlm * k) : 0.35;
+    } else {
+      etaCv = (m.vision.baseFlopsG / pkV) / (run.stages.vision * k);
+      etaCl = (m.vlm.baseFlopsG / pkL) / (run.stages.vlm * k);
+      etaB = ((wE / bw) * 1000) / (run.stages.expert * k);
+    }
     return {
       runId: run.id, hwId: run.hwId, modelId: run.modelId, cls: implClass(run),
       label: run.platformLabel + ' · ' + run.scheme,
@@ -428,17 +442,31 @@
     }
     const c2Detail = `权重 ${weightGB.toFixed(2)} GB + 运行时 ${runtimeOverheadGB.toFixed(1)} GB${hw.unifiedMemory ? ` + 系统/ROS2 ${systemReserveGB.toFixed(1)} GB` : ''} = 预计需求 ${totalMemReqGB.toFixed(1)} GB / 可用 ${hw.usableMemGB.toFixed(1)} GB（余量 ${memMarginGB >= 0 ? '+' : ''}${memMarginGB.toFixed(1)} GB）。`;
 
-    // C3: Action Expert Bandwidth Wall (Roofline Inversion)
+    // C3: Action Expert Bandwidth Wall OR World-Model DiT Compute Wall
+    let c3Name = '动作专家带宽倒挂墙';
     let c3Status = 'pass';
     let c3Title = '带宽均衡';
-    if (expert.bound === 'memory' && expertSharePct >= 48) {
-      c3Status = 'fail';
-      c3Title = '严重带宽倒挂';
-    } else if (expert.bound === 'memory' && expertSharePct >= 32) {
-      c3Status = 'warn';
-      c3Title = '带宽主导瓶颈';
+    let c3Detail = '';
+    if (expert.bound === 'compute' && expertSharePct >= 55) {
+      c3Name = 'DiT 动作/视频算力墙';
+      if (refFps < targetFps) {
+        c3Status = 'fail';
+        c3Title = '严重算力受限';
+      } else {
+        c3Status = 'warn';
+        c3Title = '算力主导瓶颈';
+      }
+      c3Detail = `${expert.label} ${state.denoiseSteps} 步去噪算量高达 ${(expert.flopsG / 1000).toFixed(2)} TFLOPs（占全网 ${((expert.flopsG / totalFlopsG) * 100).toFixed(1)}%），算术强度 ${expert.ai.toFixed(0)} FLOPs/B（远超芯片拐点 ${expert.ridgePoint.toFixed(0)} FLOPs/B），吃掉 ${expertSharePct.toFixed(1)}% 耗时。纯压缩显存带宽收益有限，需靠减步数（4→2 步）或算法侧重训削减推理期未来视频 Token。`;
+    } else {
+      if (expert.bound === 'memory' && expertSharePct >= 48) {
+        c3Status = 'fail';
+        c3Title = '严重带宽倒挂';
+      } else if (expert.bound === 'memory' && expertSharePct >= 32) {
+        c3Status = 'warn';
+        c3Title = '带宽主导瓶颈';
+      }
+      c3Detail = `动作专家 ${state.denoiseSteps} 步去噪重读权重 ${expert.weightReadGB.toFixed(2)} GB，算术强度仅 ${expert.ai.toFixed(1)} FLOPs/B（远低于芯片拐点 ${expert.ridgePoint.toFixed(0)} FLOPs/B），以 ${((expert.flopsG / totalFlopsG) * 100).toFixed(1)}% 算量吃掉 ${expertSharePct.toFixed(1)}% 耗时。建议：减步数 (10→5) 或降 4-bit 专家权重。`;
     }
-    const c3Detail = `动作专家 ${state.denoiseSteps} 步去噪重读权重 ${expert.weightReadGB.toFixed(2)} GB，算术强度仅 ${expert.ai.toFixed(1)} FLOPs/B（远低于芯片拐点 ${expert.ridgePoint.toFixed(0)} FLOPs/B），以 ${((expert.flopsG / totalFlopsG) * 100).toFixed(1)}% 算量吃掉 ${expertSharePct.toFixed(1)}% 耗时。建议：减步数 (10→5) 或降 4-bit 专家权重。`;
 
     // C4: Quantization Native Support & Tail Stability Gate
     const unsupportedList = [];
@@ -456,6 +484,14 @@
       c4Status = 'fail';
       c4Title = '硬件无原生指令';
       c4Detail = `${hw.shortName} 不支持原生 ${unsupportedList.join('、')}，实际部署须改走 ${hw.nativeSupport.int8 ? 'INT8 / FP16' : 'FP16'} 路线（算力已自动按回退精度计算）。`;
+    } else if (model.id === 'flux3_action' && usesNvfp4) {
+      c4Status = 'warn';
+      c4Title = '原生 FP4 · 轻微精度损失';
+      c4Detail = `Blackwell 原生 TE 4-bit NVFP4 W4A4 可把 DiT 推至 101.6 TFLOPS（1,159 ms），但实测双臂 GT 误差从 1.47° 升至 1.95°（Cos 0.9984，单帧最大偏 18.3°）；主力近无损建议选 TE FP8（1,425 ms / Cos 0.99991）。`;
+    } else if (model.id === 'flux3_action' && expert.prec === 'fp8') {
+      c4Status = 'pass';
+      c4Title = 'TE FP8 近无损 · 避坑 4090 配方';
+      c4Detail = `Blackwell 原生 TE FP8 打包 GEMM 近无损（Cos 0.99991，GT 双臂 1.49° vs BF16 1.47°）；切勿照搬 4090 的 TorchAO FP8（4,736 ms）或 FP16-mixed（4,154 ms）配方，在 Thor 上均为负优化。`;
     } else if (usesInt8) {
       c4Status = 'warn';
       c4Title = '需防 INT8 长尾翻转';
@@ -477,7 +513,11 @@
     } else if (!state.cudaGraph) {
       c5Status = 'warn';
       c5Title = '未开 CUDA Graph';
-      c5Detail = `未开启 CUDA Graph：同芯片实测显示 Eager 相比静态图会引入数十至数百 ms 的算子派发气泡（如 Thor LingBot 动作专家 528 → 300 ms），CPU 占用将从 ~0.1 核升至 ~0.8–1.0 核（单核顶满）；务必开启静态图捕获。`;
+      c5Detail = `未开启 CUDA Graph：同芯片实测显示 Eager 相比静态图会引入数十至数百 ms 的算子派发气泡（如 Thor LingBot 动作专家 528 → 300 ms；FLUX3-action DiT 3,665 → 1,761 ms），CPU 占用升至 ~0.9–1.0 核；务必开启静态图捕获。`;
+    } else if (model.id === 'flux3_action') {
+      c5Status = 'warn';
+      c5Title = 'DiT 已图化 · 上游占 ~0.9 核';
+      c5Detail = `DiT 手动静态 CUDA Graph + 4 个 Triton 融合核消除 1,919 ms Eager 气泡，但 Video VAE 与 Qwen3-VL 仍走 PyTorch Eager，Thor 稳态占 ~0.89–0.92 / ${hw.cpuCores} 核（余 ~11 核给 ROS2）；后续将 VAE/Qwen 导出 TRT 引擎可进一步释放 CPU 并再省 ~110 ms。`;
     } else {
       c5Detail = `静态 CUDA Graph 模式下实测 Thor 仅占 0.08–0.16 / ${hw.cpuCores} 核（释放 >98.7% CPU 给 ROS2/SLAM）；桌面/云端若出现 ~1.0 核自旋等待，可开启 BlockingSync 释放。`;
     }
@@ -491,6 +531,9 @@
     } else if (hw.tdpW > 100) {
       c6Status = 'warn';
       c6Title = '高功耗端侧 (需强散热)';
+    } else if (estPowerW > hw.tdpW * 1.02) {
+      c6Status = 'warn';
+      c6Title = '触碰端侧功耗墙';
     }
     const c6Detail = `额定 TDP ${hw.tdpRange}，预计稳态功耗 ~${estPowerW.toFixed(1)} W，推理能效 ${fpsPerWatt.toFixed(3)} FPS/W` +
       (measuredFpsPerWatt ? `（实测最优 ${measuredFpsPerWatt.toFixed(3)} FPS/W）。` : '。');
@@ -498,7 +541,7 @@
     const constraints = [
       { code: 'C1', name: '实时控制频率门限', status: c1Status, badge: c1Title, value: `${refFps.toFixed(2)} FPS`, target: `≥ ${targetFps} FPS`, detail: c1Detail },
       { code: 'C2', name: '内存 / 显存容量墙', status: c2Status, badge: c2Title, value: `${totalMemReqGB.toFixed(1)} GB`, target: `≤ ${hw.usableMemGB.toFixed(0)} GB`, detail: c2Detail },
-      { code: 'C3', name: '动作专家带宽倒挂墙', status: c3Status, badge: c3Title, value: `AI ${expert.ai.toFixed(1)}`, target: `占比 ${expertSharePct.toFixed(0)}%`, detail: c3Detail },
+      { code: 'C3', name: c3Name, status: c3Status, badge: c3Title, value: `AI ${expert.ai.toFixed(0)}`, target: `占比 ${expertSharePct.toFixed(0)}%`, detail: c3Detail },
       { code: 'C4', name: '量化原生支持与长尾', status: c4Status, badge: c4Title, value: `${vlm.precLabel}/${expert.precLabel}`, target: hw.nativeSupport.fp8 ? 'FP8/FP4' : 'INT8/FP16', detail: c4Detail },
       { code: 'C5', name: 'CPU 占核与 Graph 派发', status: c5Status, badge: c5Title, value: `${hw.cpuCores} 核`, target: state.cudaGraph ? 'Graph ON' : 'Graph OFF', detail: c5Detail },
       { code: 'C6', name: '端侧功耗与能效包络', status: c6Status, badge: c6Title, value: `${estPowerW.toFixed(0)} W`, target: `${fpsPerWatt.toFixed(3)} FPS/W`, detail: c6Detail }

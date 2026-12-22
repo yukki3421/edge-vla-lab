@@ -23,6 +23,7 @@
     if (hwId === 'thor_t5000') return 'T5000';
     if (hwId === 'thor_t4000') return (label || '').includes('7.1') ? 'T4000(7.1)' : 'T4000';
     if (hwId === 'rtx_3090') return '3090';
+    if (hwId === 'rtx_4090') return '4090';
     if (hwId === 'orin_nx_16g') return 'OrinNX';
     if (hwId === 'orangepi_aipro_20t') return 'OPi20T';
     if (hwId === 'a800_80g') return 'A800';
@@ -108,6 +109,7 @@
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
       rtx_3090: '#2563eb',
+      rtx_4090: '#4f46e5',
       orin_nx_16g: '#dc2626',
       orangepi_aipro_20t: '#d97706',
       a800_80g: '#7c3aed',
@@ -162,7 +164,19 @@
     const pw = W - m.l - m.r;
     const ph = H - m.t - m.b;
 
-    const minX = 1, maxX = 4000;
+    const isFlux = analysis && analysis.model && analysis.model.id === 'flux3_action';
+    const modList = [
+      { key: 'expert', tag: isFlux ? '③ DiT' : '③ 专家', color: '#dc2626', mod: analysis.modules.expert },
+      { key: 'vision', tag: isFlux ? '① VAE' : '① 视觉', color: '#0891b2', mod: analysis.modules.vision },
+      { key: 'vlm',    tag: isFlux ? '② Qwen' : '② VLM',  color: '#7c3aed', mod: analysis.modules.vlm }
+    ].sort((a, b) => a.mod.ai - b.mod.ai);
+
+    const maxDataAI = Math.max(
+      4000,
+      ...modList.map(i => (i.mod.ai || 0) * 1.4),
+      ...(measuredPoints || []).map(p => (p.ai || 0) * 1.4)
+    );
+    const minX = 1, maxX = maxDataAI > 4000 ? 12000 : 4000;
     const minY = 0.2, maxY = 1500;
 
     const sx = v => m.l + (Math.log10(Math.max(minX, Math.min(maxX, v))) - Math.log10(minX)) / (Math.log10(maxX) - Math.log10(minX)) * pw;
@@ -172,14 +186,16 @@
     svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
 
     // Grid lines
-    const xTicks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 4000];
-    const xMajors = new Set([1, 10, 100, 1000]);
+    const xTicks = maxX > 4000
+      ? [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000]
+      : [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 4000];
+    const xMajors = new Set([1, 10, 100, 1000, 10000]);
     xTicks.forEach(t => {
       const x = sx(t);
       const isMaj = xMajors.has(t);
       svg += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t + ph}" stroke="var(--chart-grid)" stroke-width="${isMaj ? 1 : 0.6}" stroke-dasharray="${isMaj ? '' : '2,3'}" opacity="${isMaj ? 0.9 : 0.55}" />`;
-      if (isMaj || t === 50 || t === 500) {
-        svg += `<text x="${x}" y="${m.t + ph + 18}" text-anchor="middle" font-size="11" fill="var(--chart-muted)" class="mono">${t}</text>`;
+      if (isMaj || t === 50 || t === 500 || t === 5000) {
+        svg += `<text x="${x}" y="${m.t + ph + 18}" text-anchor="middle" font-size="11" fill="var(--chart-muted)" class="mono">${t >= 10000 ? '10k' : t}</text>`;
       }
     });
 
@@ -193,13 +209,6 @@
         svg += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--chart-muted)" class="mono">${t >= 1 ? t : t.toFixed(1)}</text>`;
       }
     });
-
-    // Vertical AI reference lines with pill tags neatly placed ABOVE plot area (never crossing ceiling lines!)
-    const modList = [
-      { key: 'expert', tag: '③ 专家', color: '#dc2626', mod: analysis.modules.expert },
-      { key: 'vision', tag: '① 视觉', color: '#0891b2', mod: analysis.modules.vision },
-      { key: 'vlm',    tag: '② VLM',  color: '#7c3aed', mod: analysis.modules.vlm }
-    ].sort((a, b) => a.mod.ai - b.mod.ai);
 
     // Non-overlapping pill X coordinates in header band (2 rows if needed)
     const pillW = 94;
@@ -477,7 +486,13 @@
 
     const maxSum = Math.max(...list.map(r => (r.stages.cpu || 0) + r.stages.vision + r.stages.vlm + r.stages.expert)) * 1.04;
 
-    const segs = [
+    const isFluxList = list.length > 0 && list.every(r => r.modelId === 'flux3_action');
+    const segs = isFluxList ? [
+      { key: 'cpu',    label: 'CPU 预处理',     color: '#94a3b8' },
+      { key: 'vision', label: 'Video VAE',      color: '#0891b2' },
+      { key: 'vlm',    label: 'Qwen3-VL CoT',   color: '#2563eb' },
+      { key: 'expert', label: 'FLUX.3 DiT 去噪', color: '#dc2626' }
+    ] : [
       { key: 'cpu',    label: 'CPU 前后处理', color: '#94a3b8' },
       { key: 'vision', label: '视觉 ViT',     color: '#0891b2' },
       { key: 'vlm',    label: 'VLM 预填充',   color: '#2563eb' },
@@ -1021,7 +1036,13 @@
     const pw = W - m.l - m.r;
     const totals = items.map(it => it.an.totals.estTotalMs);
     const maxMs = Math.max.apply(null, totals.concat(items.map(it => it.measured || 0), [1000 / targetFps])) * 1.05;
-    const segs = [
+    const isFluxCost = items[0] && items[0].an && items[0].an.model && items[0].an.model.id === 'flux3_action';
+    const segs = isFluxCost ? [
+      { key: 'cpu', label: 'CPU 预处理', color: '#94a3b8' },
+      { key: 'vision', label: 'Video VAE', color: '#0891b2' },
+      { key: 'vlm', label: 'Qwen3-VL CoT', color: '#2563eb' },
+      { key: 'expert', label: 'FLUX.3 DiT 去噪', color: '#dc2626' }
+    ] : [
       { key: 'cpu', label: 'CPU 前后处理', color: '#94a3b8' },
       { key: 'vision', label: '视觉 ViT', color: '#0891b2' },
       { key: 'vlm', label: 'VLM 预填充', color: '#2563eb' },
@@ -1445,7 +1466,225 @@
     bindTooltips(container);
   }
 
+  /* ------------------------------------------------------------------------
+     22. FLUX3-action Optimization & Co-Design Waterfall Chart
+     ------------------------------------------------------------------------ */
+  function renderFluxOptWaterfallChart(container, steps, targetFps) {
+    if (!steps || !steps.length) return emptyState(container, '暂无 FLUX3-action 优化阶梯数据');
+    const W = 820, H = 310;
+    const m = { t: 38, r: 122, b: 56, l: 54 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const n = steps.length;
+    const maxMs = Math.max(5000, ...steps.map(s => s.totalMs)) * 1.06;
+    const stepW = pw / n;
+    const barW = Math.min(44, stepW * 0.68);
+    const sy = v => m.t + ph - (Math.max(0, v) / maxMs) * ph;
+
+    const groupColor = g => {
+      if (g === 'anti') return '#ef4444';
+      if (g === 'base') return '#64748b';
+      if (g === 'fused') return '#2563eb';
+      if (g === 'fp8') return '#0891b2';
+      if (g === 'fp4') return '#059669';
+      if (g === 'step') return '#7c3aed';
+      return '#d97706';
+    };
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="FLUX3-action Optimization Ladder">`;
+    svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
+
+    const legends = [
+      { c: '#ef4444', t: '4090配方负优化' },
+      { c: '#64748b', t: 'Step 0 基线' },
+      { c: '#2563eb', t: '无损融合+cuDNN+图' },
+      { c: '#0891b2', t: 'TE FP8 (推荐无损)' },
+      { c: '#059669', t: 'TE NVFP4 (101T)' },
+      { c: '#7c3aed', t: '减步数(保8帧)' },
+      { c: '#d97706', t: '纯动作(需重训)' }
+    ];
+    let lx = m.l;
+    legends.forEach(lg => {
+      svg += `<rect x="${lx}" y="11" width="9" height="9" rx="2" fill="${lg.c}" /><text x="${lx + 12}" y="19" font-size="8.6" font-weight="600" fill="var(--chart-text)">${lg.t}</text>`;
+      lx += lg.t.length * 8.4 + 22;
+    });
+
+    [0, 1000, 2000, 3000, 4000, 5000].forEach(v => {
+      if (v > maxMs) return;
+      const y = sy(v);
+      svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="0.8" />`;
+      svg += `<text x="${m.l - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="var(--chart-muted)" class="mono">${v}</text>`;
+    });
+
+    const refs = [
+      { ms: 2410, c: '#f97316', label: '同事Thor 4步 2410ms' },
+      { ms: 1690, c: '#2563eb', label: '同事3090 4步 1690ms' },
+      { ms: 845,  c: '#4f46e5', label: '4090生产版 845ms' },
+      { ms: 1000 / (targetFps || 4), c: '#059669', label: `红线 ${Math.round(1000 / (targetFps || 4))}ms·${targetFps || 4}FPS` }
+    ];
+    refs.forEach(rf => {
+      const y = sy(rf.ms);
+      svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="${rf.c}" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.82" />`;
+      svg += `<text x="${m.l + pw + 5}" y="${y + 3}" font-size="8.6" font-weight="700" fill="${rf.c}">${esc(rf.label)}</text>`;
+    });
+
+    steps.forEach((s, i) => {
+      const cx = m.l + stepW * i + stepW / 2;
+      const x = cx - barW / 2;
+      const y = sy(s.totalMs);
+      const bh = Math.max(2, m.t + ph - y);
+      const col = groupColor(s.group);
+      const tip = `<b>${esc(s.step)} · ${esc(s.title)}</b><br/>端到端 p50: <b>${fmt(s.totalMs, 1)} ms</b> (${fmt(s.fps, 3)} FPS)<br/>分段 (VAE/Text/DiT): ${fmt(s.vaeMs, 1)} / ${fmt(s.textMs, 1)} / <b>${fmt(s.ditMs, 1)} ms</b><br/>显存: ${fmt(s.vramGB, 2)} GB · 功耗: ${s.powerW ? fmt(s.powerW, 1) + ' W' : '—'}<br/>8窗 GT 双臂: <b>${fmt(s.gtDeg, 2)}°</b> · vs BF16 余弦: <b>${s.cos ? s.cos.toFixed(5) : '—'}</b>`;
+      svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}" opacity="0.9" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      svg += `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${col}" class="mono">${Math.round(s.totalMs)}</text>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${m.t + ph + 15}" text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--chart-text)">${esc(s.shortStep)}</text>`;
+      svg += `<text x="${cx.toFixed(1)}" y="${m.t + ph + 28}" text-anchor="middle" font-size="7.8" fill="var(--chart-muted)">${esc(s.shortLabel)}</text>`;
+    });
+
+    svg += `<text x="14" y="${m.t + ph / 2}" text-anchor="middle" font-size="10" font-weight="600" fill="var(--chart-text)" transform="rotate(-90 14 ${m.t + ph / 2})">端到端延迟 (ms，越低越快)</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    bindTooltips(container);
+  }
+
+  /* ------------------------------------------------------------------------
+     23. FLUX3-action Perfetto Kernel X-Ray Comparison (Step 0 vs v1 vs v2)
+     ------------------------------------------------------------------------ */
+  function renderFluxPerfettoCompareChart(container, profiles) {
+    if (!profiles || !profiles.length) return emptyState(container, '暂无 Perfetto 算子剖析数据');
+    const W = 580, H = 268;
+    const m = { t: 44, r: 22, b: 36, l: 126 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const maxMs = Math.max(...profiles.map(p => p.totalGpuMs)) * 1.12;
+    const sx = v => (Math.max(0, v) / maxMs) * pw;
+
+    const segMeta = [
+      { k: 'gemm', label: 'GEMM 线性层', c: '#2563eb' },
+      { k: 'triton', label: '自写 Triton 融合', c: '#059669' },
+      { k: 'attn', label: 'Attention', c: '#0891b2' },
+      { k: 'quant', label: 'TE 动态量化', c: '#7c3aed' },
+      { k: 'elem', label: 'Eager 逐元素', c: '#ef4444' },
+      { k: 'copy', label: '拷贝/Padding', c: '#f97316' },
+      { k: 'na2d', label: 'VAE NA2D', c: '#64748b' }
+    ];
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="FLUX3 Perfetto Kernel Breakdown">`;
+    svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
+
+    // 2-row compact legend
+    segMeta.forEach((sg, idx) => {
+      const row = idx < 4 ? 0 : 1;
+      const col = idx < 4 ? idx : idx - 4;
+      const lx = m.l + col * 112;
+      const ly = row === 0 ? 10 : 25;
+      svg += `<rect x="${lx}" y="${ly}" width="9" height="9" rx="2" fill="${sg.c}" /><text x="${lx + 12}" y="${ly + 8}" font-size="8.8" fill="var(--chart-text)">${sg.label}</text>`;
+    });
+
+    [0, 1000, 2000, 3000, 4000].forEach(v => {
+      if (v > maxMs) return;
+      const x = m.l + sx(v);
+      svg += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t + ph}" stroke="var(--chart-grid)" stroke-width="0.8" />`;
+      svg += `<text x="${x}" y="${m.t + ph + 15}" text-anchor="middle" font-size="9.5" fill="var(--chart-muted)" class="mono">${v} ms</text>`;
+    });
+
+    const rowH = ph / profiles.length;
+    const barH = Math.min(34, rowH * 0.54);
+    profiles.forEach((p, idx) => {
+      const cy = m.t + rowH * idx + rowH / 2;
+      const y = cy - barH / 2;
+      svg += `<text x="${m.l - 8}" y="${cy - 3}" text-anchor="end" font-size="9.8" font-weight="700" fill="var(--chart-text)">${esc(p.label)}</text>`;
+      svg += `<text x="${m.l - 8}" y="${cy + 10}" text-anchor="end" font-size="8.4" fill="var(--chart-muted)" class="mono">${p.kernels.toLocaleString()} 核 · ${fmt(p.totalGpuMs, 0)}ms</text>`;
+      let curX = m.l;
+      segMeta.forEach(sg => {
+        const val = p[sg.k] || 0;
+        if (val <= 0) return;
+        const w = sx(val);
+        const pct = (val / p.totalGpuMs) * 100;
+        const tip = `<b>${esc(p.label)} · ${sg.label}</b><br/>单帧 GPU 耗时: <b>${fmt(val, 1)} ms</b> (${fmt(pct, 1)}%)<br/>总 GPU 耗时: ${fmt(p.totalGpuMs, 1)} ms (${p.kernels.toLocaleString()} 核)<br/>${esc(p.note || '')}`;
+        svg += `<rect x="${curX.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1.5, w).toFixed(1)}" height="${barH.toFixed(1)}" fill="${sg.c}" opacity="0.9" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+        if (w >= 34) {
+          svg += `<text x="${(curX + w / 2).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff" pointer-events="none">${Math.round(val)}</text>`;
+        }
+        curX += w;
+      });
+      svg += `<text x="${(curX + 5).toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" font-size="9.2" font-weight="700" fill="var(--chart-text)" class="mono">${fmt(p.totalGpuMs, 0)}ms</text>`;
+    });
+
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    bindTooltips(container);
+  }
+
+  /* ------------------------------------------------------------------------
+     24. FLUX3-action Co-Design Ablation Chart (Steps vs Video Frames Tradeoff)
+     ------------------------------------------------------------------------ */
+  function renderFluxAblationTradeoffChart(container, ablations) {
+    if (!ablations || !ablations.length) return emptyState(container, '暂无结构消融数据');
+    const W = 580, H = 268;
+    const m = { t: 34, r: 24, b: 44, l: 50 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const maxFps = Math.max(3.8, ...ablations.map(a => a.fps)) * 1.08;
+    const maxErr = Math.max(7.5, ...ablations.map(a => a.gtDeg)) * 1.08;
+    const sx = v => m.l + (Math.max(0, v) / maxFps) * pw;
+    const sy = v => m.t + ph - (Math.max(0, v) / maxErr) * ph;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="FLUX3 Speed vs Accuracy Tradeoff">`;
+    svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
+
+    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#059669" /><text x="${m.l + 14}" y="19" font-size="9.2" font-weight="700" fill="var(--chart-text)">减步数 (保 8 帧视频)</text>`;
+    svg += `<rect x="${m.l + 150}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 164}" y="19" font-size="9.2" font-weight="700" fill="var(--chart-text)">不重训减视频帧 (8→0 帧)</text>`;
+    svg += `<rect x="${m.l + 326}" y="10" width="10" height="10" rx="2" fill="#7c3aed" /><text x="${m.l + 340}" y="19" font-size="9.2" font-weight="600" fill="var(--chart-text)">NVFP4 对照</text>`;
+
+    // Safe accuracy zone (<= 2.0 deg)
+    const y2 = sy(2.0);
+    svg += `<rect x="${m.l}" y="${y2}" width="${pw}" height="${m.t + ph - y2}" fill="#059669" opacity="0.07" />`;
+    svg += `<line x1="${m.l}" y1="${y2}" x2="${m.l + pw}" y2="${y2}" stroke="#059669" stroke-width="1.1" stroke-dasharray="4,3" />`;
+    svg += `<text x="${m.l + pw - 4}" y="${y2 + 12}" text-anchor="end" font-size="8.6" font-weight="700" fill="#059669">可用精度带 (GT 双臂 ≤ 2.0°)</text>`;
+
+    [0, 2, 4, 6, 8].forEach(v => {
+      if (v > maxErr) return;
+      const y = sy(v);
+      svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="0.7" />`;
+      svg += `<text x="${m.l - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="var(--chart-muted)" class="mono">${v}°</text>`;
+    });
+    [0, 1, 2, 3, 4].forEach(v => {
+      if (v > maxFps) return;
+      const x = sx(v);
+      svg += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t + ph}" stroke="var(--chart-grid)" stroke-width="0.7" />`;
+      svg += `<text x="${x}" y="${m.t + ph + 16}" text-anchor="middle" font-size="9.5" fill="var(--chart-muted)" class="mono">${v.toFixed(1)}</text>`;
+    });
+
+    const stepCurve = ablations.filter(a => a.series === 'steps').sort((a, b) => a.fps - b.fps);
+    const vpredCurve = ablations.filter(a => a.series === 'vpred').sort((a, b) => a.fps - b.fps);
+    if (stepCurve.length > 1) {
+      svg += `<polyline points="${stepCurve.map(a => `${sx(a.fps).toFixed(1)},${sy(a.gtDeg).toFixed(1)}`).join(' ')}" fill="none" stroke="#059669" stroke-width="2.3" />`;
+    }
+    if (vpredCurve.length > 1) {
+      svg += `<polyline points="${vpredCurve.map(a => `${sx(a.fps).toFixed(1)},${sy(a.gtDeg).toFixed(1)}`).join(' ')}" fill="none" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="4,2" />`;
+    }
+
+    ablations.forEach(a => {
+      const cx = sx(a.fps), cy = sy(a.gtDeg);
+      const col = a.series === 'steps' ? '#059669' : (a.series === 'nvfp4' ? '#7c3aed' : '#dc2626');
+      const tip = `<b>${esc(a.label)}</b><br/>延迟 / 帧率: <b>${fmt(a.totalMs, 1)} ms (${fmt(a.fps, 2)} FPS)</b><br/>DiT 耗时: ${fmt(a.ditMs, 1)} ms · 功耗: ${fmt(a.powerW, 1)} W<br/>8窗 GT 双臂: <b>${fmt(a.gtDeg, 2)}°</b> (${fmt(a.gtRad, 4)} rad) · 夹爪: ${fmt(a.gtGrip, 3)}<br/>vs BF16 余弦: <b>${a.cos.toFixed(5)}</b> (偏 ${fmt(a.vsBf16Deg, 2)}°)<br/>结论: ${esc(a.verdict)}`;
+      svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.8" fill="${col}" stroke="var(--chart-bg)" stroke-width="1.4" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      if (a.tagLabel) {
+        const dy = a.labelDy != null ? a.labelDy : -8;
+        const anchor = cx > m.l + pw - 50 ? 'end' : (cx < m.l + 45 ? 'start' : 'middle');
+        svg += `<text x="${cx.toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anchor}" font-size="8.4" font-weight="700" fill="${col}">${esc(a.tagLabel)}</text>`;
+      }
+    });
+
+    svg += `<text x="${m.l + pw / 2}" y="${H - 8}" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--chart-text)">端到端推理帧率 (FPS，越高越快)</text>`;
+    svg += `<text x="14" y="${m.t + ph / 2}" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--chart-text)" transform="rotate(-90 14 ${m.t + ph / 2})">8 窗 GT 双臂 MAE (°，越低越准)</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    bindTooltips(container);
+  }
+
   global.VLACharts = {
+    renderFluxOptWaterfallChart,
+    renderFluxPerfettoCompareChart,
+    renderFluxAblationTradeoffChart,
     renderSoakLatencyChart,
     renderSoakThermalPowerChart,
     renderCpuStepCurveChart,

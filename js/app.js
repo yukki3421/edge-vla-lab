@@ -87,7 +87,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261221c', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261222c', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -140,7 +140,7 @@
       state.visionPrec = cfg.visionPrec;
       state.vlmPrec = cfg.vlmPrec;
       state.expertPrec = cfg.expertPrec;
-      state.runtime = modelId === 'lingbot_vla_v2' ? 'hybrid' : 'trt';
+      state.runtime = (modelId === 'lingbot_vla_v2' || modelId === 'flux3_action') ? 'hybrid' : 'trt';
       state.cudaGraph = true;
     }
     updatePrecisionOptions(hw);
@@ -182,7 +182,7 @@
     state.horizon = model.defaultHorizon;
     state.denoiseSteps = model.defaultDenoiseSteps;
     syncSchemeForHardware(state.hwId, model.id);
-    state.accModel = model.id === 'lingbot_vla_v2' ? 'lingbot_vla_v2' : 'pi05_bimanual';
+    state.accModel = model.id === 'lingbot_vla_v2' ? 'lingbot_vla_v2' : (model.id === 'flux3_action' ? 'flux3_action' : 'pi05_bimanual');
     state.fltModel = model.id;
     syncInputsFromState();
   }
@@ -406,6 +406,11 @@
       title: 'LingBot-VLA-V2 · 6B MoE 一页结论',
       badge: '12步 5.98 FPS · 反超 3090 & A800',
       body: '在 50W <b>Thor T4000</b> 上经 Perfetto 定位 37,008 个细碎核并完成 <b>12 步实测优化</b>，端到端从 673.3 ms 压至 <b>167.15 ms (5.98 FPS / 4.03× / 5.11 GB / 8.4 J/帧)</b>，正式反超云端 <b>A800 BF16 (237 ms)</b> 与桌面 <b>RTX 3090 INT8 (182 ms)</b>；其中 <b>第 9 步全 FP8 融合版</b>（201.5 ms / 4.96 FPS / Cos 0.99961）几乎无损，且端侧 <b>最忙单核 CPU 从 93.9% 骤降至 6.8%–7.6%</b>（全核均值 1.2%–1.8%，释放 &gt;98% CPU 给 ROS2/SLAM）。'
+    },
+    flux3_action: {
+      title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
+      badge: '117.4T 算力墙 · Thor 反超 3090',
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。Thor 64G 统一内存可零卸载常驻；经手写 Triton <code>na2d</code>（显存 34→1.5 GB）、4 个 Triton DiT 融合核、强制 Blackwell <code>cuDNN FMHA</code> 与 <code>TE 打包 GEMM + Graph</code>，4 步从 3,913 ms 压至 <b>1,425 ms（TE FP8 近无损，Cos 0.99991）</b>与 <b>1,159 ms（NVFP4，101.6 TFLOPS）</b>，2 步压至 <b>831 ms（1.20 FPS，GT 1.26°）</b>，全面反超同事 Thor 1.5–2.1× 及 3090；想突破 <b>4–5 FPS</b> 必须由算法侧重训削减推理期未来 8 帧视频 Token（实测纯动作框架可达 289 ms → 5–6 FPS）。'
     }
   };
 
@@ -817,7 +822,10 @@
   function renderRooflineTab(an, matchedRun) {
     renderLiveParams(an, matchedRun);
 
-    const chipIds = ['thor_t4000', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'a800_80g'];
+    const isFlux = state.modelId === 'flux3_action';
+    const chipIds = isFlux
+      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'a800_80g']
+      : ['thor_t4000', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'a800_80g'];
     if (!chipIds.includes(state.hwId)) chipIds.unshift(state.hwId);
     const chips = window.VLAEngine.computeMultiChipRoofline(DATA, state, chipIds, state.rooflinePrec);
 
@@ -826,8 +834,17 @@
       const best = window.VLAEngine.findBestMeasuredRun(DATA.runs, state.modelId, cid);
       if (best && best.modelMs > 0) {
         const achievedTflops = (an.model.totalFlopsT * 1000) / best.modelMs;
-        const qFactor = best.quant.includes('NVFP4') ? 0.42 : (best.quant.includes('FP8') || best.quant.includes('INT8') ? 0.52 : 1.0);
-        const ai = (an.model.totalFlopsT * 1000) / (an.model.totalWeightReadGB_bf16 * qFactor);
+        let wGB;
+        if (best.prec) {
+          const m = an.model.modules;
+          wGB = m.vision.baseWeightReadGB_bf16 * (window.VLAEngine.getPrecisionMeta(best.prec.vision).bytes / 2)
+            + m.vlm.baseWeightReadGB_bf16 * (window.VLAEngine.getPrecisionMeta(best.prec.vlm).bytes / 2)
+            + m.expert.baseWeightReadGB_bf16 * (window.VLAEngine.getPrecisionMeta(best.prec.expert).bytes / 2);
+        } else {
+          const qFactor = best.quant.includes('NVFP4') ? 0.42 : (best.quant.includes('FP8') || best.quant.includes('INT8') ? 0.52 : 1.0);
+          wGB = an.model.totalWeightReadGB_bf16 * qFactor;
+        }
+        const ai = wGB > 0 ? (an.model.totalFlopsT * 1000) / wGB : an.model.totalAI_bf16;
         measuredPts.push({ hwId: cid, platformLabel: best.platformLabel, scheme: best.scheme, modelMs: best.modelMs, fps: best.fps, ai, achievedTflops });
       }
     });
@@ -835,7 +852,11 @@
 
     renderCostStack(an);
 
-    const rows = [
+    const rows = isFlux ? [
+      { code: '① Video VAE 编码', mod: an.modules.vision, share: an.shares.visionPct },
+      { code: '② Qwen3-VL CoT', mod: an.modules.vlm, share: an.shares.vlmPct },
+      { code: '③ FLUX.3 DiT 去噪', mod: an.modules.expert, share: an.shares.expertPct }
+    ] : [
       { code: '① 视觉编码', mod: an.modules.vision, share: an.shares.visionPct },
       { code: '② VLM 预填充', mod: an.modules.vlm, share: an.shares.vlmPct },
       { code: '③ 动作专家', mod: an.modules.expert, share: an.shares.expertPct }
@@ -886,7 +907,9 @@
     renderValidation();
     renderDesignSpace(an);
 
-    const simIds = ['thor_t4000', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090', 'a800_80g', 'thor_t5000'];
+    const simIds = isFlux
+      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'a800_80g', 'thor_t5000']
+      : ['thor_t4000', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090', 'a800_80g', 'thor_t5000'];
     const simRows = simIds.map(id => {
       const subState = Object.assign({}, state, { hwId: id, hwOverride: id === state.hwId ? state.hwOverride : { enabled: false } });
       return window.VLAEngine.computeAnalysis(DATA, subState);
@@ -910,7 +933,7 @@
             <td class="num">${s.bestMeasured ? `<b>${fmt(s.bestMeasured.totalMs, 1)} ms</b> (${fmt(s.bestMeasured.fps, 2)} FPS)` : '<span style="color:var(--text-muted)">待测</span>'}</td>
             <td style="font-size:0.74rem">${s.calibration.mode === 'prior' ? '<span class="badge badge-warn">先验·外推</span>' : `<span class="badge badge-pass">η 标定 n=${s.calibration.n}</span>`}</td>
             <td><span class="badge ${s.totals.memMarginGB < 0 ? 'badge-fail' : (s.totals.memMarginGB < 4 ? 'badge-warn' : 'badge-pass')}">${s.totals.memMarginGB >= 0 ? '+' : ''}${fmt(s.totals.memMarginGB, 1)} GB</span></td>
-            <td>${s.modules.expert.bound === 'memory' && s.shares.expertPct > 40 ? '动作专家带宽墙' : (s.modules.vlm.nativeSupport ? 'VLM 算力主导' : '缺原生低比特指令')}</td>
+            <td>${s.modules.expert.bound === 'memory' && s.shares.expertPct > 40 ? '动作专家带宽墙' : (s.modules.expert.bound === 'compute' && s.shares.expertPct > 55 ? 'DiT 动作/视频算力墙' : (s.modules.vlm.nativeSupport ? 'VLM 算力主导' : '缺原生低比特指令'))}</td>
           </tr>
         `).join('')}
       </tbody>
@@ -959,10 +982,18 @@
     const chartEl = $('chart-stages');
     if (!chartEl) return;
 
+    const stageTitle = $('stage-breakdown-title');
+    if (stageTitle) {
+      stageTitle.textContent = stageModel === 'flux3_action'
+        ? '多阶段端到端耗时堆叠拆解（CPU 预处理 / Video VAE / Qwen3-VL CoT / FLUX.3 DiT）'
+        : '多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）';
+    }
+
     const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages);
     const hwColorMap = {
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
+      rtx_4090: '#4f46e5',
       rtx_3090: '#2563eb',
       orin_nx_16g: '#dc2626',
       orangepi_aipro_20t: '#d97706',
@@ -971,6 +1002,7 @@
     const hwNameMap = {
       thor_t4000: 'Thor T4000',
       thor_t5000: 'Thor T5000',
+      rtx_4090: 'RTX 4090',
       rtx_3090: 'RTX 3090',
       orin_nx_16g: 'Orin NX 16G',
       orangepi_aipro_20t: '香橙派 20T',
@@ -978,7 +1010,7 @@
     };
 
     // Preferred display order: edge chips first, cloud A800 last
-    const preferredOrder = ['thor_t4000', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'thor_t5000', 'a800_80g'];
+    const preferredOrder = ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'thor_t5000', 'a800_80g'];
     const hwCounts = new Map();
     allStageRuns.forEach(r => {
       const k = r.hwId || 'other';
@@ -1307,6 +1339,82 @@
       }
     }
 
+    // FLUX3-action dedicated Optimization & Bottleneck card
+    const fluxCard = $('flux3-opt-card');
+    if (fluxCard) {
+      const showFlux = stageModel === 'flux3_action' && !!DATA.flux3OptSteps;
+      fluxCard.classList.toggle('hidden', !showFlux);
+      if (showFlux) {
+        window.VLACharts.renderFluxOptWaterfallChart($('chart-flux3-waterfall'), DATA.flux3OptSteps, state.targetFps);
+        const fgTbl = $('table-flux3-guide');
+        if (fgTbl) {
+          fgTbl.innerHTML = `
+            <thead><tr>
+              <th>阶段</th><th>改动模块</th><th>具体改动（痛点与做法）</th><th>量化 / 步数 / 视频帧</th>
+              <th class="num">分段 (VAE/Text/DiT)</th><th class="num">端到端 (ms)</th><th class="num">FPS</th>
+              <th class="num">显存 (GB)</th><th class="num">功耗 / 能耗</th><th class="num">GT 双臂 / 夹爪</th><th class="num">vs BF16 余弦</th>
+            </tr></thead>
+            <tbody>${DATA.flux3OptSteps.map(s => `
+              <tr style="${s.highlight ? 'background:var(--accent-soft);' : ''}">
+                <td><b>${esc(s.step)}</b></td>
+                <td><span class="badge ${s.group === 'anti' ? 'badge-fail' : (s.group === 'fp8' || s.group === 'fp4' ? 'badge-pass' : (s.group === 'step' ? 'badge-info' : 'badge-neutral'))}">${esc(s.module)}</span></td>
+                <td class="wrap-cell" style="min-width:240px;">
+                  <div><b>${esc(s.title)}</b></div>
+                  ${s.problem ? `<div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px;">痛点：${esc(s.problem)}</div>` : ''}
+                  ${s.method ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:1px;">做法：${esc(s.method)}</div>` : ''}
+                </td>
+                <td><span class="badge badge-neutral" style="font-size:0.71rem;">${esc(s.schemeTag)}</span></td>
+                <td class="num mono" style="font-size:0.76rem;white-space:nowrap;">${fmt(s.vaeMs, 0)} / ${fmt(s.textMs, 0)} / <b>${fmt(s.ditMs, 0)}</b></td>
+                <td class="num"><b>${fmt(s.totalMs, 1)}</b></td>
+                <td class="num"><span class="badge ${s.fps >= 1.0 ? 'badge-info' : 'badge-warn'}">${fmt(s.fps, 2)}</span></td>
+                <td class="num">${fmt(s.vramGB, 2)}</td>
+                <td class="num">${s.powerW ? `${fmt(s.powerW, 1)}W · ${fmt(s.powerW / s.fps, 0)}J` : '—'}</td>
+                <td class="num mono">${fmt(s.gtDeg, 2)}° / ${fmt(s.gtGrip, 3)}</td>
+                <td class="num mono">${s.cos ? s.cos.toFixed(5) : '—'}</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
+        const fcTbl = $('table-flux3-colleague');
+        if (fcTbl && DATA.flux3ColleagueCompare) {
+          fcTbl.innerHTML = `
+            <thead><tr>
+              <th>去噪步数</th><th>同事 RTX 3090 最优</th><th>同事 Thor T4000 最优</th>
+              <th>我方 Thor TE FP8 v2 (近无损)</th><th>我方 Thor TE NVFP4 v2 (极限)</th>
+              <th>较同事 Thor 提速</th><th>精度说明 (8窗 GT / vs BF16 余弦)</th>
+            </tr></thead>
+            <tbody>${DATA.flux3ColleagueCompare.map(c => `
+              <tr>
+                <td><b>${esc(c.stepsLabel)}</b></td>
+                <td class="mono">${esc(c.colleague3090)}</td>
+                <td class="mono">${esc(c.colleagueThor)}</td>
+                <td class="mono cell-good"><b>${esc(c.ourThorFp8)}</b></td>
+                <td class="mono cell-good"><b>${esc(c.ourThorNvfp4)}</b></td>
+                <td class="mono cell-good"><b>${esc(c.speedupVsColleagueThor)}</b></td>
+                <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);">${esc(c.accNote)}</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
+        const fpTbl = $('table-flux3-perfetto');
+        if (fpTbl && DATA.flux3PerfettoOps) {
+          fpTbl.innerHTML = `
+            <thead><tr>
+              <th>算子类别</th><th class="num">Step 0 BF16 (ms / 占比)</th><th class="num">Step 3a NVFP4 v1 (ms)</th>
+              <th class="num">Step 4c NVFP4 v2 (ms / 占比)</th><th class="num">变化倍数</th><th>瓶颈根因与剩余优化空间</th>
+            </tr></thead>
+            <tbody>${DATA.flux3PerfettoOps.map(o => `
+              <tr>
+                <td><b>${esc(o.cat)}</b></td>
+                <td class="num mono">${fmt(o.s0Ms, 1)} (${fmt(o.s0Pct, 1)}%)</td>
+                <td class="num mono">${fmt(o.s3aMs, 1)}</td>
+                <td class="num mono"><b>${fmt(o.s4cMs, 1)}</b> (${fmt(o.s4cPct, 1)}%)</td>
+                <td class="num mono ${o.deltaTone === 'good' ? 'cell-good' : (o.deltaTone === 'warn' ? 'cell-warn' : '')}">${esc(o.deltaText)}</td>
+                <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);">${esc(o.note)}</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
+      }
+    }
+
     // Dynamic spotlight cards
     if (stageModel === 'lingbot_vla_v2') {
       $('spotlight-left-title').textContent = '优化前（第 3 步）动作专家 6 项热点剖析（Perfetto 定位依据）';
@@ -1316,6 +1424,14 @@
       $('spotlight-right-title').textContent = 'LingBot 端侧优化总览：已落地 12 步 (167 ms) + 剩余 2 处无损融合 (→ 145 ms)';
       $('spotlight-right-desc').textContent = '剩余仅剩 TRT VLM FMHA_v2 (-11ms) 与 ViT 2D RoPE 融合 (-9ms)，预计可达 ~6.9 FPS';
       window.VLACharts.renderRoadmapChart($('chart-spotlight-right'), DATA.lingbotRoadmap, state.targetFps);
+    } else if (stageModel === 'flux3_action') {
+      $('spotlight-left-title').textContent = 'FLUX3-action Perfetto 算子 X 光剖析（Step 0 → v1 → v2）';
+      $('spotlight-left-desc').textContent = '消灭 1,597 ms Eager 逐元素 + 415 ms 错误 Flash2 + 103 ms Padding 拷贝税；剩余热点为 NVFP4 GEMM (425ms) + Triton 核 (265ms) + TE 动态量化 (127ms)';
+      window.VLACharts.renderFluxPerfettoCompareChart($('chart-spotlight-left'), DATA.flux3PerfettoProfiles);
+
+      $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 砍视频帧（8→0 帧）';
+      $('spotlight-right-desc').textContent = '绿线减步数可压到 831 ms 且保精度；红线不重训截断未来视频帧误差飙升至 6.86°，证实 5 FPS 需算法重训纯动作';
+      window.VLACharts.renderFluxAblationTradeoffChart($('chart-spotlight-right'), DATA.flux3Ablations);
     } else {
       $('spotlight-left-title').textContent = 'TRT 10.16 #5012 NVFP4 掉精度排查与 gateup_proj 满血修复';
       $('spotlight-left-desc').textContent = '17 层 MLP Myelin 哈希串台导致 -0.587 / 0.676，合并 gateup_proj 后恢复 0.99938 + 63.5 ms Graph';
@@ -1376,9 +1492,9 @@
         <span class="kpi-sub">${bestEff ? `${esc(bestEff.platformLabel)} · ${fmt(bestEff.powerW, 1)}W · ${fmt(bestEff.powerW / bestEff.fps, 1)} J/帧` : '—'}</span>
       </div>
       <div class="kpi-card">
-        <div class="kpi-top"><span class="kpi-label">Orin NX 16G / 香橙派 20T CPU 状态</span><span class="src-pill src-measured">真机实测</span></div>
-        <span class="kpi-value" style="color:var(--color-warn)">Orin 最忙核 82.9%</span>
-        <span class="kpi-sub">Orin NX 4 块 INT8 隔离进程占 0.83 核（峰 91%，无 CUDA Graph）；香橙派仅 3 Ctrl + 1 AI 核，尚未实测</span>
+        <div class="kpi-top"><span class="kpi-label">${state.modelId === 'flux3_action' ? '24G 独显 vs 64G Thor 显存红线' : 'Orin NX 16G / 香橙派 20T CPU 状态'}</span><span class="src-pill src-measured">真机实测</span></div>
+        <span class="kpi-value" style="color:${state.modelId === 'flux3_action' ? 'var(--color-pass)' : 'var(--color-warn)'}">${state.modelId === 'flux3_action' ? 'Thor 零 Offload' : 'Orin 最忙核 82.9%'}</span>
+        <span class="kpi-sub">${state.modelId === 'flux3_action' ? '25.4 GB 权重在 24G 3090/4090 必卸载，Orin 16G 直接 OOM；Thor 64G 全常驻仍剩 &gt;30 GB，但满载功耗达 72–79W' : 'Orin NX 4 块 INT8 隔离进程占 0.83 核（峰 91%，无 CUDA Graph）；香橙派仅 3 Ctrl + 1 AI 核，尚未实测'}</span>
       </div>
     `;
 
@@ -1614,8 +1730,72 @@
      ------------------------------------------------------------------------ */
   function renderAccuracyTab() {
     const key = state.accModel;
+    document.querySelectorAll('#acc-model-switch [data-acc-model]').forEach(b => {
+      b.classList.toggle('active', b.dataset.accModel === key);
+    });
     const acc = DATA.accuracyDetail[key];
     if (!acc) return;
+
+    const isFluxAcc = key === 'flux3_action';
+    const fluxPanel = $('acc-flux3-panel');
+    const stdCharts = $('acc-standard-charts');
+    const subCard = $('subtask-card');
+    const jCard = $('joints14-card');
+
+    if (fluxPanel) fluxPanel.classList.toggle('hidden', !isFluxAcc);
+    if (stdCharts) stdCharts.classList.toggle('hidden', isFluxAcc);
+    if (subCard) subCard.classList.toggle('hidden', isFluxAcc);
+
+    if (isFluxAcc) {
+      $('acc-tail-title').textContent = '【FLUX3-action CoT · zerith_flux15p 8 窗口】量化、减步数与减视频帧精度实测总表（vs Thor BF16 & GT 真值）';
+      $('table-tail-acc').innerHTML = `
+        <thead>
+          <tr>
+            <th>配置方案</th>
+            <th>步数 / 视频帧</th>
+            <th class="num">端到端 (ms)</th>
+            <th class="num">GT 双臂 (rad / °)</th>
+            <th class="num">GT 夹爪</th>
+            <th class="num">GT 腰部</th>
+            <th class="num">vs BF16 均差 (°)</th>
+            <th class="num">vs BF16 最大 (°)</th>
+            <th class="num">余弦均值 (Min)</th>
+            <th class="num">JPEG vs Raw 峰 (rad)</th>
+            <th>结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${acc.rows.map(r => `
+            <tr style="${r.highlight ? 'background:var(--accent-soft);' : ''}">
+              <td><b>${esc(r.name)}</b></td>
+              <td><span class="badge badge-neutral">${esc(r.cfg)}</span></td>
+              <td class="num mono">${fmt(r.totalMs, 1)}</td>
+              <td class="num mono ${r.gtDeg <= 1.6 ? 'cell-good' : (r.gtDeg >= 2.5 ? 'cell-over' : 'cell-warn')}"><b>${r.gtRad.toFixed(4)}</b> (${fmt(r.gtDeg, 2)}°)</td>
+              <td class="num mono ${r.gtGrip >= 0.05 ? 'cell-over' : ''}">${r.gtGrip.toFixed(4)}</td>
+              <td class="num mono">${r.gtWaist.toFixed(4)}</td>
+              <td class="num mono">${fmt(r.vbDeg, 2)}°</td>
+              <td class="num mono ${r.vbMaxDeg >= 15 ? 'cell-warn' : ''}">${fmt(r.vbMaxDeg, 2)}°</td>
+              <td class="num mono">${r.cosMean.toFixed(5)} <span style="color:var(--text-muted)">(${r.cosMin.toFixed(4)})</span></td>
+              <td class="num mono ${r.jpegMaxRad >= 0.15 ? 'cell-warn' : ''}">${r.jpegMaxRad.toFixed(4)}</td>
+              <td><span class="badge ${r.tone === 'pass' ? 'badge-pass' : (r.tone === 'fail' ? 'badge-fail' : 'badge-warn')}">${esc(r.verdict)}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      `;
+      if (DATA.flux3Ablations) {
+        window.VLACharts.renderFluxAblationTradeoffChart($('chart-acc-flux3-ablation'), DATA.flux3Ablations);
+      }
+      const ff = $('flux3-acc-findings');
+      if (ff && acc.findings) {
+        ff.innerHTML = acc.findings.map(f => `
+          <div class="finding-item tone-${esc(f.tone || 'info')}">
+            <b>${esc(f.title)}</b><br/>${esc(f.body)}
+          </div>
+        `).join('');
+      }
+      if (jCard) jCard.classList.add('hidden');
+      return;
+    }
 
     const isBox = key === 'pi05_bimanual';
     $('acc-tail-title').textContent = isBox
@@ -1665,7 +1845,6 @@
       : '多任务人形操作 8 个子任务全 50 步 GT 双臂关节 MAE (°) 对比';
     window.VLACharts.renderSubtaskChart($('chart-subtasks'), acc.subtasks, key);
 
-    const jCard = $('joints14-card');
     if (acc.joints14) {
       jCard.classList.remove('hidden');
       window.VLACharts.renderJoints14Chart($('chart-joints14'), acc.joints14);
