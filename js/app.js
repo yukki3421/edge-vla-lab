@@ -1473,9 +1473,9 @@
             <span class="kpi-sub">CPU 锁 ${fmt(soak.hw.cpuFreqMinMHz, 0)} MHz · 等效 ${fmt(soak.hw.cpuEqCores, 2)}/12 核 (${fmt(soak.hw.cpuAvgPct, 2)}%) · 最忙核均 ${fmt(soak.hw.cpuMaxCoreMeanPct, 2)}%</span>
           </div>
           <div class="kpi-card">
-            <div class="kpi-top"><span class="kpi-label">稳态温度 / 功耗 / 风扇</span><span class="src-pill src-measured">Δoc = 0</span></div>
+            <div class="kpi-top"><span class="kpi-label">稳态结温 / 功耗 / 风扇</span><span class="src-pill src-measured">Δoc = 0</span></div>
             <span class="kpi-value" style="color:var(--chart-c5)">${fmt(soak.hw.tjMeanC, 1)}°C · ${fmt(soak.hw.pwrTotMeanW, 1)} W</span>
-            <span class="kpi-sub">tj 峰 ${fmt(soak.hw.tjMaxC, 1)}°C (风扇 PWM 仅 ${fmt(soak.hw.fanPctMax, 1)}%) · 2 分钟回温至 ${fmt(soak.hw.cooldownEndC, 1)}°C · ${fmt(soak.hw.energyJ, 2)} J/帧</span>
+            <span class="kpi-sub">芯片结温 tj 峰 ${fmt(soak.hw.tjMaxC, 1)}°C (降频线 109°C · 风扇仅 ${fmt(soak.hw.fanPctMax, 1)}%) · 2 分钟回温至 ${fmt(soak.hw.cooldownEndC, 1)}°C · ${fmt(soak.hw.energyJ, 2)} J/帧</span>
           </div>
           <div class="kpi-card">
             <div class="kpi-top"><span class="kpi-label">1 小时内存 / 显存稳定性</span><span class="src-pill src-measured">零泄漏</span></div>
@@ -1490,7 +1490,7 @@
             <tr>
               <th>桶</th><th>时段</th><th class="num">帧数</th><th class="num">均值 (ms)</th><th class="num">P95</th><th class="num">P99</th><th class="num">Max</th>
               <th class="num">CPU 均/最忙 (%)</th><th class="num">GPU 均 (%)</th><th class="num">GPU 最低频</th>
-              <th class="num">tj 峰 (°C)</th><th class="num">整板/GPU (W)</th><th class="num">PWM 峰</th><th class="num">RSS (MB)</th>
+              <th class="num">结温 tj 峰 (°C)</th><th class="num">整板/GPU (W)</th><th class="num">PWM 峰</th><th class="num">RSS (MB)</th>
             </tr>
           </thead>
           <tbody>

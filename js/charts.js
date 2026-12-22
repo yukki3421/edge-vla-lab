@@ -1398,10 +1398,10 @@
     let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="60-Minute Soak Thermal and Power Trend">`;
     svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
 
-    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 14}" y="19" font-size="9.5" font-weight="700" fill="var(--chart-text)">tj 峰值 (°C, 左)</text>`;
-    svg += `<rect x="${m.l + 114}" y="10" width="10" height="10" rx="2" fill="#f97316" /><text x="${m.l + 128}" y="19" font-size="9.5" font-weight="600" fill="var(--chart-text)">tj 均值 (°C, 左)</text>`;
-    svg += `<rect x="${m.l + 228}" y="10" width="10" height="10" rx="2" fill="#2563eb" /><text x="${m.l + 242}" y="19" font-size="9.5" font-weight="700" fill="var(--chart-text)">整板功耗 (W, 右)</text>`;
-    svg += `<rect x="${m.l + 354}" y="10" width="10" height="10" rx="2" fill="#7c3aed" /><text x="${m.l + 368}" y="19" font-size="9.5" font-weight="600" fill="var(--chart-text)">GPU 核 (W, 右)</text>`;
+    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 14}" y="19" font-size="9.3" font-weight="700" fill="var(--chart-text)">结温 tj 峰 (°C, 左)</text>`;
+    svg += `<rect x="${m.l + 124}" y="10" width="10" height="10" rx="2" fill="#f97316" /><text x="${m.l + 138}" y="19" font-size="9.3" font-weight="600" fill="var(--chart-text)">结温 tj 均 (°C, 左)</text>`;
+    svg += `<rect x="${m.l + 248}" y="10" width="10" height="10" rx="2" fill="#2563eb" /><text x="${m.l + 262}" y="19" font-size="9.3" font-weight="700" fill="var(--chart-text)">整板功耗 (W, 右)</text>`;
+    svg += `<rect x="${m.l + 368}" y="10" width="10" height="10" rx="2" fill="#7c3aed" /><text x="${m.l + 382}" y="19" font-size="9.3" font-weight="600" fill="var(--chart-text)">GPU 核 (W, 右)</text>`;
 
     [60, 68, 76, 84].forEach(v => {
       const y = syT(v);
@@ -1413,10 +1413,10 @@
       svg += `<text x="${m.l + pw + 6}" y="${y + 3.5}" text-anchor="start" font-size="9.5" fill="#2563eb" class="mono">${v}W</text>`;
     });
 
-    // 85C thermal throttle warning guide
+    // 85C active fan boost guide (hardware passive throttling at 109C)
     const y85 = syT(85);
     svg += `<line x1="${m.l}" y1="${y85}" x2="${m.l + pw}" y2="${y85}" stroke="#d97706" stroke-width="1.1" stroke-dasharray="4,3" opacity="0.85" />`;
-    svg += `<text x="${m.l + pw - 4}" y="${y85 - 4}" text-anchor="end" font-size="8.6" font-weight="700" fill="#d97706">85°C 温控预警线 (实测峰 ${fmt(soak.hw.tjMaxC, 1)}°C)</text>`;
+    svg += `<text x="${m.l + pw - 4}" y="${y85 - 4}" text-anchor="end" font-size="8.6" font-weight="700" fill="#d97706">85°C 风扇高转线 (降频线 109°C · 实测峰 ${fmt(soak.hw.tjMaxC, 1)}°C)</text>`;
 
     const tjMaxPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syT(b.tjMaxC).toFixed(1)}`).join(' ');
     const tjMeanPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syT(b.tjMeanC).toFixed(1)}`).join(' ');

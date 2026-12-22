@@ -983,3 +983,41 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ab-delta.good { color: var(--color-pass); border-color: var(--border-pass); background: var(--bg-pass); }
 .ab-delta.bad { color: var(--color-fail); border-color: var(--border-fail); background: var(--bg-fail); }
 .ab-summary-bar .btn { margin-left: auto; }
+
+/* Collapsible top-level card section */
+.card-fold { margin: 0; }
+.card-fold > summary.card-fold-summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 0;
+  transition: opacity 0.15s ease;
+}
+.card-fold > summary.card-fold-summary::-webkit-details-marker { display: none; }
+.card-fold[open] > summary.card-fold-summary { margin-bottom: 12px; }
+.card-fold > summary.card-fold-summary:hover .card-fold-toggle {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.card-fold-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.card-fold-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.card-fold-toggle::after { content: '展开 ▾'; }
+.card-fold[open] .card-fold-toggle::after { content: '收起 ▴'; }
+
