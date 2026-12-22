@@ -1445,6 +1445,110 @@
         }).join('')}</tbody>` : '<tbody><tr><td style="padding:20px;text-align:center;color:var(--text-muted)">该模型暂无 CPU 实测记录</td></tr></tbody>';
     }
 
+    // 60-minute continuous soak test card (LingBot only)
+    const soakCard = $('lingbot-soak60-card');
+    if (soakCard) {
+      const soak = DATA.lingbotSoak60;
+      const showSoak = isLb && !!soak;
+      soakCard.classList.toggle('hidden', !showSoak);
+      if (showSoak) {
+        $('soak60-subtitle').textContent = `${soak.window} · ${soak.platform} 满速连跑 ${fmt(soak.durationS, 1)} s（${soak.frames.toLocaleString()} 帧，冷启 ${fmt(soak.coldStart.procToReadyS, 1)} s），验证长时热稳、锁频、P99 抖动与零内存泄漏`;
+        const vItems = [
+          { label: '可用性 (21,414 帧 / 0 NaN)', cls: 'badge-pass', val: 'PASS' },
+          { label: '延迟与抖动 (P99 168.4ms / 超250ms 0%)', cls: 'badge-pass', val: 'PASS' },
+          { label: '温控与锁频 (100% 1530MHz / 峰 79.9°C)', cls: 'badge-pass', val: 'PASS' },
+          { label: '内存泄漏 (CUDA Δ0.00MB / RSS +1.35MB)', cls: 'badge-pass', val: 'PASS' },
+          { label: '热态精度 (GT 0.78°/1.98°不变 · 单维极值触警)', cls: 'badge-warn', val: '单维告警' }
+        ];
+        $('soak60-verdicts').innerHTML = vItems.map(v => `<span class="badge ${v.cls}">${esc(v.label)} · <b>${v.val}</b></span>`).join('');
+        $('soak60-kpis').innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">60 分钟端到端延迟 / 帧率</span><span class="src-pill src-measured">21,414 帧</span></div>
+            <span class="kpi-value" style="color:var(--color-pass)">${fmt(soak.latency.meanMs, 2)} ms · ${fmt(soak.latency.fps, 2)} FPS</span>
+            <span class="kpi-sub">P99 ${fmt(soak.latency.p99Ms, 2)} / Max ${fmt(soak.latency.maxMs, 2)} ms · 首尾漂移 ${soak.latency.driftPct}% · 超 250ms 为 0%</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">GPU / CPU 频率与占核</span><span class="src-pill src-measured">零降频</span></div>
+            <span class="kpi-value" style="color:var(--chart-c1)">1530 MHz (100%)</span>
+            <span class="kpi-sub">CPU 锁 ${fmt(soak.hw.cpuFreqMinMHz, 0)} MHz · 等效 ${fmt(soak.hw.cpuEqCores, 2)}/12 核 (${fmt(soak.hw.cpuAvgPct, 2)}%) · 最忙核均 ${fmt(soak.hw.cpuMaxCoreMeanPct, 2)}%</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">稳态温度 / 功耗 / 风扇</span><span class="src-pill src-measured">Δoc = 0</span></div>
+            <span class="kpi-value" style="color:var(--chart-c5)">${fmt(soak.hw.tjMeanC, 1)}°C · ${fmt(soak.hw.pwrTotMeanW, 1)} W</span>
+            <span class="kpi-sub">tj 峰 ${fmt(soak.hw.tjMaxC, 1)}°C (风扇 PWM 仅 ${fmt(soak.hw.fanPctMax, 1)}%) · 2 分钟回温至 ${fmt(soak.hw.cooldownEndC, 1)}°C · ${fmt(soak.hw.energyJ, 2)} J/帧</span>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">1 小时内存 / 显存稳定性</span><span class="src-pill src-measured">零泄漏</span></div>
+            <span class="kpi-value" style="color:var(--color-pass)">CUDA Δ0.00 MB</span>
+            <span class="kpi-sub">CUDA 常驻 ${fmt(soak.memory.cudaAllocGB, 2)} GB + TRT ${fmt(soak.memory.trtEngineGB, 2)} GB · RSS ${fmt(soak.memory.bootRssGB, 2)}→${fmt(soak.memory.endRssGB, 2)} GB (+${fmt(soak.memory.rssDeltaMB, 2)} MB/h)</span>
+          </div>
+        `;
+        window.VLACharts.renderSoakLatencyChart($('chart-soak60-latency'), soak);
+        window.VLACharts.renderSoakThermalPowerChart($('chart-soak60-thermal'), soak);
+        $('table-soak60-buckets').innerHTML = `
+          <thead>
+            <tr>
+              <th>桶</th><th>时段</th><th class="num">帧数</th><th class="num">均值 (ms)</th><th class="num">P95</th><th class="num">P99</th><th class="num">Max</th>
+              <th class="num">CPU 均/最忙 (%)</th><th class="num">GPU 均 (%)</th><th class="num">GPU 最低频</th>
+              <th class="num">tj 峰 (°C)</th><th class="num">整板/GPU (W)</th><th class="num">PWM 峰</th><th class="num">RSS (MB)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${soak.buckets.map(b => `
+              <tr>
+                <td><b>#${b.bucket + 1}</b></td>
+                <td class="mono">${esc(b.label)}</td>
+                <td class="num">${b.frames}</td>
+                <td class="num"><b>${fmt(b.meanMs, 2)}</b></td>
+                <td class="num">${fmt(b.p95Ms, 2)}</td>
+                <td class="num">${fmt(b.p99Ms, 2)}</td>
+                <td class="num">${fmt(b.maxMs, 2)}</td>
+                <td class="num">${fmt(b.cpuAvgPct, 2)} / ${fmt(b.cpuMaxPct, 2)}</td>
+                <td class="num">${fmt(b.gpuUtilPct, 1)}</td>
+                <td class="num cell-good"><b>${fmt(b.clockMinMHz, 0)}</b></td>
+                <td class="num">${fmt(b.tjMaxC, 2)}</td>
+                <td class="num">${fmt(b.pwrTotW, 2)} / ${fmt(b.pwrGpuW, 2)}</td>
+                <td class="num">${b.pwmMax} <span style="color:var(--text-muted)">(${fmt(b.pwmMax / 2.55, 0)}%)</span></td>
+                <td class="num">${fmt(b.rssMB, 1)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+        $('soak60-acc-note').innerHTML = `<b>热态精度核查说明（脚本原始判定：hot_accuracy = ${esc(soak.verdicts.hot_accuracy)}）</b>：${esc(soak.accuracy.note)}`;
+        const cr = soak.accuracy.coldRepeat;
+        const hv = soak.accuracy.hotVsT0;
+        const t0 = soak.accuracy.t0;
+        const ht = soak.accuracy.hot;
+        $('table-soak60-drift').innerHTML = `
+          <thead>
+            <tr>
+              <th>检查节点</th><th class="num">累计帧数</th><th class="num">vs t0 最低余弦</th><th class="num">物理双臂均差 (°)</th><th class="num">物理双臂最大差 (°)</th>
+              <th class="num">归一化最大差</th><th class="num">vs A800 全50步 (°)</th><th class="num">GT 前10/全50 (°)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>t=0 冷态重复性基线</b></td><td class="num">0</td>
+              <td class="num">${cr.cosMin.toFixed(6)}</td><td class="num">${fmt(cr.physArmMeanDeg, 4)}°</td><td class="num">${fmt(cr.physArmMaxDeg, 3)}°</td>
+              <td class="num">${cr.normMaxDiff.toFixed(4)}</td><td class="num">${fmt(t0.vsA800All50Deg, 3)}°</td><td class="num">${fmt(t0.gtF10Deg, 2)}° / ${fmt(t0.gtAll50Deg, 2)}°</td>
+            </tr>
+            ${soak.driftChecks.map(d => `
+              <tr>
+                <td>压中巡检 · <b>${d.min} 分钟</b> (${esc(d.ts)})</td><td class="num">${d.frames.toLocaleString()}</td>
+                <td class="num cell-good">${d.cosMin.toFixed(6)}</td><td class="num">${fmt(d.physArmMeanDeg, 4)}°</td><td class="num">${fmt(d.physArmMaxDeg, 3)}°</td>
+                <td class="num">${d.normMaxDiff.toFixed(4)}</td><td class="num" style="color:var(--text-muted)">—</td><td class="num" style="color:var(--text-muted)">—</td>
+              </tr>
+            `).join('')}
+            <tr style="background:var(--accent-soft);font-weight:600;">
+              <td><b>t=60m 压后全量 64 帧热态复检</b></td><td class="num">${soak.frames.toLocaleString()}</td>
+              <td class="num">${hv.cosMin.toFixed(6)}</td><td class="num cell-good">${fmt(hv.physArmMeanDeg, 4)}°</td><td class="num cell-warn">${fmt(hv.physArmMaxDeg, 3)}°</td>
+              <td class="num cell-warn"><b>${hv.normMaxDiff.toFixed(4)}</b></td><td class="num cell-good">${fmt(ht.vsA800All50Deg, 3)}°</td><td class="num cell-good">${fmt(ht.gtF10Deg, 2)}° / ${fmt(ht.gtAll50Deg, 2)}°</td>
+            </tr>
+          </tbody>
+        `;
+      }
+    }
+
     window.VLACharts.renderMemoryResourceChart($('chart-mem-res'), modelRuns, DATA.hardware);
     window.VLACharts.renderCpuResourceChart($('chart-cpu-res'), modelRuns, DATA.hardware);
     window.VLACharts.renderEfficiencyChart($('chart-efficiency'), modelRuns);

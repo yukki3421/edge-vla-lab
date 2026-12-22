@@ -1325,7 +1325,129 @@
     bindTooltips(container);
   }
 
+  /* ------------------------------------------------------------------------
+     20. 60-Min Soak Test Latency & Jitter Trend (12 x 5-Min Buckets)
+     ------------------------------------------------------------------------ */
+  function renderSoakLatencyChart(container, soak) {
+    if (!soak || !soak.buckets || !soak.buckets.length) return emptyState(container, '暂无 60 分钟压测数据');
+    const buckets = soak.buckets;
+    const W = 620, H = 280;
+    const m = { t: 36, r: 22, b: 42, l: 50 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const n = buckets.length;
+    const yMin = 158, yMax = 176;
+    const sx = i => m.l + (i / Math.max(1, n - 1)) * pw;
+    const sy = v => m.t + ph - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / (yMax - yMin)) * ph;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="60-Minute Soak Latency Trend">`;
+    svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
+
+    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#059669" /><text x="${m.l + 14}" y="19" font-size="9.8" font-weight="700" fill="var(--chart-text)">端到端均值 (ms)</text>`;
+    svg += `<rect x="${m.l + 122}" y="10" width="10" height="10" rx="2" fill="#d97706" /><text x="${m.l + 136}" y="19" font-size="9.8" font-weight="600" fill="var(--chart-text)">P99 (ms)</text>`;
+    svg += `<rect x="${m.l + 206}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 220}" y="19" font-size="9.8" font-weight="600" fill="var(--chart-text)">桶内 Max (ms)</text>`;
+    svg += `<text x="${m.l + pw}" y="19" text-anchor="end" font-size="9.2" font-weight="700" fill="var(--color-pass)">红线 250ms 超标 0.0% (0 / ${soak.frames} 帧)</text>`;
+
+    [160, 164, 168, 172, 176].forEach(v => {
+      const y = sy(v);
+      svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="0.8" />`;
+      svg += `<text x="${m.l - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="var(--chart-muted)" class="mono">${v}</text>`;
+    });
+
+    const meanPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${sy(b.meanMs).toFixed(1)}`).join(' ');
+    const p99Pts = buckets.map((b, i) => `${sx(i).toFixed(1)},${sy(b.p99Ms).toFixed(1)}`).join(' ');
+    const maxPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${sy(b.maxMs).toFixed(1)}`).join(' ');
+    const revMean = buckets.slice().reverse().map((b, j) => `${sx(n - 1 - j).toFixed(1)},${sy(b.meanMs).toFixed(1)}`).join(' ');
+
+    svg += `<polygon points="${p99Pts} ${revMean}" fill="#059669" opacity="0.11" />`;
+    svg += `<polyline points="${maxPts}" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3,2" />`;
+    svg += `<polyline points="${p99Pts}" fill="none" stroke="#d97706" stroke-width="2.0" />`;
+    svg += `<polyline points="${meanPts}" fill="none" stroke="#059669" stroke-width="2.5" />`;
+
+    buckets.forEach((b, i) => {
+      const x = sx(i);
+      const tip = `<b>第 ${b.bucket + 1} 桶 (${esc(b.label)} · ${b.frames} 帧)</b><br/>端到端均值: <b>${fmt(b.meanMs, 2)} ms</b> (${fmt(b.fps, 3)} FPS)<br/>P50 / P95 / P99 / Max: ${fmt(b.p50Ms, 2)} / ${fmt(b.p95Ms, 2)} / <b>${fmt(b.p99Ms, 2)}</b> / <b>${fmt(b.maxMs, 2)} ms</b><br/>纯模型均值: ${fmt(b.modelMeanMs, 2)} ms · 超 250ms: 0 帧<br/>GPU 最低频: ${fmt(b.clockMinMHz, 0)} MHz · tj 峰: ${fmt(b.tjMaxC, 1)}°C`;
+      svg += `<circle cx="${x}" cy="${sy(b.meanMs)}" r="3.6" fill="#059669" stroke="var(--chart-bg)" stroke-width="1.2" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      svg += `<circle cx="${x}" cy="${sy(b.p99Ms)}" r="3.0" fill="#d97706" stroke="var(--chart-bg)" stroke-width="1.0" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      svg += `<circle cx="${x}" cy="${sy(b.maxMs)}" r="2.8" fill="#dc2626" stroke="var(--chart-bg)" stroke-width="1.0" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      if (i % 2 === 0 || i === n - 1) {
+        svg += `<text x="${x}" y="${m.t + ph + 16}" text-anchor="middle" font-size="8.8" fill="var(--chart-muted)" class="mono">${esc(b.label)}</text>`;
+      }
+    });
+
+    svg += `<text x="${m.l + 6}" y="${sy(166.77) + 15}" font-size="9" font-weight="700" fill="#059669">全程均值 ${fmt(soak.latency.meanMs, 2)} ms · 首尾漂移 ${soak.latency.driftPct}%</text>`;
+    svg += `<text x="${m.l + pw - 4}" y="${sy(170.58) - 8}" text-anchor="end" font-size="9" font-weight="700" fill="#dc2626">全局 Max ${fmt(soak.latency.maxMs, 2)} ms</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    bindTooltips(container);
+  }
+
+  /* ------------------------------------------------------------------------
+     21. 60-Min Soak Thermal & Power Steady-State Chart (12 x 5-Min Buckets)
+     ------------------------------------------------------------------------ */
+  function renderSoakThermalPowerChart(container, soak) {
+    if (!soak || !soak.buckets || !soak.buckets.length) return emptyState(container, '暂无温控与功耗压测数据');
+    const buckets = soak.buckets;
+    const W = 620, H = 280;
+    const m = { t: 36, r: 48, b: 42, l: 48 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const n = buckets.length;
+    const sx = i => m.l + (i / Math.max(1, n - 1)) * pw;
+    const syT = v => m.t + ph - ((Math.min(88, Math.max(58, v)) - 58) / 30) * ph;
+    const syW = v => m.t + ph - ((Math.min(64, Math.max(20, v)) - 20) / 44) * ph;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="60-Minute Soak Thermal and Power Trend">`;
+    svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
+
+    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 14}" y="19" font-size="9.5" font-weight="700" fill="var(--chart-text)">tj 峰值 (°C, 左)</text>`;
+    svg += `<rect x="${m.l + 114}" y="10" width="10" height="10" rx="2" fill="#f97316" /><text x="${m.l + 128}" y="19" font-size="9.5" font-weight="600" fill="var(--chart-text)">tj 均值 (°C, 左)</text>`;
+    svg += `<rect x="${m.l + 228}" y="10" width="10" height="10" rx="2" fill="#2563eb" /><text x="${m.l + 242}" y="19" font-size="9.5" font-weight="700" fill="var(--chart-text)">整板功耗 (W, 右)</text>`;
+    svg += `<rect x="${m.l + 354}" y="10" width="10" height="10" rx="2" fill="#7c3aed" /><text x="${m.l + 368}" y="19" font-size="9.5" font-weight="600" fill="var(--chart-text)">GPU 核 (W, 右)</text>`;
+
+    [60, 68, 76, 84].forEach(v => {
+      const y = syT(v);
+      svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="0.8" />`;
+      svg += `<text x="${m.l - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="#dc2626" class="mono">${v}°</text>`;
+    });
+    [25, 35, 45, 55, 64].forEach(v => {
+      const y = syW(v);
+      svg += `<text x="${m.l + pw + 6}" y="${y + 3.5}" text-anchor="start" font-size="9.5" fill="#2563eb" class="mono">${v}W</text>`;
+    });
+
+    // 85C thermal throttle warning guide
+    const y85 = syT(85);
+    svg += `<line x1="${m.l}" y1="${y85}" x2="${m.l + pw}" y2="${y85}" stroke="#d97706" stroke-width="1.1" stroke-dasharray="4,3" opacity="0.85" />`;
+    svg += `<text x="${m.l + pw - 4}" y="${y85 - 4}" text-anchor="end" font-size="8.6" font-weight="700" fill="#d97706">85°C 温控预警线 (实测峰 ${fmt(soak.hw.tjMaxC, 1)}°C)</text>`;
+
+    const tjMaxPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syT(b.tjMaxC).toFixed(1)}`).join(' ');
+    const tjMeanPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syT(b.tjMeanC).toFixed(1)}`).join(' ');
+    const pwrTotPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syW(b.pwrTotW).toFixed(1)}`).join(' ');
+    const pwrGpuPts = buckets.map((b, i) => `${sx(i).toFixed(1)},${syW(b.pwrGpuW).toFixed(1)}`).join(' ');
+
+    svg += `<polyline points="${tjMaxPts}" fill="none" stroke="#dc2626" stroke-width="2.3" />`;
+    svg += `<polyline points="${tjMeanPts}" fill="none" stroke="#f97316" stroke-width="1.7" stroke-dasharray="4,2" />`;
+    svg += `<polyline points="${pwrTotPts}" fill="none" stroke="#2563eb" stroke-width="2.2" />`;
+    svg += `<polyline points="${pwrGpuPts}" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="4,2" />`;
+
+    buckets.forEach((b, i) => {
+      const x = sx(i);
+      const tip = `<b>第 ${b.bucket + 1} 桶 (${esc(b.label)})</b><br/>tj 均 / 峰: <b>${fmt(b.tjMeanC, 1)}°C / ${fmt(b.tjMaxC, 2)}°C</b> (CPU ${fmt(b.cpuC, 1)}°C)<br/>整板功耗: <b>${fmt(b.pwrTotW, 2)} W</b> (GPU 核 ${fmt(b.pwrGpuW, 2)} W)<br/>GPU 频率: <b>${fmt(b.clockMinMHz, 0)} MHz</b> (利用率 ${fmt(b.gpuUtilPct, 1)}%)<br/>风扇 PWM 峰: <b>${b.pwmMax}/255</b> (${fmt(b.pwmMax / 2.55, 1)}%) · RSS: ${fmt(b.rssMB, 1)} MB`;
+      svg += `<circle cx="${x}" cy="${syT(b.tjMaxC)}" r="3.4" fill="#dc2626" stroke="var(--chart-bg)" stroke-width="1.1" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      svg += `<circle cx="${x}" cy="${syW(b.pwrTotW)}" r="3.2" fill="#2563eb" stroke="var(--chart-bg)" stroke-width="1.1" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      svg += `<circle cx="${x}" cy="${syW(b.pwrGpuW)}" r="2.8" fill="#7c3aed" stroke="var(--chart-bg)" stroke-width="1.0" data-tip="${esc(tip)}" style="cursor:pointer" />`;
+      if (i % 2 === 0 || i === n - 1) {
+        svg += `<text x="${x}" y="${m.t + ph + 16}" text-anchor="middle" font-size="8.8" fill="var(--chart-muted)" class="mono">${esc(b.label)}</text>`;
+      }
+    });
+
+    svg += `<text x="${sx(6)}" y="158" text-anchor="middle" font-size="8.8" font-weight="700" fill="#2563eb">整板稳在 54.7–55.0 W · GPU 100% 锁 1530 MHz · 风扇仅 19%</text>`;
+    svg += `</svg>`;
+    container.innerHTML = svg;
+    bindTooltips(container);
+  }
+
   global.VLACharts = {
+    renderSoakLatencyChart,
+    renderSoakThermalPowerChart,
     renderCpuStepCurveChart,
     renderPowerMemoryStepChart,
     renderSteps12WaterfallChart,
