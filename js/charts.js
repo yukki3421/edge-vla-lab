@@ -1475,9 +1475,9 @@
     const m = { t: 38, r: 122, b: 56, l: 54 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const n = steps.length;
-    const maxMs = Math.max(5000, ...steps.map(s => s.totalMs)) * 1.06;
+    const maxMs = Math.max(4100, ...steps.map(s => s.totalMs)) * 1.06;
     const stepW = pw / n;
-    const barW = Math.min(44, stepW * 0.68);
+    const barW = Math.min(40, stepW * 0.68);
     const sy = v => m.t + ph - (Math.max(0, v) / maxMs) * ph;
 
     const groupColor = g => {
@@ -1494,18 +1494,16 @@
     svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
 
     const legends = [
-      { c: '#ef4444', t: '4090配方负优化' },
-      { c: '#64748b', t: 'Step 0 基线' },
-      { c: '#2563eb', t: '无损融合+cuDNN+图' },
-      { c: '#0891b2', t: 'TE FP8 (推荐无损)' },
-      { c: '#059669', t: 'TE NVFP4 (101T)' },
-      { c: '#7c3aed', t: '减步数(保8帧)' },
-      { c: '#d97706', t: '纯动作(需重训)' }
+      { c: '#64748b', t: '起点 BF16 Eager' },
+      { c: '#2563eb', t: '第1–5步 无损融合(Triton v3)' },
+      { c: '#0891b2', t: '第6–9步 全栈FP8+VAE/Qwen编译' },
+      { c: '#059669', t: '第10步 混精NVFP4+FP8' },
+      { c: '#7c3aed', t: 'v3 2步甜点(保8帧)' }
     ];
     let lx = m.l;
     legends.forEach(lg => {
       svg += `<rect x="${lx}" y="11" width="9" height="9" rx="2" fill="${lg.c}" /><text x="${lx + 12}" y="19" font-size="8.6" font-weight="600" fill="var(--chart-text)">${lg.t}</text>`;
-      lx += lg.t.length * 8.4 + 22;
+      lx += lg.t.length * 7.8 + 20;
     });
 
     [0, 1000, 2000, 3000, 4000, 5000].forEach(v => {
@@ -1533,7 +1531,7 @@
       const y = sy(s.totalMs);
       const bh = Math.max(2, m.t + ph - y);
       const col = groupColor(s.group);
-      const tip = `<b>${esc(s.step)} · ${esc(s.title)}</b><br/>端到端 p50: <b>${fmt(s.totalMs, 1)} ms</b> (${fmt(s.fps, 3)} FPS)<br/>分段 (VAE/Text/DiT): ${fmt(s.vaeMs, 1)} / ${fmt(s.textMs, 1)} / <b>${fmt(s.ditMs, 1)} ms</b><br/>显存: ${fmt(s.vramGB, 2)} GB · 功耗: ${s.powerW ? fmt(s.powerW, 1) + ' W' : '—'}<br/>8窗 GT 双臂: <b>${fmt(s.gtDeg, 2)}°</b> · vs BF16 余弦: <b>${s.cos ? s.cos.toFixed(5) : '—'}</b>`;
+      const tip = `<b>${esc(s.step)} · ${esc(s.title)}</b><br/>端到端 / 纯模型: <b>${fmt(s.totalMs, 1)} / ${fmt(s.modelMs != null ? s.modelMs : (s.totalMs - 4.4), 1)} ms</b> (${fmt(s.fps, 3)} FPS)${s.coldMs ? ` · 冷态 <b>${fmt(s.coldMs, 0)} ms</b>` : ''}<br/>本步省时: <b>${s.saveMs > 0 ? '−' + fmt(s.saveMs, 1) + ' ms' : '基准'}</b> · 变化: ${esc(s.moduleDelta || '—')}<br/>显存: ${fmt(s.vramGB, 2)} GB · 功耗: ${s.powerW ? fmt(s.powerW, 1) + ' W' : '—'}<br/>8窗 GT 双臂: <b>${fmt(s.gtDeg, 2)}°</b> · vs BF16 余弦: <b>${s.cos ? s.cos.toFixed(5) : '—'}</b>`;
       svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}" opacity="0.9" data-tip="${esc(tip)}" style="cursor:pointer" />`;
       svg += `<text x="${cx.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="700" fill="${col}" class="mono">${Math.round(s.totalMs)}</text>`;
       svg += `<text x="${cx.toFixed(1)}" y="${m.t + ph + 15}" text-anchor="middle" font-size="8.6" font-weight="700" fill="var(--chart-text)">${esc(s.shortStep)}</text>`;
@@ -1551,8 +1549,8 @@
      ------------------------------------------------------------------------ */
   function renderFluxPerfettoCompareChart(container, profiles) {
     if (!profiles || !profiles.length) return emptyState(container, '暂无 Perfetto 算子剖析数据');
-    const W = 580, H = 268;
-    const m = { t: 44, r: 22, b: 36, l: 126 };
+    const W = 580, H = 304;
+    const m = { t: 44, r: 22, b: 36, l: 132 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const maxMs = Math.max(...profiles.map(p => p.totalGpuMs)) * 1.12;
     const sx = v => (Math.max(0, v) / maxMs) * pw;

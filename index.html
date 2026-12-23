@@ -624,33 +624,33 @@
           <details class="card-fold" open>
             <summary class="card-header card-fold-summary">
               <div>
-                <h2 class="card-title">FLUX3-action CoT (12.7B DiT) · Thor T4000 优化阶梯与算力墙瓶颈剖析</h2>
-                <p class="card-desc">单帧 117.35 TFLOPs 极度算力受限（97.3% 在 4 步 DiT，85% Token 为推理丢弃的未来 8 帧视频）；经 Triton NA2D + cuDNN FMHA + TE 打包量化 + CUDA Graph，Thor 实测反超同事 Thor 1.5–2.1× 及 3090</p>
+                <h2 class="card-title">FLUX3-action CoT (12.7B DiT) · Thor T4000 10 步算子融合优化与算力墙剖析</h2>
+                <p class="card-desc">单帧 117.35 TFLOPs 极度算力受限；经 10 步 Triton v3 融合 + 寄存器融合 FP8 + VAE/Qwen 编译 + 混精 NVFP4+FP8，4 步从 3,913 ms 压至 1,224 ms（全栈 FP8，13.5 GB，4,218 核）/ 1,060 ms（混精，冷态 993 ms 破 1s），2 步压至 678 ms（1.48 FPS）</p>
               </div>
               <div class="card-fold-actions">
-                <span class="src-pill src-measured">真机实测 · Perfetto X 光</span>
+                <span class="src-pill src-measured">10步真机实测 · Perfetto X 光</span>
                 <span class="card-fold-toggle" aria-hidden="true"></span>
               </div>
             </summary>
             <div class="card-fold-body">
               <div class="chart-wrap" id="chart-flux3-waterfall"></div>
               <details class="detail-fold" open style="margin-top:10px;">
-                <summary>逐项工程优化与算法消融明细（改动模块、痛点与做法、分段耗时、显存、功耗与精度变化）</summary>
+                <summary>10 步算子融合与编译优化明细总表（仿 LingBot 12 步口径：改动模块、痛点与做法、端到端 / 纯模型耗时、本步省时与双口径精度）</summary>
                 <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
-                  <b>硬件瓶颈特征对比</b>：π0.5 与 LingBot-VLA-V2 属于<b>带宽受限</b>（AI 74–368 &lt; 549）；FLUX3-action 单帧算量高达 <b>117.35 TFLOPs</b>（AI 2,400 ≫ 549），属于<b>极端算力受限</b>。4090 配方（<code>FP16-mixed / TorchAO FP8</code>）搬到 Thor 反而变慢（4.15–4.74 s），必须走 <b>Triton 零拷贝融合 + Blackwell cuDNN FMHA + TE 打包 GEMM + CUDA Graph</b> 路线。
+                  <b>核心工程结论</b>：仓库默认 <code>torch.compile + cuda_graphs</code> 在 Thor 上冷编译 188 s 且把 <code>triton_na2d</code> 拖崩至 1,485 ms（总计 3,948 ms 反慢于 Eager）；我们采用 <b>DiT 手写 Triton v3 + 静态图（0 秒编译）+ 寄存器融合 FP8 <code>_scaled_mm</code></b>，配合 <b>VAE <code>na2d nw=1</code> + <code>custom_op</code> 编译</b> 与 <b>Qwen 去 27 处隐性同步 + 行级 FP8 静态桶编译</b>，核数压减 69.4%（13,766 → 4,218 核），显存减半（25.2 → 13.5 GB）。连续 80–85 W 满载下热稳态存在约 6.5% 温控降频（冷态第 9 步 1,148 ms、第 10 步 993 ms）。
                 </p>
                 <div class="table-scroll">
                   <table class="data-table" id="table-flux3-guide"></table>
                 </div>
               </details>
-              <details class="detail-fold" style="margin-top:8px;">
-                <summary>展开 1 步 / 2 步 / 4 步横向对齐表（我方 Thor TE 优化 vs 同事 Thor / RTX 3090 / RTX 4090）</summary>
+              <details class="detail-fold" open style="margin-top:8px;">
+                <summary>展开 1 步 / 2 步 / 4 步纯模型横向对齐表（我方 Thor v3 优化 vs 同事 Thor / RTX 3090 / RTX 4090）</summary>
                 <div class="table-scroll" style="margin-top:8px;">
                   <table class="data-table" id="table-flux3-colleague"></table>
                 </div>
               </details>
               <details class="detail-fold" style="margin-top:8px;">
-                <summary>展开 Perfetto 算子级 X 光明细（Step 0 13,766 核 / 3,893 ms → Step 3a v1 → Step 4c v2 1,130 ms）</summary>
+                <summary>展开 Perfetto 算子级 X 光明细（起点 13,766 核 / 3,893 ms → 旧 v2 → 第 9 步全栈 FP8 4,218 核 → 第 10 步混精 1,025 ms）</summary>
                 <div class="table-scroll" style="margin-top:8px;">
                   <table class="data-table" id="table-flux3-perfetto"></table>
                 </div>
@@ -1055,10 +1055,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261222c"></script>
-  <script src="js/engine.js?v=20261222c"></script>
-  <script src="js/charts.js?v=20261222c"></script>
-  <script src="js/app.js?v=20261222c"></script>
+  <script src="js/data.js?v=20261223a"></script>
+  <script src="js/engine.js?v=20261223a"></script>
+  <script src="js/charts.js?v=20261223a"></script>
+  <script src="js/app.js?v=20261223a"></script>
 </body>
 </html>
 

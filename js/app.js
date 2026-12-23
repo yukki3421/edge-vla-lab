@@ -87,7 +87,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261222c', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261223a', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -410,7 +410,7 @@
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
       badge: '117.4T 算力墙 · Thor 反超 3090',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。Thor 64G 统一内存可零卸载常驻；经手写 Triton <code>na2d</code>（显存 34→1.5 GB）、4 个 Triton DiT 融合核、强制 Blackwell <code>cuDNN FMHA</code> 与 <code>TE 打包 GEMM + Graph</code>，4 步从 3,913 ms 压至 <b>1,425 ms（TE FP8 近无损，Cos 0.99991）</b>与 <b>1,159 ms（NVFP4，101.6 TFLOPS）</b>，2 步压至 <b>831 ms（1.20 FPS，GT 1.26°）</b>，全面反超同事 Thor 1.5–2.1× 及 3090；想突破 <b>4–5 FPS</b> 必须由算法侧重训削减推理期未来 8 帧视频 Token（实测纯动作框架可达 289 ms → 5–6 FPS）。'
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。经 <b>10 步算子融合与编译优化</b>（Triton v3 多头原地 RoPE/跨块融合 + 寄存器融合 FP8 <code>_scaled_mm</code> + Video VAE <code>na2d</code> 编译 2.44× + Qwen 去 27 处同步与行级 FP8），4 步从 3,913 ms 压至 <b>1,224 ms 稳 / 1,148 ms 冷（全栈 FP8，13.5 GB，4,218 核，Cos 0.99987）</b>与 <b>1,060 ms 稳 / 993 ms 冷（混精 NVFP4+FP8，首次破 1s）</b>，2 步压至 <b>678 ms（纯模型 674 ms / 1.48 FPS）</b>，反超同事 Thor 1.9–2.4× 及 3090；想突破 <b>4–5 FPS</b> 需算法侧重训砍掉推理期丢弃的未来 8 帧视频 Token。'
     }
   };
 
@@ -1350,27 +1350,29 @@
         if (fgTbl) {
           fgTbl.innerHTML = `
             <thead><tr>
-              <th>阶段</th><th>改动模块</th><th>具体改动（痛点与做法）</th><th>量化 / 步数 / 视频帧</th>
-              <th class="num">分段 (VAE/Text/DiT)</th><th class="num">端到端 (ms)</th><th class="num">FPS</th>
-              <th class="num">显存 (GB)</th><th class="num">功耗 / 能耗</th><th class="num">GT 双臂 / 夹爪</th><th class="num">vs BF16 余弦</th>
+              <th>优化步骤</th><th>改动模块</th><th>具体改动内容（痛点与做法）</th><th>量化方案 (VAE/Qwen/DiT)</th>
+              <th>被改模块耗时变化 (ms)</th><th class="num">端到端 (ms)</th><th class="num">纯模型 (ms)</th>
+              <th class="num">FPS</th><th class="num">本步省时</th><th class="num">显存 (GB)</th>
+              <th class="num">vs BF16 余弦 (Min) / 偏差</th><th class="num">GT 双臂 / 夹爪</th>
             </tr></thead>
             <tbody>${DATA.flux3OptSteps.map(s => `
               <tr style="${s.highlight ? 'background:var(--accent-soft);' : ''}">
                 <td><b>${esc(s.step)}</b></td>
                 <td><span class="badge ${s.group === 'anti' ? 'badge-fail' : (s.group === 'fp8' || s.group === 'fp4' ? 'badge-pass' : (s.group === 'step' ? 'badge-info' : 'badge-neutral'))}">${esc(s.module)}</span></td>
-                <td class="wrap-cell" style="min-width:240px;">
+                <td class="wrap-cell" style="min-width:250px;">
                   <div><b>${esc(s.title)}</b></div>
                   ${s.problem ? `<div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px;">痛点：${esc(s.problem)}</div>` : ''}
                   ${s.method ? `<div style="font-size:0.72rem;color:var(--text-muted);margin-top:1px;">做法：${esc(s.method)}</div>` : ''}
                 </td>
                 <td><span class="badge badge-neutral" style="font-size:0.71rem;">${esc(s.schemeTag)}</span></td>
-                <td class="num mono" style="font-size:0.76rem;white-space:nowrap;">${fmt(s.vaeMs, 0)} / ${fmt(s.textMs, 0)} / <b>${fmt(s.ditMs, 0)}</b></td>
-                <td class="num"><b>${fmt(s.totalMs, 1)}</b></td>
-                <td class="num"><span class="badge ${s.fps >= 1.0 ? 'badge-info' : 'badge-warn'}">${fmt(s.fps, 2)}</span></td>
-                <td class="num">${fmt(s.vramGB, 2)}</td>
-                <td class="num">${s.powerW ? `${fmt(s.powerW, 1)}W · ${fmt(s.powerW / s.fps, 0)}J` : '—'}</td>
-                <td class="num mono">${fmt(s.gtDeg, 2)}° / ${fmt(s.gtGrip, 3)}</td>
-                <td class="num mono">${s.cos ? s.cos.toFixed(5) : '—'}</td>
+                <td class="mono" style="font-size:0.75rem;white-space:nowrap;">${esc(s.moduleDelta || `${fmt(s.vaeMs, 0)}/${fmt(s.textMs, 0)}/${fmt(s.ditMs, 0)}`)}</td>
+                <td class="num"><b>${fmt(s.totalMs, 1)}</b>${s.coldMs ? `<div style="font-size:0.69rem;color:var(--text-muted);">冷 ${fmt(s.coldMs, 0)}</div>` : ''}</td>
+                <td class="num mono">${fmt(s.modelMs != null ? s.modelMs : (s.totalMs - 4.4), 1)}</td>
+                <td class="num"><span class="badge ${s.fps >= 1.0 ? 'badge-pass' : (s.fps >= 0.8 ? 'badge-info' : 'badge-warn')}">${fmt(s.fps, 3)}</span></td>
+                <td class="num mono" style="color:${s.saveMs > 0 ? 'var(--color-pass)' : 'var(--text-muted)'};font-weight:600;">${s.saveMs > 0 ? '−' + fmt(s.saveMs, 1) + ' ms' : '—'}</td>
+                <td class="num mono">${fmt(s.vramGB, 2)}</td>
+                <td class="num mono">${s.cos ? s.cos.toFixed(5) : '—'}${s.cosMin ? ` <span style="color:var(--text-muted)">(${s.cosMin.toFixed(4)})</span>` : ''}${s.vsBf16Deg != null ? `<div style="font-size:0.70rem;color:var(--text-secondary);">${fmt(s.vsBf16Deg, 3)}°</div>` : ''}</td>
+                <td class="num mono">${fmt(s.gtDeg, 2)}° / ${fmt(s.gtGrip, 4)}</td>
               </tr>`).join('')}
             </tbody>`;
         }
@@ -1379,8 +1381,8 @@
           fcTbl.innerHTML = `
             <thead><tr>
               <th>去噪步数</th><th>同事 RTX 3090 最优</th><th>同事 Thor T4000 最优</th>
-              <th>我方 Thor TE FP8 v2 (近无损)</th><th>我方 Thor TE NVFP4 v2 (极限)</th>
-              <th>较同事 Thor 提速</th><th>精度说明 (8窗 GT / vs BF16 余弦)</th>
+              <th>我方 Thor v3 全栈 FP8（纯模型）</th><th>我方 Thor 混精 / 极限（纯模型）</th>
+              <th>较同事 Thor 提速</th><th>精度与鲁棒性说明 (8窗 GT / vs BF16 / JPEG)</th>
             </tr></thead>
             <tbody>${DATA.flux3ColleagueCompare.map(c => `
               <tr>
@@ -1398,15 +1400,16 @@
         if (fpTbl && DATA.flux3PerfettoOps) {
           fpTbl.innerHTML = `
             <thead><tr>
-              <th>算子类别</th><th class="num">Step 0 BF16 (ms / 占比)</th><th class="num">Step 3a NVFP4 v1 (ms)</th>
-              <th class="num">Step 4c NVFP4 v2 (ms / 占比)</th><th class="num">变化倍数</th><th>瓶颈根因与剩余优化空间</th>
+              <th>算子类别</th><th class="num">起点 BF16 (ms / 占比)</th><th class="num">旧 v2 全 NVFP4 (ms)</th>
+              <th class="num">🏆 第 9 步全栈 FP8 (ms)</th><th class="num">⚡ 第 10 步混精 (ms / 占比)</th><th class="num">优化效果</th><th>瓶颈根因与算子融合改法</th>
             </tr></thead>
             <tbody>${DATA.flux3PerfettoOps.map(o => `
               <tr>
                 <td><b>${esc(o.cat)}</b></td>
                 <td class="num mono">${fmt(o.s0Ms, 1)} (${fmt(o.s0Pct, 1)}%)</td>
-                <td class="num mono">${fmt(o.s3aMs, 1)}</td>
-                <td class="num mono"><b>${fmt(o.s4cMs, 1)}</b> (${fmt(o.s4cPct, 1)}%)</td>
+                <td class="num mono">${fmt(o.s4cMs, 1)}</td>
+                <td class="num mono">${fmt(o.s9Ms, 1)}</td>
+                <td class="num mono"><b>${fmt(o.s10Ms, 1)}</b> (${fmt(o.s10Pct, 1)}%)</td>
                 <td class="num mono ${o.deltaTone === 'good' ? 'cell-good' : (o.deltaTone === 'warn' ? 'cell-warn' : '')}">${esc(o.deltaText)}</td>
                 <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);">${esc(o.note)}</td>
               </tr>`).join('')}
@@ -1425,12 +1428,12 @@
       $('spotlight-right-desc').textContent = '剩余仅剩 TRT VLM FMHA_v2 (-11ms) 与 ViT 2D RoPE 融合 (-9ms)，预计可达 ~6.9 FPS';
       window.VLACharts.renderRoadmapChart($('chart-spotlight-right'), DATA.lingbotRoadmap, state.targetFps);
     } else if (stageModel === 'flux3_action') {
-      $('spotlight-left-title').textContent = 'FLUX3-action Perfetto 算子 X 光剖析（Step 0 → v1 → v2）';
-      $('spotlight-left-desc').textContent = '消灭 1,597 ms Eager 逐元素 + 415 ms 错误 Flash2 + 103 ms Padding 拷贝税；剩余热点为 NVFP4 GEMM (425ms) + Triton 核 (265ms) + TE 动态量化 (127ms)';
+      $('spotlight-left-title').textContent = 'FLUX3-action Perfetto 算子 X 光剖析（13,766 核 → 4,218 核）';
+      $('spotlight-left-desc').textContent = 'Eager 逐元素 (1,597→14.5ms, −99.1%) + 拷贝 (311→5.9ms, −98.1%) + TE 量化税 (127→5.6/40.6ms) + NA2D (34→15.5ms) 全面击破';
       window.VLACharts.renderFluxPerfettoCompareChart($('chart-spotlight-left'), DATA.flux3PerfettoProfiles);
 
       $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 砍视频帧（8→0 帧）';
-      $('spotlight-right-desc').textContent = '绿线减步数可压到 831 ms 且保精度；红线不重训截断未来视频帧误差飙升至 6.86°，证实 5 FPS 需算法重训纯动作';
+      $('spotlight-right-desc').textContent = '绿线 v3 全栈 FP8 2步压到 678 ms (1.48 FPS) 且 GT 1.30°；红线不重训截断视频帧误差飙至 6.86°，证实 5 FPS 需算法重训纯动作';
       window.VLACharts.renderFluxAblationTradeoffChart($('chart-spotlight-right'), DATA.flux3Ablations);
     } else {
       $('spotlight-left-title').textContent = 'TRT 10.16 #5012 NVFP4 掉精度排查与 gateup_proj 满血修复';
