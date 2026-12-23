@@ -734,7 +734,7 @@
       if (i % 2 === 1) svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="var(--chart-surface)" opacity="0.65" />`;
       svg += `<text x="${m.l - 8}" y="${y + 18}" text-anchor="end" font-size="10" fill="var(--chart-text)">${esc(lbl)}</text>`;
 
-      const tip = `<b>${esc(r.platformLabel)} · ${esc(r.scheme)}</b><br/>CPU 占用: <b>${r.cpuCoresUsed != null ? fmt(r.cpuCoresUsed, 2) + ' / ' + totalC + ' 核' : '—'}</b> (${r.cpuUtilPct != null ? fmt(r.cpuUtilPct, 1) + '%' : '—'})<br/>CPU 说明: ${esc(r.cpuNote || '—')}<br/>GPU 均值利用率: <b>${r.gpuUtil != null ? fmt(r.gpuUtil, 1) + '%' : '—'}</b>${r.gpuUtilPeak ? ` (峰 ${r.gpuUtilPeak}%)` : ''}<br/>CUDA Graph: ${r.cudaGraph ? '✅ 开启' : '❌ 未开'}`;
+      const tip = `<b>${esc(r.platformLabel)} · ${esc(r.scheme)}</b><br/>CPU 占用: <b>${r.cpuCoresUsed != null ? fmt(r.cpuCoresUsed, 2) + ' / ' + totalC + ' 核' : '—'}</b> (${r.cpuUtilPct != null ? fmt(r.cpuUtilPct, 1) + '%' : '—'})<br/>CPU 说明: ${esc(r.cpuNote || '—')}<br/>GPU 均值利用率: <b>${r.gpuUtil != null ? fmt(r.gpuUtil, 1) + '%' : '—'}</b>${r.gpuUtilPeak ? ` (峰 ${r.gpuUtilPeak}%)` : ''}<br/>CUDA Graph: ${r.cudaGraph ? '开启' : '未开'}`;
 
       if (typeof r.cpuCoresUsed === 'number') {
         const cw = Math.max(3, (r.cpuCoresUsed / maxCores) * (cpuW - 48));

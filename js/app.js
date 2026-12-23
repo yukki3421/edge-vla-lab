@@ -87,7 +87,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261223a', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261223b', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -464,16 +464,16 @@
     const unsupported = !an.modules.vision.nativeSupport || !an.modules.vlm.nativeSupport || !an.modules.expert.nativeSupport;
     if (unsupported) {
       statusEl.className = 'scheme-match-box invalid';
-      statusEl.innerHTML = `<b>⚠ 含硬件不支持的精度（未实测）</b>：${esc(an.hw.shortName)} 无法原生运行所选精度，右侧已按回退算力做公式推算。`;
+      statusEl.innerHTML = `<b>[注意] 含硬件不支持的精度（未实测）</b>：${esc(an.hw.shortName)} 无法原生运行所选精度，右侧已按回退算力做公式推算。`;
     } else if (matchedRun) {
       statusEl.className = 'scheme-match-box matched';
-      statusEl.innerHTML = `<b>🟢 已对齐真机实测</b>：${esc(matchedRun.scheme)}（实测 <b>${fmt(matchedRun.totalMs, 1)} ms / ${fmt(matchedRun.fps, 2)} FPS</b>）`;
+      statusEl.innerHTML = `<b>[已对齐真机实测]</b> ${esc(matchedRun.scheme)}（实测 <b>${fmt(matchedRun.totalMs, 1)} ms / ${fmt(matchedRun.fps, 2)} FPS</b>）`;
     } else if (an.calibration.mode === 'prior') {
       statusEl.className = 'scheme-match-box whatif';
-      statusEl.innerHTML = `<b>🟠 暂无实测 · 先验外推</b>：${esc(an.hw.shortName)} 尚无分阶段实测，当前数字为经验系数估算量级。`;
+      statusEl.innerHTML = `<b>[先验外推] 暂无实测</b>：${esc(an.hw.shortName)} 尚无分阶段实测，当前数字为经验系数估算量级。`;
     } else {
       statusEl.className = 'scheme-match-box whatif';
-      statusEl.innerHTML = `<b>🧪 自定义假设组合（未实测）</b>：精度 / 步数 / 配置已偏离实测方案，当前数字为标定 Cost Model 公式推算值。`;
+      statusEl.innerHTML = `<b>[公式推演] 自定义假设组合（未实测）</b>：精度 / 步数 / 配置已偏离实测方案，当前数字为标定 Cost Model 公式推算值。`;
     }
   }
 
@@ -486,7 +486,7 @@
     if (bannerEl && summary) {
       bannerEl.innerHTML = `
         <div class="exec-summary-head">
-          <span class="exec-summary-title">📌 ${esc(summary.title)}</span>
+          <span class="exec-summary-title">${esc(summary.title)}</span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="src-pill src-measured">以下图表均为真机实测汇总</span>
             <span class="badge badge-pass">${esc(summary.badge)}</span>
@@ -1401,7 +1401,7 @@
           fpTbl.innerHTML = `
             <thead><tr>
               <th>算子类别</th><th class="num">起点 BF16 (ms / 占比)</th><th class="num">旧 v2 全 NVFP4 (ms)</th>
-              <th class="num">🏆 第 9 步全栈 FP8 (ms)</th><th class="num">⚡ 第 10 步混精 (ms / 占比)</th><th class="num">优化效果</th><th>瓶颈根因与算子融合改法</th>
+              <th class="num">第 9 步全栈 FP8 (ms)</th><th class="num">第 10 步混精 (ms / 占比)</th><th class="num">优化效果</th><th>瓶颈根因与算子融合改法</th>
             </tr></thead>
             <tbody>${DATA.flux3PerfettoOps.map(o => `
               <tr>

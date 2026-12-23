@@ -4201,7 +4201,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "🏆 第 9 步(全栈 FP8 v3 主力): Qwen 行级 FP8 + 门控原子 + 全融合编译",
+      "scheme": "第 9 步(全栈 FP8 v3 主力): Qwen 行级 FP8 + 门控原子 + 全融合编译",
       "engine": "Triton v3 + Compile",
       "quant": "FP8",
       "prec": {
@@ -4246,7 +4246,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "⚡ 第 10 步(混精极限): in_proj NVFP4 + attn/mlp_out 融合 FP8 + 全栈编译",
+      "scheme": "第 10 步(混精极限): in_proj NVFP4 + attn/mlp_out 融合 FP8 + 全栈编译",
       "engine": "Hybrid TE+Triton v3",
       "quant": "FP8+NVFP4",
       "prec": {
@@ -5551,7 +5551,7 @@
           "highlight": false
         },
         {
-          "name": "🏆 第 9 步 · 全栈 FP8 v3 (主力近无损推荐)",
+          "name": "第 9 步 · 全栈 FP8 v3 (主力近无损推荐)",
           "cfg": "4步 · 8帧",
           "totalMs": 1224.2,
           "gtRad": 0.0266,
@@ -5585,7 +5585,7 @@
           "highlight": false
         },
         {
-          "name": "⚡ 第 10 步 · 混精 NVFP4+FP8 (帕累托极限)",
+          "name": "第 10 步 · 混精 NVFP4+FP8 (帕累托极限)",
           "cfg": "4步 · 8帧",
           "totalMs": 1060.0,
           "gtRad": 0.0313,
@@ -7890,7 +7890,7 @@
       "highlight": false
     },
     {
-      "step": "🏆 第 9 步",
+      "step": "第 9 步",
       "shortStep": "第9步 ★",
       "shortLabel": "全栈 FP8",
       "group": "fp8",
@@ -7918,8 +7918,8 @@
       "highlight": true
     },
     {
-      "step": "⚡ 第 10 步",
-      "shortStep": "第10步 ⚡",
+      "step": "第 10 步",
+      "shortStep": "第10步 ",
       "shortLabel": "混精 1.06s",
       "group": "fp4",
       "module": "DiT 混精",
@@ -7999,7 +7999,7 @@
       "ourThorFp8": "516 ms (旧 v2；叠 v3 预计 ~390 ms)",
       "ourThorNvfp4": "452 ms (旧 v2；叠 v3 预计 ~355 ms)",
       "speedupVsColleagueThor": "1.51×–1.72× (v2) / 预计 2.0×–2.2× (v3)",
-      "accNote": "⚠ 实测风险：未蒸馏模型硬跑 1 步虽然离线 Raw GT 为 1.19°，但 JPEG(q=95) vs Raw 最大跳变高达 1.73–1.76 rad (~100°) 且夹爪越界到 1.52，真机严禁直接部署"
+      "accNote": "实测风险：未蒸馏模型硬跑 1 步虽然离线 Raw GT 为 1.19°，但 JPEG(q=95) vs Raw 最大跳变高达 1.73–1.76 rad (~100°) 且夹爪越界到 1.52，真机严禁直接部署"
     }
   ],
   "flux3PerfettoProfiles": [
@@ -8043,7 +8043,7 @@
       "note": "寄存器融合 FP8 将 TE 动态量化税清零 (0.0 ms)，FP8 GEMM 达 175.4 TFLOPS"
     },
     {
-      "label": "🏆 第 9 步 · 全栈 FP8",
+      "label": "第 9 步 · 全栈 FP8",
       "kernels": 4218,
       "totalGpuMs": 1191.2,
       "gemm": 758.0,
@@ -8056,7 +8056,7 @@
       "note": "核数 −69.4%！门控原子省 31.5 ms，VAE NA2D 2.21×，Eager 逐元素/拷贝压减 99%"
     },
     {
-      "label": "⚡ 第 10 步 · 混精",
+      "label": "第 10 步 · 混精",
       "kernels": 5220,
       "totalGpuMs": 1024.5,
       "gemm": 560.4,
@@ -8157,7 +8157,7 @@
   ],
   "flux3Ablations": [
     {
-      "label": "🏆 v3 全栈 FP8 · 4步 / 8帧 (近无损主力)",
+      "label": "v3 全栈 FP8 · 4步 / 8帧 (近无损主力)",
       "series": "steps",
       "fps": 0.817,
       "totalMs": 1224.2,
@@ -8285,7 +8285,7 @@
       "verdict": "潜力探底：叠 v3 上游 (102ms) + 重训纯动作可冲 5–6 FPS"
     },
     {
-      "label": "⚡ v3 混精 NVFP4+FP8 · 4步 / 8帧 (帕累托极限)",
+      "label": "v3 混精 NVFP4+FP8 · 4步 / 8帧 (帕累托极限)",
       "series": "nvfp4",
       "fps": 0.943,
       "totalMs": 1060.0,
