@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090 / 4090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2 / FLUX3-action CoT) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261222c">
+  <link rel="stylesheet" href="styles.css?v=20261223e">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -43,6 +43,7 @@
 
     <div class="header-row header-row-secondary">
       <div class="model-pills" id="model-pills" role="group" aria-label="评测 VLA 模型切换"></div>
+      <div class="step-filter-bar hidden" id="step-filter-bar" role="group" aria-label="去噪步数拆分切换"></div>
       <div class="handson-chips" id="handson-chips" role="group" aria-label="手头 4 款实测芯片快捷切换"></div>
     </div>
   </header>
@@ -320,8 +321,8 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">端到端总延迟 &amp; 稳态功耗双栏对比</h2>
-                <p class="card-desc">横向对比云端 / 3090 / Thor / Orin 在当前模型下的速度与功耗差距</p>
+                <h2 class="card-title" id="lat-power-title">端到端总延迟 &amp; 稳态功耗双栏对比</h2>
+                <p class="card-desc" id="lat-power-desc">横向对比云端 / 3090 / Thor / Orin 在当前模型下的速度与功耗差距</p>
               </div>
             </div>
             <div class="chart-wrap" id="chart-lat-power"></div>
@@ -534,6 +535,14 @@
             <select id="flt-model" class="select-control" style="font-size:0.8rem;">
               <option value="all">全部模型 (4)</option>
             </select>
+            <select id="flt-steps" class="select-control" style="font-size:0.8rem;" title="按去噪步数拆分对比">
+              <option value="all">全部步数</option>
+              <option value="4">4 步去噪 (FLUX3 默认)</option>
+              <option value="2">2 步去噪 (减步加速)</option>
+              <option value="1">1 步去噪 (极限探底)</option>
+              <option value="arch_ablation">减视频帧消融 (4/0帧)</option>
+              <option value="10">10 步去噪 (π0.5 / LingBot)</option>
+            </select>
             <select id="flt-hw" class="select-control" style="font-size:0.8rem;">
               <option value="all">全部平台</option>
               <option value="handson">仅手头 4 款芯片</option>
@@ -543,9 +552,11 @@
               <option value="BF16">BF16</option>
               <option value="FP16">FP16</option>
               <option value="FP8">FP8</option>
+              <option value="MXFP8">MXFP8</option>
               <option value="FP8+NVFP4">FP8+NVFP4</option>
               <option value="NVFP4">NVFP4</option>
               <option value="INT8">INT8</option>
+              <option value="W4A16">W4A16</option>
             </select>
             <select id="flt-engine" class="select-control" style="font-size:0.8rem;">
               <option value="all">全部推理引擎</option>
@@ -818,6 +829,7 @@
               <button type="button" class="pill-tab" data-acc-model="flux3_action">FLUX3-action CoT (selftest 8)</button>
             </div>
           </div>
+          <div id="acc-step-filter-bar" class="step-filter-bar hidden" style="margin-bottom:10px;" role="group" aria-label="精度表去噪步数拆分"></div>
           <div class="table-scroll">
             <table class="data-table" id="table-tail-acc"></table>
           </div>
@@ -1055,10 +1067,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261223b"></script>
-  <script src="js/engine.js?v=20261223b"></script>
-  <script src="js/charts.js?v=20261223b"></script>
-  <script src="js/app.js?v=20261223b"></script>
+  <script src="js/data.js?v=20261223e"></script>
+  <script src="js/engine.js?v=20261223e"></script>
+  <script src="js/charts.js?v=20261223e"></script>
+  <script src="js/app.js?v=20261223e"></script>
 </body>
 </html>
 

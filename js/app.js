@@ -44,6 +44,7 @@
     hwScale: null,
     // Table filters & sorting
     fltModel: 'all',
+    fltSteps: 'all',
     fltHw: 'all',
     fltQuant: 'all',
     fltEngine: 'all',
@@ -87,7 +88,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261223b', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261223e', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -174,6 +175,84 @@
     if (txt) txt.textContent = open ? '✕ 收起推演参数' : '⚙ 展开推演参数';
   }
 
+  function getModelDefaultSteps(modelId) {
+    const m = DATA && DATA.models && DATA.models.find(x => x.id === modelId);
+    return m ? m.defaultDenoiseSteps : 10;
+  }
+
+  function getRunSteps(r) {
+    if (r && typeof r.denoiseSteps === 'number') return r.denoiseSteps;
+    return getModelDefaultSteps(r && r.modelId);
+  }
+
+  function modelHasMultiSteps(modelId) {
+    if (!DATA || !DATA.runs) return false;
+    const runs = DATA.runs.filter(r => r.modelId === modelId);
+    const stepSet = new Set(runs.map(r => getRunSteps(r)));
+    return stepSet.size > 1 || runs.some(r => !!r.archAblation);
+  }
+
+  function matchesStepFilter(r, stepFilter) {
+    if (!stepFilter || stepFilter === 'all') return true;
+    if (stepFilter === 'arch_ablation') return !!r.archAblation;
+    const n = Number(stepFilter);
+    if (!Number.isFinite(n)) return true;
+    if (r.archAblation) return false;
+    return getRunSteps(r) === n;
+  }
+
+  function stepFilterLabel(stepFilter) {
+    if (!stepFilter || stepFilter === 'all') return '全部步数';
+    if (stepFilter === 'arch_ablation') return '减视频帧消融';
+    return `${stepFilter} 步去噪`;
+  }
+
+  function setStepFilter(val) {
+    state.fltSteps = val;
+    if (state.modelId === 'flux3_action') {
+      if (val === '4' || val === '2' || val === '1') {
+        state.denoiseSteps = Number(val);
+      } else {
+        state.denoiseSteps = 4;
+      }
+    }
+    syncInputsFromState();
+    renderAll();
+  }
+
+  function renderStepFilterBar() {
+    const bar = $('step-filter-bar');
+    if (!bar) return;
+    if (!modelHasMultiSteps(state.modelId)) {
+      bar.classList.add('hidden');
+      bar.innerHTML = '';
+      return;
+    }
+    const runs = DATA.runs.filter(r => r.modelId === state.modelId);
+    const cnt = {
+      '4': runs.filter(r => !r.archAblation && getRunSteps(r) === 4).length,
+      '2': runs.filter(r => !r.archAblation && getRunSteps(r) === 2).length,
+      '1': runs.filter(r => !r.archAblation && getRunSteps(r) === 1).length,
+      arch_ablation: runs.filter(r => !!r.archAblation).length,
+      all: runs.length
+    };
+    const items = [
+      { key: '4', label: '4 步 (默认)', n: cnt['4'] },
+      { key: '2', label: '2 步', n: cnt['2'] },
+      { key: '1', label: '1 步', n: cnt['1'] },
+      { key: 'arch_ablation', label: '减视频帧消融', n: cnt.arch_ablation },
+      { key: 'all', label: '全部', n: cnt.all }
+    ].filter(x => x.n > 0);
+
+    bar.classList.remove('hidden');
+    bar.innerHTML = `<span class="step-filter-label">去噪步数拆分：</span>` + items.map(it =>
+      `<button type="button" class="step-pill ${state.fltSteps === it.key ? 'active' : ''}" data-step-val="${it.key}">${esc(it.label)} <span class="step-cnt">(${it.n})</span></button>`
+    ).join('');
+    bar.querySelectorAll('[data-step-val]').forEach(btn => {
+      btn.addEventListener('click', () => setStepFilter(btn.dataset.stepVal));
+    });
+  }
+
   function applyModelDefaults(modelId) {
     const model = DATA.models.find(m => m.id === modelId);
     if (!model) return;
@@ -181,6 +260,7 @@
     state.cameras = model.defaultCameras;
     state.horizon = model.defaultHorizon;
     state.denoiseSteps = model.defaultDenoiseSteps;
+    state.fltSteps = modelHasMultiSteps(model.id) ? String(model.defaultDenoiseSteps) : 'all';
     syncSchemeForHardware(state.hwId, model.id);
     state.accModel = model.id === 'lingbot_vla_v2' ? 'lingbot_vla_v2' : (model.id === 'flux3_action' ? 'flux3_action' : 'pi05_bimanual');
     state.fltModel = model.id;
@@ -223,6 +303,7 @@
     $('chk-cuda-graph').checked = state.cudaGraph;
     $('sel-cal-mode').value = state.calMode;
     if ($('flt-model')) $('flt-model').value = state.fltModel;
+    if ($('flt-steps')) $('flt-steps').value = state.fltSteps;
     $('chk-measured-bw').checked = state.useMeasuredBw;
     $('inp-ros-reserve').value = state.rosReserveGB;
     $('val-ros-reserve').textContent = `${state.rosReserveGB.toFixed(1)} GB`;
@@ -365,6 +446,7 @@
      Render All Active Views
      ======================================================================== */
   function renderAll() {
+    renderStepFilterBar();
     const analysis = window.VLAEngine.computeAnalysis(DATA, state);
     const matchedRun = findMatchingMeasuredRun(analysis);
     updatePrecisionOptions(analysis.hw);
@@ -409,8 +491,8 @@
     },
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
-      badge: '117.4T 算力墙 · Thor 反超 3090',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。经 <b>10 步算子融合与编译优化</b>（Triton v3 多头原地 RoPE/跨块融合 + 寄存器融合 FP8 <code>_scaled_mm</code> + Video VAE <code>na2d</code> 编译 2.44× + Qwen 去 27 处同步与行级 FP8），4 步从 3,913 ms 压至 <b>1,224 ms 稳 / 1,148 ms 冷（全栈 FP8，13.5 GB，4,218 核，Cos 0.99987）</b>与 <b>1,060 ms 稳 / 993 ms 冷（混精 NVFP4+FP8，首次破 1s）</b>，2 步压至 <b>678 ms（纯模型 674 ms / 1.48 FPS）</b>，反超同事 Thor 1.9–2.4× 及 3090；想突破 <b>4–5 FPS</b> 需算法侧重训砍掉推理期丢弃的未来 8 帧视频 Token。'
+      badge: '117.4T 算力墙 · 10 精度全测 · 反超 3090',
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。经 <b>10 步算子融合优化与全精度矩阵横评</b>（BF16 / FP16-mixed / FP8 / MXFP8 / 自研融合 INT8 / 仓库 TorchAO INT8 / Qwen W4A16 / 混精 NVFP4+FP8 / NVFP4+RHT）：<b>4 步</b>压至 <b>1,224 ms 稳 / 1,148 ms 冷（全栈 FP8，13.5 GB，Cos 0.99987，胜自研 INT8 23%、胜仓库 INT8 1.79×）</b>与 <b>1,060 ms 稳 / 993 ms 冷（混精 NVFP4+FP8 帕累托最优）</b>；<b>2 步</b>压至 <b>672 ms（FP8）/ 594 ms（混精，1.68 FPS，JPEG 差仅 0.056 rad）</b>；<b>1 步</b>压至 <b>363 ms（混精 2.75 FPS / 66.5 W，追平反超 3090 1 步，JPEG 差仅 0.052 rad）</b>。顶部「去噪步数拆分」可按 4/2/1 步分别对齐对比。'
     }
   };
 
@@ -504,10 +586,13 @@
       ? '<span class="src-pill src-prior">先验外推</span>'
       : '<span class="src-pill src-model">公式推算</span>';
 
+    const hasMulti = modelHasMultiSteps(state.modelId);
+    const stepTag = hasMulti ? ` · ${stepFilterLabel(state.fltSteps)}` : '';
+
     $('overview-kpis').innerHTML = `
       <div class="kpi-card">
         <div class="kpi-top">
-          <span class="kpi-label">${best ? '同芯片同模型最优实测' : '当前芯片预估速度 (暂无实测)'}</span>
+          <span class="kpi-label">${best ? `同芯片同模型最优实测${hasMulti ? ' (' + stepFilterLabel(state.fltSteps) + ')' : ''}` : '当前芯片预估速度 (暂无实测)'}</span>
           ${best ? '<span class="src-pill src-measured">真机实测</span>' : simPill}
         </div>
         <span class="kpi-value" style="color:${fpsColor}">${best ? fmt(best.totalMs, 1) + ' ms' : fmt(an.totals.estTotalMs, 0) + ' ms'} <span style="font-size:0.86rem;">(${fmt(refFps, 2)} FPS)</span></span>
@@ -566,9 +651,17 @@
       </div>
     `).join('');
 
-    // Pareto & Latency-Power for active model
-    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId);
-    $('pareto-title').textContent = `【${an.model.shortName}】帧率 × 余弦精度 × 功耗帕累托气泡图`;
+    // Pareto & Latency-Power for active model (filtered by active denoising step bucket for multi-step models)
+    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && (!hasMulti || matchesStepFilter(r, state.fltSteps)));
+    $('pareto-title').textContent = `【${an.model.shortName}${stepTag}】帧率 × 余弦精度 × 功耗帕累托气泡图`;
+    if ($('lat-power-title')) {
+      $('lat-power-title').textContent = `端到端总延迟 & 稳态功耗双栏对比${hasMulti ? '（' + stepFilterLabel(state.fltSteps) + '）' : ''}`;
+    }
+    if ($('lat-power-desc')) {
+      $('lat-power-desc').textContent = hasMulti
+        ? `当前仅对比 ${stepFilterLabel(state.fltSteps)} 同口径实测；切换顶部「去噪步数拆分」可查看 4 步 / 2 步 / 1 步 / 减视频帧消融`
+        : '横向对比云端 / 3090 / Thor / Orin 在当前模型下的速度与功耗差距';
+    }
     window.VLACharts.renderParetoChart($('chart-pareto'), modelRuns, state.targetFps);
     window.VLACharts.renderLatencyPowerChart($('chart-lat-power'), modelRuns, state.targetFps);
 
@@ -830,10 +923,11 @@
     const chips = window.VLAEngine.computeMultiChipRoofline(DATA, state, chipIds, state.rooflinePrec);
 
     const measuredPts = [];
+    const roofStepFilter = modelHasMultiSteps(state.modelId) ? state.fltSteps : null;
     chipIds.forEach(cid => {
-      const best = window.VLAEngine.findBestMeasuredRun(DATA.runs, state.modelId, cid);
+      const best = window.VLAEngine.findBestMeasuredRun(DATA.runs, state.modelId, cid, roofStepFilter);
       if (best && best.modelMs > 0) {
-        const achievedTflops = (an.model.totalFlopsT * 1000) / best.modelMs;
+        const achievedTflops = an.totals.flopsG / best.modelMs;
         let wGB;
         if (best.prec) {
           const m = an.model.modules;
@@ -953,6 +1047,7 @@
 
     return DATA.runs.filter(r => {
       if (state.fltModel !== 'all' && r.modelId !== state.fltModel) return false;
+      if (state.fltSteps !== 'all' && !matchesStepFilter(r, state.fltSteps)) return false;
       if (state.fltHw === 'handson' && !handsonSet.has(r.hwId)) return false;
       if (state.fltHw !== 'all' && state.fltHw !== 'handson' && r.hwId !== state.fltHw) return false;
       if (state.fltQuant !== 'all' && !(r.quant || '').toUpperCase().includes(state.fltQuant.toUpperCase())) return false;
@@ -982,14 +1077,16 @@
     const chartEl = $('chart-stages');
     if (!chartEl) return;
 
+    const stageMulti = modelHasMultiSteps(stageModel);
+    const stageStepSuffix = stageMulti ? ` · ${stepFilterLabel(state.fltSteps)}` : '';
     const stageTitle = $('stage-breakdown-title');
     if (stageTitle) {
       stageTitle.textContent = stageModel === 'flux3_action'
-        ? '多阶段端到端耗时堆叠拆解（CPU 预处理 / Video VAE / Qwen3-VL CoT / FLUX.3 DiT）'
+        ? `多阶段端到端耗时堆叠拆解（CPU / Video VAE / Qwen3-VL / DiT${stageStepSuffix}）`
         : '多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）';
     }
 
-    const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages);
+    const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages && (!stageMulti || matchesStepFilter(r, state.fltSteps)));
     const hwColorMap = {
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
@@ -1174,6 +1271,7 @@
       { key: 'modelId', label: '模型' },
       { key: 'platformLabel', label: '硬件平台' },
       { key: 'scheme', label: '推理与量化方案' },
+      { key: 'denoiseSteps', label: '步数', num: true },
       { key: 'quant', label: '精度' },
       { key: 'totalMs', label: '总延迟 (ms)', num: true },
       { key: 'modelMs', label: '模型延迟 (ms)', num: true },
@@ -1209,6 +1307,7 @@
               <td><span class="badge badge-neutral">${esc(modelNameMap[r.modelId] || r.modelId)}</span></td>
               <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${window.VLACharts.hwColor(r.hwId)};margin-right:5px;"></span><b>${esc(r.platformLabel)}</b></td>
               <td>${esc(r.scheme)} ${r.cudaGraph ? '<span class="badge badge-info" style="font-size:0.66rem;">Graph</span>' : ''}</td>
+              <td class="num"><span class="badge ${r.archAblation ? 'badge-warn' : 'badge-neutral'}" style="font-size:0.7rem;">${getRunSteps(r)}步${r.archAblation ? '·减帧' : ''}</span></td>
               <td><span class="badge badge-neutral">${esc(r.quant)}</span></td>
               <td class="num"><b>${r.totalMs != null ? fmt(r.totalMs, 2) : (r.estRangeMs ? '~' + r.estRangeMs : '待测')}</b></td>
               <td class="num">${r.modelMs != null ? fmt(r.modelMs, 2) : '—'}</td>
@@ -1384,8 +1483,10 @@
               <th>我方 Thor v3 全栈 FP8（纯模型）</th><th>我方 Thor 混精 / 极限（纯模型）</th>
               <th>较同事 Thor 提速</th><th>精度与鲁棒性说明 (8窗 GT / vs BF16 / JPEG)</th>
             </tr></thead>
-            <tbody>${DATA.flux3ColleagueCompare.map(c => `
-              <tr>
+            <tbody>${DATA.flux3ColleagueCompare.map(c => {
+              const stepMatch = (state.fltSteps === '1' && c.steps === 1) || (state.fltSteps === '2' && c.steps === 2) || (state.fltSteps === '4' && c.steps === 4);
+              return `
+              <tr style="${stepMatch ? 'background:var(--accent-soft);' : ''}">
                 <td><b>${esc(c.stepsLabel)}</b></td>
                 <td class="mono">${esc(c.colleague3090)}</td>
                 <td class="mono">${esc(c.colleagueThor)}</td>
@@ -1393,7 +1494,8 @@
                 <td class="mono cell-good"><b>${esc(c.ourThorNvfp4)}</b></td>
                 <td class="mono cell-good"><b>${esc(c.speedupVsColleagueThor)}</b></td>
                 <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);">${esc(c.accNote)}</td>
-              </tr>`).join('')}
+              </tr>`;
+            }).join('')}
             </tbody>`;
         }
         const fpTbl = $('table-flux3-perfetto');
@@ -1433,7 +1535,7 @@
       window.VLACharts.renderFluxPerfettoCompareChart($('chart-spotlight-left'), DATA.flux3PerfettoProfiles);
 
       $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 砍视频帧（8→0 帧）';
-      $('spotlight-right-desc').textContent = '绿线 v3 全栈 FP8 2步压到 678 ms (1.48 FPS) 且 GT 1.30°；红线不重训截断视频帧误差飙至 6.86°，证实 5 FPS 需算法重训纯动作';
+      $('spotlight-right-desc').textContent = '绿/紫线保 8 帧减步数：2步 594–672 ms (1.5–1.7 FPS / JPEG 0.06 rad)、1步 363–398 ms (2.5–2.75 FPS / JPEG 0.05 rad)；红线不重训截断视频帧误差飙至 6.86°，证实 5 FPS 需算法重训纯动作';
       window.VLACharts.renderFluxAblationTradeoffChart($('chart-spotlight-right'), DATA.flux3Ablations);
     } else {
       $('spotlight-left-title').textContent = 'TRT 10.16 #5012 NVFP4 掉精度排查与 gateup_proj 满血修复';
@@ -1450,7 +1552,8 @@
      Tab 4: System Resources (Memory / CPU Cores / Power & Efficiency)
      ------------------------------------------------------------------------ */
   function renderResourcesTab(an) {
-    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && r.tag !== 'bug');
+    const resMulti = modelHasMultiSteps(state.modelId);
+    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && r.tag !== 'bug' && (!resMulti || matchesStepFilter(r, state.fltSteps)));
     const thorBest = modelRuns
       .filter(r => r.hwId === 'thor_t4000' && r.memPeakGB)
       .sort((a, b) => (a.memPeakGB - b.memPeakGB) || ((a.totalMs || 9999) - (b.totalMs || 9999)))[0];
@@ -1744,13 +1847,46 @@
     const stdCharts = $('acc-standard-charts');
     const subCard = $('subtask-card');
     const jCard = $('joints14-card');
+    const accStepBar = $('acc-step-filter-bar');
 
     if (fluxPanel) fluxPanel.classList.toggle('hidden', !isFluxAcc);
     if (stdCharts) stdCharts.classList.toggle('hidden', isFluxAcc);
     if (subCard) subCard.classList.toggle('hidden', isFluxAcc);
+    if (accStepBar) accStepBar.classList.toggle('hidden', !isFluxAcc);
 
     if (isFluxAcc) {
-      $('acc-tail-title').textContent = '【FLUX3-action CoT · zerith_flux15p 8 窗口】量化、减步数与减视频帧精度实测总表（vs Thor BF16 & GT 真值）';
+      const activeAccStep = state.fltSteps || '4';
+      const accRowsAll = acc.rows || [];
+      if (accStepBar) {
+        const cnt = {
+          '4': accRowsAll.filter(r => !r.archAblation && r.steps === 4).length,
+          '2': accRowsAll.filter(r => !r.archAblation && r.steps === 2).length,
+          '1': accRowsAll.filter(r => !r.archAblation && r.steps === 1).length,
+          arch_ablation: accRowsAll.filter(r => !!r.archAblation).length,
+          all: accRowsAll.length
+        };
+        const items = [
+          { key: '4', label: '4 步 (默认)', n: cnt['4'] },
+          { key: '2', label: '2 步', n: cnt['2'] },
+          { key: '1', label: '1 步', n: cnt['1'] },
+          { key: 'arch_ablation', label: '减视频帧消融', n: cnt.arch_ablation },
+          { key: 'all', label: '全部', n: cnt.all }
+        ].filter(x => x.n > 0);
+        accStepBar.innerHTML = `<span class="step-filter-label">按去噪步数拆分精度表：</span>` + items.map(it =>
+          `<button type="button" class="step-pill ${activeAccStep === it.key ? 'active' : ''}" data-acc-step="${it.key}">${esc(it.label)} <span class="step-cnt">(${it.n})</span></button>`
+        ).join('');
+        accStepBar.querySelectorAll('[data-acc-step]').forEach(btn => {
+          btn.addEventListener('click', () => setStepFilter(btn.dataset.accStep));
+        });
+      }
+      const accRows = accRowsAll.filter(r => {
+        if (activeAccStep === 'all') return true;
+        if (activeAccStep === 'arch_ablation') return !!r.archAblation;
+        const n = Number(activeAccStep);
+        if (!Number.isFinite(n)) return true;
+        return !r.archAblation && r.steps === n;
+      });
+      $('acc-tail-title').textContent = `【FLUX3-action CoT · ${stepFilterLabel(activeAccStep)} · zerith_flux15p 8 窗口】量化精度实测总表（vs Thor BF16 & GT 真值）`;
       $('table-tail-acc').innerHTML = `
         <thead>
           <tr>
@@ -1768,7 +1904,7 @@
           </tr>
         </thead>
         <tbody>
-          ${acc.rows.map(r => `
+          ${accRows.map(r => `
             <tr style="${r.highlight ? 'background:var(--accent-soft);' : ''}">
               <td><b>${esc(r.name)}</b></td>
               <td><span class="badge badge-neutral">${esc(r.cfg)}</span></td>
@@ -2153,7 +2289,19 @@
     });
 
     // Benchmark table filters
-    $('flt-model').addEventListener('change', e => { state.fltModel = e.target.value; renderAll(); });
+    $('flt-model').addEventListener('change', e => {
+      state.fltModel = e.target.value;
+      if (state.fltModel !== 'all' && !modelHasMultiSteps(state.fltModel) && state.fltSteps !== 'all' && state.fltSteps !== '10') {
+        state.fltSteps = 'all';
+      } else if (state.fltModel === 'flux3_action' && state.fltSteps === '10') {
+        state.fltSteps = '4';
+      }
+      syncInputsFromState();
+      renderAll();
+    });
+    if ($('flt-steps')) {
+      $('flt-steps').addEventListener('change', e => setStepFilter(e.target.value));
+    }
     $('flt-hw').addEventListener('change', e => { state.fltHw = e.target.value; renderAll(); });
     $('flt-quant').addEventListener('change', e => { state.fltQuant = e.target.value; renderAll(); });
     $('flt-engine').addEventListener('change', e => { state.fltEngine = e.target.value; renderAll(); });

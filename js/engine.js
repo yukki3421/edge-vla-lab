@@ -146,16 +146,27 @@
     };
   }
 
-  function findBestMeasuredRun(runs, modelId, hwId) {
-    const matching = (runs || []).filter(r =>
+  function findBestMeasuredRun(runs, modelId, hwId, stepsFilter) {
+    const base = (runs || []).filter(r =>
       r.modelId === modelId &&
       r.hwId === hwId &&
       typeof r.totalMs === 'number' &&
       r.totalMs > 0 &&
       r.tag !== 'bug' &&
-      r.tag !== 'ablation' &&
       r.tag !== 'antipattern'
     );
+    let matching = base;
+    if (stepsFilter === 'arch_ablation') {
+      matching = base.filter(r => !!r.archAblation);
+    } else if (stepsFilter && stepsFilter !== 'all' && Number.isFinite(Number(stepsFilter))) {
+      const targetS = Number(stepsFilter);
+      matching = base.filter(r => !r.archAblation && r.tag !== 'ablation' && r.denoiseSteps === targetS);
+    } else {
+      const nonAbl = base.filter(r => !r.archAblation && r.tag !== 'ablation');
+      // For multi-step models in 'all' mode, prefer default-step (highest step count, e.g. 4-step) unless none exist
+      const defaultOnly = nonAbl.filter(r => r.denoiseSteps == null || r.denoiseSteps >= 4);
+      matching = defaultOnly.length ? defaultOnly : nonAbl;
+    }
     if (!matching.length) return null;
     // Prefer passing accuracy (cos >= 0.985 or null) & fastest totalMs
     const validAcc = matching.filter(r => r.cosineMean === null || r.cosineMean === undefined || r.cosineMean >= 0.985);
@@ -201,6 +212,8 @@
     const hw = data.hardware.find(h => h.id === run.hwId);
     const model = data.models.find(m => m.id === run.modelId);
     if (!hw || !model) return null;
+    if (run.archAblation) return null;
+    if (typeof run.denoiseSteps === 'number' && run.denoiseSteps !== model.defaultDenoiseSteps) return null;
     const [pv, pl, pe] = inferPrecisions(run);
     const k = run.modelMs / run.stages.nonGraphSum; // normalise profile to real (graph) model latency
     const m = model.modules;
@@ -381,7 +394,8 @@
     const memMarginGB = hw.usableMemGB - totalMemReqGB;
 
     // 5. Real measured run lookup & MFU / Effective BW calculation
-    const bestMeasured = findBestMeasuredRun(data.runs, model.id, hw.id);
+    const activeStepFilter = (model.id === 'flux3_action' && state.fltSteps) ? state.fltSteps : null;
+    const bestMeasured = findBestMeasuredRun(data.runs, model.id, hw.id, activeStepFilter);
     const dominantPrec = state.vlmPrec;
     const dominantPeakTflops = getComputeForPrecision(hw, dominantPrec).tflops;
 
@@ -389,8 +403,8 @@
     let measuredEffBwGBs = null;
     let measuredBwUtilPct = null;
     if (bestMeasured && bestMeasured.modelMs > 0) {
-      // Compute achieved TFLOPS on baseline static graph FLOPs
-      const achievedTflops = (model.totalFlopsT * 1000) / bestMeasured.modelMs;
+      // Compute achieved TFLOPS using active step-scaled totalFlopsG
+      const achievedTflops = totalFlopsG / bestMeasured.modelMs;
       measuredMfuPct = (achievedTflops / dominantPeakTflops) * 100;
       measuredEffBwGBs = totalWeightReadGB / (bestMeasured.modelMs / 1000);
       measuredBwUtilPct = (measuredEffBwGBs / bwGBs) * 100;
@@ -599,7 +613,8 @@
     const cls = implClass(run);
     return Object.assign({
       hwId: run.hwId, modelId: run.modelId, targetFps: 4,
-      cameras: model.defaultCameras, horizon: model.defaultHorizon, denoiseSteps: model.defaultDenoiseSteps,
+      cameras: model.defaultCameras, horizon: model.defaultHorizon,
+      denoiseSteps: (typeof run.denoiseSteps === 'number') ? run.denoiseSteps : model.defaultDenoiseSteps,
       visionPrec: pv, vlmPrec: pl, expertPrec: pe,
       runtime: cls === 'trt' ? ((run.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : 'pytorch',
       cudaGraph: !!run.cudaGraph, useMeasuredBw: true, rosReserveGB: 2.5,

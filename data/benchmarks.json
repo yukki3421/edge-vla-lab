@@ -934,7 +934,8 @@
       "tempC": null,
       "status": "pass",
       "tag": "ref",
-      "note": "128G 官方旗舰基准"
+      "note": "128G 官方旗舰基准",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t5000_fp8",
@@ -966,7 +967,8 @@
       "tempC": null,
       "status": "pass",
       "tag": "ref",
-      "note": "官方称精度最稳"
+      "note": "官方称精度最稳",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t5000_nvfp4",
@@ -998,7 +1000,8 @@
       "tempC": null,
       "status": "pass",
       "tag": "ref",
-      "note": "官方最快标杆 (min 0.9883)"
+      "note": "官方最快标杆 (min 0.9883)",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_jp71_bf16",
@@ -1030,7 +1033,8 @@
       "tempC": null,
       "status": "pass",
       "tag": "baseline_old",
-      "note": "JetPack 7.1 旧栈基线"
+      "note": "JetPack 7.1 旧栈基线",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_jp71_fp8",
@@ -1062,7 +1066,8 @@
       "tempC": null,
       "status": "pass",
       "tag": "baseline_old",
-      "note": "旧栈 60G 构建吃紧易 OOM"
+      "note": "旧栈 60G 构建吃紧易 OOM",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_jp71_nvfp4",
@@ -1094,7 +1099,8 @@
       "tempC": null,
       "status": "warn",
       "tag": "baseline_old",
-      "note": "60G 多次 OOM；DROID 校准未对齐"
+      "note": "60G 多次 OOM；DROID 校准未对齐",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_bf16_syn",
@@ -1128,7 +1134,8 @@
       "tag": "baseline",
       "note": "较 JP 7.1 旧栈快 18.4% (torch.compile 稳态)",
       "cpuMaxCorePct": 7.4,
-      "cpuPeakCorePct": 45
+      "cpuPeakCorePct": 45,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_bf16_real",
@@ -1162,7 +1169,8 @@
       "tag": "baseline",
       "note": "新栈真图精度金标",
       "cpuMaxCorePct": 8.1,
-      "cpuPeakCorePct": 15
+      "cpuPeakCorePct": 15,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_fp8_10f",
@@ -1203,7 +1211,8 @@
         "nonGraphSum": 81.27
       },
       "cpuMaxCorePct": 4.9,
-      "cpuPeakCorePct": 9
+      "cpuPeakCorePct": 9,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_nvfp4_bug_syn",
@@ -1237,7 +1246,8 @@
       "tag": "bug",
       "note": "触发 TRT 10.16 #5012 __myl_FcMulDyna 哈希串台 Bug",
       "cpuMaxCorePct": 3.0,
-      "cpuPeakCorePct": 7
+      "cpuPeakCorePct": 7,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_nvfp4_bug_real",
@@ -1271,7 +1281,8 @@
       "tag": "bug",
       "note": "17 层 MLP 共用缩放哈希导致第 16 层溢出 +inf",
       "cpuMaxCorePct": 7.8,
-      "cpuPeakCorePct": 12
+      "cpuPeakCorePct": 12,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_nvfp4_markdebug",
@@ -1305,7 +1316,8 @@
       "tag": "workaround",
       "note": "精度彻底恢复；禁用 Graph 致 CPU 飙升 10×、GPU 掉至 68.6%",
       "cpuMaxCorePct": 64.5,
-      "cpuPeakCorePct": 84
+      "cpuPeakCorePct": 84,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_nvfp4_gateup_syn",
@@ -1339,7 +1351,8 @@
       "tag": "best",
       "note": "满血反超旧栈且精度超官方 T5000 (0.9946)",
       "cpuMaxCorePct": 3.8,
-      "cpuPeakCorePct": 44
+      "cpuPeakCorePct": 44,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_nvfp4_gateup",
@@ -1380,7 +1393,8 @@
         "nonGraphSum": 71.2
       },
       "cpuMaxCorePct": 6.4,
-      "cpuPeakCorePct": 9
+      "cpuPeakCorePct": 9,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_int8_whole",
@@ -1421,7 +1435,8 @@
         "nonGraphSum": 86.66
       },
       "cpuMaxCorePct": 5.2,
-      "cpuPeakCorePct": 8
+      "cpuPeakCorePct": 8,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_t4000_int8_split",
@@ -1462,7 +1477,8 @@
         "nonGraphSum": 94.85
       },
       "cpuMaxCorePct": 70.4,
-      "cpuPeakCorePct": 76
+      "cpuPeakCorePct": 76,
+      "denoiseSteps": 10
     },
     {
       "id": "libero_3090_bf16",
@@ -1501,7 +1517,8 @@
         "vlm": 79.33,
         "expert": 67.71,
         "nonGraphSum": 165.62
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "libero_3090_fp16",
@@ -1533,7 +1550,8 @@
       "tempC": 53.5,
       "status": "pass",
       "tag": "baseline",
-      "note": "BF16 权重强转 FP16 有额外转换开销"
+      "note": "BF16 权重强转 FP16 有额外转换开销",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_3090_trt_int8",
@@ -1572,7 +1590,8 @@
         "vlm": 21.22,
         "expert": 29.65,
         "nonGraphSum": 57.61
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "libero_orin_bf16",
@@ -1611,7 +1630,8 @@
         "vlm": 990.24,
         "expert": 990.59,
         "nonGraphSum": 2178.15
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "libero_orin_fp16",
@@ -1643,7 +1663,8 @@
       "tempC": 58.5,
       "status": "fail",
       "tag": "eliminated",
-      "note": "逐层格式转换反而更慢，实测淘汰"
+      "note": "逐层格式转换反而更慢，实测淘汰",
+      "denoiseSteps": 10
     },
     {
       "id": "libero_orin_trt_int8",
@@ -1683,7 +1704,8 @@
         "vlm": 582.74,
         "expert": 284.78,
         "nonGraphSum": 1057.5
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "libero_orangepi_pending",
@@ -1717,7 +1739,8 @@
       "tempC": 53.0,
       "status": "pending",
       "tag": "pending",
-      "note": "硬件已摸底 (20T INT8 < Orin NX 30T)，预估 ~1.5–2.5s，更适 2D 质检/轻量任务"
+      "note": "硬件已摸底 (20T INT8 < Orin NX 30T)，预估 ~1.5–2.5s，更适 2D 质检/轻量任务",
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_a800_jax",
@@ -1754,7 +1777,8 @@
       "tag": "ref",
       "note": "绝对精度金标；功耗为 Thor 的 4.7×",
       "cpuMaxCorePct": 97.9,
-      "cpuPeakCorePct": 100
+      "cpuPeakCorePct": 100,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_a800_pt_compile",
@@ -1791,7 +1815,8 @@
       "tag": "ref",
       "note": "JAX→PyTorch 权重转换 100% 无损 (0.067°)",
       "cpuMaxCorePct": 97.4,
-      "cpuPeakCorePct": 100
+      "cpuPeakCorePct": 100,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_t4000_bf16",
@@ -1828,7 +1853,8 @@
       "tag": "baseline",
       "note": "Thor 端侧 BF16 基准 (vs JAX 仅差 0.068°)",
       "cpuPeakCorePct": 17,
-      "cpuMaxCorePct": 8.5
+      "cpuMaxCorePct": 8.5,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_t4000_fp8",
@@ -1872,7 +1898,8 @@
         "nonGraphSum": 89.04
       },
       "cpuPeakCorePct": 28,
-      "cpuMaxCorePct": 5.6
+      "cpuMaxCorePct": 5.6,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_t4000_nvfp4",
@@ -1916,7 +1943,8 @@
         "nonGraphSum": 76.47
       },
       "cpuPeakCorePct": 11,
-      "cpuMaxCorePct": 6.6
+      "cpuMaxCorePct": 6.6,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_t4000_int8",
@@ -1960,7 +1988,8 @@
         "nonGraphSum": 96.14
       },
       "cpuPeakCorePct": 11,
-      "cpuMaxCorePct": 5.0
+      "cpuMaxCorePct": 5.0,
+      "denoiseSteps": 10
     },
     {
       "id": "bimanual_orin_int8",
@@ -2005,7 +2034,8 @@
         "nonGraphSum": 1151.74
       },
       "cpuMaxCorePct": 82.9,
-      "cpuPeakCorePct": 91
+      "cpuPeakCorePct": 91,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_a800_bf16_unpinned",
@@ -2045,7 +2075,8 @@
         "vlm": 84.95,
         "expert": 1165.89,
         "nonGraphSum": 1312.73
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_a800_bf16_eager4",
@@ -2085,7 +2116,8 @@
         "vlm": 61.35,
         "expert": 936.32,
         "nonGraphSum": 1021.39
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_a800_bf16_expgraph",
@@ -2125,7 +2157,8 @@
         "vlm": 61.28,
         "expert": 153.2,
         "nonGraphSum": 238.93
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_a800_bf16_dualgraph",
@@ -2165,7 +2198,8 @@
         "vlm": 32.84,
         "expert": 169.82,
         "nonGraphSum": 230.06
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_a800_fp16_expgraph",
@@ -2205,7 +2239,8 @@
         "vlm": 60.76,
         "expert": 153.05,
         "nonGraphSum": 237.82
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_bf16_eager",
@@ -2245,7 +2280,8 @@
         "vlm": 64.97,
         "expert": 286.02,
         "nonGraphSum": 370.7
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_bf16_dualgraph",
@@ -2285,7 +2321,8 @@
         "vlm": 61.93,
         "expert": 146.06,
         "nonGraphSum": 227.76
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_fp16_dualgraph",
@@ -2325,7 +2362,8 @@
         "vlm": 63.95,
         "expert": 136.43,
         "nonGraphSum": 218.63
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_fused_moe_int8",
@@ -2365,7 +2403,8 @@
         "vlm": 62.22,
         "expert": 136.25,
         "nonGraphSum": 218.28
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_torchao_int8",
@@ -2405,7 +2444,8 @@
         "vlm": 52.24,
         "expert": 274.66,
         "nonGraphSum": 357.34
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_trt_fp16_moe",
@@ -2445,7 +2485,8 @@
         "vlm": 29.58,
         "expert": 130.9,
         "nonGraphSum": 178.77
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_3090_trt_int8_moe",
@@ -2485,7 +2526,8 @@
         "vlm": 20.71,
         "expert": 137.99,
         "nonGraphSum": 178.54
-      }
+      },
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_bf16_eager",
@@ -2529,7 +2571,8 @@
       "cpuMaxCorePct": 93.9,
       "powerGpuW": 16.0,
       "cpuPeakCorePct": 100,
-      "optStep": 0
+      "optStep": 0,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_bf16_dualgraph",
@@ -2573,7 +2616,8 @@
       "cpuMaxCorePct": 7.3,
       "powerGpuW": 21.5,
       "cpuPeakCorePct": 15,
-      "optStep": 1
+      "optStep": 1,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_fp16_dualgraph",
@@ -2614,7 +2658,8 @@
         "expert": 299.53,
         "nonGraphSum": 422.11
       },
-      "cpuPeakCorePct": 15
+      "cpuPeakCorePct": 15,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_torchao_int8",
@@ -2655,7 +2700,8 @@
         "expert": 496.66,
         "nonGraphSum": 726.03
       },
-      "cpuPeakCorePct": 28
+      "cpuPeakCorePct": 28,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_torchao_fp8",
@@ -2696,7 +2742,8 @@
         "expert": 325.89,
         "nonGraphSum": 488.86
       },
-      "cpuPeakCorePct": 52
+      "cpuPeakCorePct": 52,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_trt_fp8_moe",
@@ -2740,7 +2787,8 @@
       "cpuMaxCorePct": 9.0,
       "powerGpuW": 21.9,
       "cpuPeakCorePct": 18,
-      "optStep": 3
+      "optStep": 3,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_trt_nvfp4_moe",
@@ -2781,7 +2829,8 @@
         "expert": 268.44,
         "nonGraphSum": 341.55
       },
-      "cpuPeakCorePct": 16
+      "cpuPeakCorePct": 16,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step4_sdpa",
@@ -2824,7 +2873,8 @@
         "expert": 191.5,
         "nonGraphSum": 268.6
       },
-      "optStep": 4
+      "optStep": 4,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step6_mrope",
@@ -2867,7 +2917,8 @@
         "expert": 155.5,
         "nonGraphSum": 232.6
       },
-      "optStep": 6
+      "optStep": 6,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step8_vitgraph",
@@ -2910,7 +2961,8 @@
         "expert": 136.5,
         "nonGraphSum": 206.6
       },
-      "optStep": 8
+      "optStep": 8,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step9_router_fp8",
@@ -2953,7 +3005,8 @@
         "expert": 121.3,
         "nonGraphSum": 191.5
       },
-      "optStep": 9
+      "optStep": 9,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step10_vlm_nvfp4",
@@ -2996,7 +3049,8 @@
         "expert": 121.4,
         "nonGraphSum": 187.84
       },
-      "optStep": 10
+      "optStep": 10,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step11_moe_nvfp4",
@@ -3039,7 +3093,8 @@
         "expert": 103.58,
         "nonGraphSum": 170.02
       },
-      "optStep": 11
+      "optStep": 11,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step12_nvfp4_fp8dense",
@@ -3082,7 +3137,8 @@
         "expert": 90.68,
         "nonGraphSum": 157.12
       },
-      "optStep": 12
+      "optStep": 12,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step2_vlm_fp8",
@@ -3130,7 +3186,8 @@
         "vlm": "fp8",
         "expert": "bf16"
       },
-      "optStep": 2
+      "optStep": 2,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step5_static_kv",
@@ -3173,7 +3230,8 @@
         "expert": 179.3,
         "nonGraphSum": 256.4
       },
-      "optStep": 5
+      "optStep": 5,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_step7_adarms",
@@ -3216,7 +3274,8 @@
         "expert": 136.5,
         "nonGraphSum": 213.6
       },
-      "optStep": 7
+      "optStep": 7,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step3",
@@ -3259,7 +3318,8 @@
         "expert": 264.21,
         "nonGraphSum": 347.3
       },
-      "optStep": 3
+      "optStep": 3,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step4",
@@ -3302,7 +3362,8 @@
         "expert": 187.17,
         "nonGraphSum": 270.19
       },
-      "optStep": 4
+      "optStep": 4,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step8",
@@ -3345,7 +3406,8 @@
         "expert": 133.1,
         "nonGraphSum": 209.6
       },
-      "optStep": 8
+      "optStep": 8,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step9",
@@ -3388,7 +3450,8 @@
         "expert": 116.87,
         "nonGraphSum": 193.58
       },
-      "optStep": 9
+      "optStep": 9,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step12_pure",
@@ -3431,7 +3494,8 @@
         "expert": 112.31,
         "nonGraphSum": 188.88
       },
-      "optStep": 12
+      "optStep": 12,
+      "denoiseSteps": 10
     },
     {
       "id": "lb_t4000_int8_step12_nvfp4",
@@ -3474,7 +3538,8 @@
         "expert": 98.94,
         "nonGraphSum": 165.17
       },
-      "optStep": 12
+      "optStep": 12,
+      "denoiseSteps": 10
     },
     {
       "id": "flux3_t4000_s5b_torchao_fp8",
@@ -3519,7 +3584,8 @@
         "vlm": 154.31,
         "expert": 4467.13,
         "nonGraphSum": 4713.78
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s5a_fp16_mixed",
@@ -3564,7 +3630,8 @@
         "vlm": 154.02,
         "expert": 3886.3,
         "nonGraphSum": 4132.56
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s0_bf16_eager",
@@ -3609,7 +3676,8 @@
         "vlm": 102.83,
         "expert": 3696.76,
         "nonGraphSum": 3891.7
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s1_bf16_fused",
@@ -3654,7 +3722,8 @@
         "vlm": 92.69,
         "expert": 1788.14,
         "nonGraphSum": 1973.16
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s2_te_fp8_v1",
@@ -3699,7 +3768,8 @@
         "vlm": 103.48,
         "expert": 1362.51,
         "nonGraphSum": 1558.17
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s4a_te_fp8_v2",
@@ -3744,7 +3814,8 @@
         "vlm": 94.84,
         "expert": 1216.16,
         "nonGraphSum": 1403.34
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s4b_nvfp4_sens_v2",
@@ -3789,7 +3860,8 @@
         "vlm": 93.34,
         "expert": 974.0,
         "nonGraphSum": 1159.73
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_s4c_nvfp4_v2",
@@ -3834,7 +3906,8 @@
         "vlm": 94.35,
         "expert": 951.21,
         "nonGraphSum": 1137.76
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_ref_compile",
@@ -3879,7 +3952,8 @@
         "vlm": 98.5,
         "expert": 2343.1,
         "nonGraphSum": 3926.4
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s1_trim",
@@ -3924,7 +3998,8 @@
         "vlm": 96.8,
         "expert": 3690.8,
         "nonGraphSum": 3880.0
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s2_cudnn",
@@ -3969,7 +4044,8 @@
         "vlm": 94.0,
         "expert": 3270.1,
         "nonGraphSum": 3456.4
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s3_graph",
@@ -4014,7 +4090,8 @@
         "vlm": 95.9,
         "expert": 3252.6,
         "nonGraphSum": 3440.9
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s5_triton_v3",
@@ -4059,7 +4136,8 @@
         "vlm": 93.9,
         "expert": 1733.0,
         "nonGraphSum": 1919.3
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s6_fused_fp8",
@@ -4104,7 +4182,8 @@
         "vlm": 96.4,
         "expert": 1085.1,
         "nonGraphSum": 1273.8
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s7_vae_opt",
@@ -4149,7 +4228,8 @@
         "vlm": 94.2,
         "expert": 1088.8,
         "nonGraphSum": 1220.8
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s8a_qwen_bf16",
@@ -4194,7 +4274,8 @@
         "vlm": 74.6,
         "expert": 1102.4,
         "nonGraphSum": 1214.8
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s8c_fp8_all",
@@ -4239,7 +4320,8 @@
         "vlm": 64.0,
         "expert": 1100.7,
         "nonGraphSum": 1202.5
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s9_hybrid",
@@ -4284,14 +4366,15 @@
         "vlm": 64.0,
         "expert": 936.8,
         "nonGraphSum": 1038.6
-      }
+      },
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_t4000_v3_s9_fp8_steps2",
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "★ 甜点(v3 全栈 FP8 · 2步): 保完整 8 帧视频 (0.674s 纯模型 / 1.48 FPS)",
+      "scheme": "v3 全栈 FP8 · 2 步 (保 8 帧 · 668–674 ms 纯模型)",
       "engine": "Triton v3 + Compile",
       "quant": "FP8",
       "prec": {
@@ -4322,14 +4405,15 @@
       "tempC": 80.2,
       "status": "fail",
       "tag": "ablation",
-      "note": "不重训最强甜点：纯模型 673.8 ms (1.48 FPS)，比同事 Thor 2步快 1.88×、比同事 Thor 1步 (780 ms) 还快 106 ms，GT 1.30° / Cos 0.99921",
+      "note": "修复首次录图 g.replay() 后复测：端到端 672.4–678.1 ms (1.48–1.49 FPS)，GT 1.28° / 夹爪 0.0216 / Cos 0.99925 / JPEG 扰动仅 0.0706 rad (4.05°)，快于同事 Thor 1 步",
       "stages": {
         "cpu": 4.3,
         "vision": 37.7,
         "vlm": 64.4,
         "expert": 556.0,
         "nonGraphSum": 658.1
-      }
+      },
+      "denoiseSteps": 2
     },
     {
       "id": "flux3_t4000_s6_fp8_steps2",
@@ -4366,7 +4450,7 @@
       "powerGpuW": 45.7,
       "tempC": 82.0,
       "status": "fail",
-      "tag": "ablation",
+      "tag": "step_endpoint",
       "note": "不重训提速甜点：831 ms (1.20 FPS) 反超 4090 生产版 (845 ms) 与同事 3090 2步 (920 ms)；GT 1.26° / Cos 0.99929（需真机复核 JPEG 扰动 0.266 rad）",
       "stages": {
         "cpu": 4.48,
@@ -4374,7 +4458,8 @@
         "vlm": 94.44,
         "expert": 626.45,
         "nonGraphSum": 813.21
-      }
+      },
+      "denoiseSteps": 2
     },
     {
       "id": "flux3_t4000_s6_fp8_vpred4",
@@ -4419,7 +4504,9 @@
         "vlm": 95.2,
         "expert": 635.62,
         "nonGraphSum": 823.14
-      }
+      },
+      "denoiseSteps": 4,
+      "archAblation": true
     },
     {
       "id": "flux3_t4000_s6_fp8_action_only",
@@ -4464,7 +4551,9 @@
         "vlm": 92.59,
         "expert": 149.92,
         "nonGraphSum": 334.57
-      }
+      },
+      "denoiseSteps": 4,
+      "archAblation": true
     },
     {
       "id": "flux3_t4000_s6_fp8_action_only_s2",
@@ -4509,14 +4598,16 @@
         "vlm": 95.15,
         "expert": 84.14,
         "nonGraphSum": 271.58
-      }
+      },
+      "denoiseSteps": 2,
+      "archAblation": true
     },
     {
       "id": "flux3_t4000_s6_fp8_steps1",
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "消融(1步): TE FP8 v2 · 1步去噪 (保8帧 · JPEG 扰动爆表)",
+      "scheme": "旧 v2 消融: TE FP8 v2 · 1 步去噪 (保完整 8 帧)",
       "engine": "Hybrid TE+Triton",
       "quant": "FP8",
       "prec": {
@@ -4546,15 +4637,16 @@
       "powerGpuW": 37.3,
       "tempC": 59.8,
       "status": "fail",
-      "tag": "ablation",
-      "note": "较同事 Thor 1步 (780 ms) 快 1.50×，但未蒸馏 1 步在 JPEG 扰动下偏移高达 1.73 rad (99°) 且夹爪越界至 1.52，真机不可直接部署",
+      "tag": "step_endpoint",
+      "note": "旧 v2 1 步 (520.7 ms / 1.92 FPS)；早期 JPEG 1.73 rad 属手动静态图首帧缺 g.replay() 误报，修复后 v3 1 步实测 JPEG 仅 0.064 rad",
       "stages": {
         "cpu": 4.41,
         "vision": 92.31,
         "vlm": 94.01,
         "expert": 317.87,
         "nonGraphSum": 504.19
-      }
+      },
+      "denoiseSteps": 1
     },
     {
       "id": "flux3_t4000_s6_nvfp4_steps2",
@@ -4591,7 +4683,7 @@
       "powerGpuW": 37.8,
       "tempC": 61.1,
       "status": "fail",
-      "tag": "ablation",
+      "tag": "step_endpoint",
       "note": "2步 NVFP4 实测 688.2 ms (1.45 FPS)，较同事 Thor 2步 (1,270 ms) 快 1.85×，但叠加 NVFP4+2步 GT 双臂 1.66° (JPEG 峰 0.280 rad)",
       "stages": {
         "cpu": 4.26,
@@ -4599,7 +4691,8 @@
         "vlm": 93.78,
         "expert": 483.37,
         "nonGraphSum": 669.42
-      }
+      },
+      "denoiseSteps": 2
     },
     {
       "id": "flux3_t4000_s6_nvfp4_steps1",
@@ -4636,15 +4729,16 @@
       "powerGpuW": 33.7,
       "tempC": 60.6,
       "status": "fail",
-      "tag": "ablation",
-      "note": "1步极限 456.7 ms (2.19 FPS，较同事 Thor 1步快 1.71×)，同样存在未蒸馏 1 步 JPEG 敏感问题 (1.76 rad)",
+      "tag": "step_endpoint",
+      "note": "旧 v2 1 步 NVFP4 (456.7 ms / 2.19 FPS)；已由 v3 混精 1 步 (363 ms / JPEG 仅 0.052 rad) 全面取代",
       "stages": {
         "cpu": 4.25,
         "vision": 92.3,
         "vlm": 94.43,
         "expert": 252.69,
         "nonGraphSum": 439.42
-      }
+      },
+      "denoiseSteps": 1
     },
     {
       "id": "flux3_t4000_colleague_4step",
@@ -4676,7 +4770,8 @@
       "powerW": null,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "同事 Thor 4步 FP8 compiled 对照（2.41 s）；我方 v3 全栈 FP8 (1.22 s / 冷 1.15 s) 快 1.98–2.11×、混精 (1.06 s / 冷 0.99 s) 快 2.28–2.44×"
+      "note": "同事 Thor 4步 FP8 compiled 对照（2.41 s）；我方 v3 全栈 FP8 (1.22 s / 冷 1.15 s) 快 1.98–2.11×、混精 (1.06 s / 冷 0.99 s) 快 2.28–2.44×",
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_3090_colleague_4step",
@@ -4708,7 +4803,8 @@
       "powerW": 320.0,
       "status": "fail",
       "tag": "best_desktop",
-      "note": "同事 3090 4步 INT8 (1.69 s)；75–85W Thor v3 全栈 FP8 (1.22 s) 与混精 (1.06 s) 分别快 1.38× 与 1.60×"
+      "note": "同事 3090 4步 INT8 (1.69 s)；75–85W Thor v3 全栈 FP8 (1.22 s) 与混精 (1.06 s) 分别快 1.38× 与 1.60×",
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_3090_colleague_2step",
@@ -4740,7 +4836,8 @@
       "powerW": 320.0,
       "status": "fail",
       "tag": "ablation",
-      "note": "同事 3090 2步 INT8 (0.92 s)；Thor v3 全栈 FP8 2步 (0.674 s) 反超 27%，且已快于同事 Thor 1步 (0.78 s)"
+      "note": "同事 3090 2步 INT8 (0.92 s)；Thor v3 全栈 FP8 2步 (0.674 s) 反超 27%，且已快于同事 Thor 1步 (0.78 s)",
+      "denoiseSteps": 2
     },
     {
       "id": "flux3_4090_bf16_ref",
@@ -4773,7 +4870,8 @@
       "powerW": 380.0,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "4090 24G 显存放不下 25.4 GB BF16 须每帧卸载；79W Thor TE FP8 v2 (1,425 ms) 已快过 4090 BF16"
+      "note": "4090 24G 显存放不下 25.4 GB BF16 须每帧卸载；79W Thor TE FP8 v2 (1,425 ms) 已快过 4090 BF16",
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_4090_prod_ref",
@@ -4806,7 +4904,8 @@
       "powerW": 420.0,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "4090 生产版 4 步 (845 ms / 1.18 FPS)，GT 0.0256 rad (1.47°)"
+      "note": "4090 生产版 4 步 (845 ms / 1.18 FPS)，GT 0.0256 rad (1.47°)",
+      "denoiseSteps": 4
     },
     {
       "id": "flux3_4090_fp8_ref",
@@ -4838,7 +4937,629 @@
       "powerW": 420.0,
       "status": "fail",
       "tag": "best_desktop",
-      "note": "4090 450W 独显 4 步 FP8 (665 ms / 1.50 FPS)，比 Thor FP8 快 2.14×（算力/功耗比受物理 TDP 限制）"
+      "note": "4090 450W 独显 4 步 FP8 (665 ms / 1.50 FPS)，比 Thor FP8 快 2.14×（算力/功耗比受物理 TDP 限制）",
+      "denoiseSteps": 4
+    },
+    {
+      "id": "flux3_t4000_v3_s9_hybrid_steps2",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "v3 混精 NVFP4+FP8 · 2 步 (保 8 帧 · 589 ms 纯模型)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "FP8+NVFP4",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "nvfp4"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 2,
+      "scope": "完整 2 步保 8 帧 (8 窗 selftest + 10 轮稳态)",
+      "totalMs": 593.7,
+      "modelMs": 589.2,
+      "fps": 1.68,
+      "speedup": 6.59,
+      "cosineMean": 0.99911,
+      "cosineMin": 0.9981,
+      "sizeGB": 14.14,
+      "memPeakGB": 14.14,
+      "memNote": "VRAM 14.14 GB (peak 14.53 GB, RSS 26.08 GB)",
+      "gpuUtil": 97.5,
+      "cpuUtilPct": 7.6,
+      "cpuCoresUsed": 0.91,
+      "cpuMaxCorePct": 77.3,
+      "cpuNote": "0.91 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 71.9,
+      "tempC": 69.8,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 37.8,
+        "vlm": 63.4,
+        "expert": 473.8,
+        "nonGraphSum": 575.0
+      },
+      "status": "warn",
+      "tag": "recommended",
+      "note": "修复首次录图 g.replay() 后复测：593.7–596.5 ms (1.68 FPS)，领先同事 Thor 2 步 2.16×、胜 3090 2 步 1.56×；GT 1.50° / 夹爪 0.0250 / Cos 0.99911 / JPEG 扰动仅 0.0556 rad (3.19°)"
+    },
+    {
+      "id": "flux3_t4000_v3_s9_fp8_steps1",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "v3 全栈 FP8 · 1 步 (保 8 帧 · 394 ms 纯模型)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "FP8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "fp8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 1,
+      "scope": "完整 1 步保 8 帧 (8 窗 selftest + 10 轮稳态)",
+      "totalMs": 397.8,
+      "modelMs": 393.5,
+      "fps": 2.51,
+      "speedup": 9.84,
+      "cosineMean": 0.99797,
+      "cosineMin": 0.9935,
+      "sizeGB": 13.54,
+      "memPeakGB": 13.54,
+      "memNote": "VRAM 13.54 GB (peak 13.92 GB, RSS 25.49 GB)",
+      "gpuUtil": 96.5,
+      "cpuUtilPct": 7.3,
+      "cpuCoresUsed": 0.88,
+      "cpuMaxCorePct": 69.4,
+      "cpuNote": "0.88 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 71.6,
+      "tempC": 71.9,
+      "stages": {
+        "cpu": 4.3,
+        "vision": 37.3,
+        "vlm": 61.6,
+        "expert": 280.5,
+        "nonGraphSum": 379.4
+      },
+      "status": "warn",
+      "tag": "step_endpoint",
+      "note": "修复首次录图 g.replay() 后复测：397.8–401.7 ms (2.49–2.51 FPS)，快于同事 Thor 1 步 1.98×；GT 1.23° / Cos 0.99797 / JPEG 扰动仅 0.0636 rad (3.64°)，完全正常，建议真机闭环复核轨迹平滑度"
+    },
+    {
+      "id": "flux3_t4000_v3_s9_hybrid_steps1",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "v3 混精 NVFP4+FP8 · 1 步 (359 ms · 追平反超 3090)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "FP8+NVFP4",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "nvfp4"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 1,
+      "scope": "完整 1 步保 8 帧 (8 窗 selftest + 10 轮稳态)",
+      "totalMs": 363.4,
+      "modelMs": 359.1,
+      "fps": 2.75,
+      "speedup": 10.77,
+      "cosineMean": 0.99776,
+      "cosineMin": 0.995,
+      "sizeGB": 14.14,
+      "memPeakGB": 14.14,
+      "memNote": "VRAM 14.14 GB (peak 14.53 GB, RSS 26.04 GB)",
+      "gpuUtil": 95.8,
+      "cpuUtilPct": 7.2,
+      "cpuCoresUsed": 0.86,
+      "cpuMaxCorePct": 68.6,
+      "cpuNote": "0.86 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 66.5,
+      "tempC": 70.7,
+      "stages": {
+        "cpu": 4.3,
+        "vision": 37.7,
+        "vlm": 62.4,
+        "expert": 245.5,
+        "nonGraphSum": 345.6
+      },
+      "status": "warn",
+      "tag": "step_endpoint",
+      "note": "修复首次录图 g.replay() 后复测：363.4–375.7 ms (2.66–2.75 FPS / 66.5 W)，较同事 Thor 1 步快 2.17× 并追平/反超 3090 1 步 (365 ms / 350 W)；GT 1.52° / Cos 0.99776 / JPEG 扰动仅 0.0523 rad (3.00°)"
+    },
+    {
+      "id": "flux3_t4000_v3_p_mxfp8",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: Blackwell MXFP8 (32 元微块缩放 · 4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "MXFP8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "fp8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (TE MXFP8BlockScaling + v3)",
+      "totalMs": 1313.8,
+      "modelMs": 1309.5,
+      "fps": 0.76,
+      "speedup": 2.98,
+      "cosineMean": 0.99988,
+      "cosineMin": 0.9998,
+      "sizeGB": 20.52,
+      "memPeakGB": 20.52,
+      "memNote": "VRAM 20.52 GB (TE 保留 BF16 主权重副本，+7.0 GB)",
+      "gpuUtil": 98.2,
+      "cpuUtilPct": 7.8,
+      "cpuCoresUsed": 0.93,
+      "cpuMaxCorePct": 84.3,
+      "cpuNote": "0.93 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 82.1,
+      "tempC": 78.3,
+      "stages": {
+        "cpu": 4.3,
+        "vision": 37.7,
+        "vlm": 63.7,
+        "expert": 1191.5,
+        "nonGraphSum": 1292.9
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "精度全场最高 (Cos 0.99988 / Min 0.9998 / vs BF16 0.36° / GT 1.51°)，但因 TE 运行时量化税比自研寄存器融合 FP8 慢 90 ms 且多占 7.0 GB 显存"
+    },
+    {
+      "id": "flux3_t4000_v3_p_nvfp4_rht_hybrid",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: 混精 NVFP4+RHT + 融合 FP8 (4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "FP8+NVFP4",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "nvfp4"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (TE NVFP4BlockScaling disable_rht=False)",
+      "totalMs": 1056.9,
+      "modelMs": 1052.6,
+      "fps": 0.95,
+      "speedup": 3.7,
+      "cosineMean": 0.99888,
+      "cosineMin": 0.9973,
+      "sizeGB": 14.14,
+      "memPeakGB": 14.14,
+      "memNote": "VRAM 14.14 GB (peak 14.53 GB, RSS 26.21 GB)",
+      "gpuUtil": 97.6,
+      "cpuUtilPct": 7.8,
+      "cpuCoresUsed": 0.93,
+      "cpuMaxCorePct": 82.6,
+      "cpuNote": "0.93 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 78.6,
+      "tempC": 79.1,
+      "stages": {
+        "cpu": 4.3,
+        "vision": 37.5,
+        "vlm": 63.0,
+        "expert": 935.5,
+        "nonGraphSum": 1036.0
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "与无 RHT 混精 (1,060.0 ms) 精度逐比特一致 (GT 1.79° / Cos 0.99888 / Max 14.9°)，实证 TE 2.15 的 RHT 仅作用于训练反向，推理前向不旋转激活"
+    },
+    {
+      "id": "flux3_t4000_v3_p_nvfp4_rht_all",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: 全 DiT NVFP4+RHT + v3 全栈编译 (4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "NVFP4",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "nvfp4"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (全 53 块 DiT NVFP4 + v3)",
+      "totalMs": 1017.5,
+      "modelMs": 1013.2,
+      "fps": 0.98,
+      "speedup": 3.85,
+      "cosineMean": 0.99808,
+      "cosineMin": 0.9954,
+      "sizeGB": 14.4,
+      "memPeakGB": 14.4,
+      "memNote": "VRAM 14.40 GB (peak 14.85 GB, RSS 26.66 GB)",
+      "gpuUtil": 97.2,
+      "cpuUtilPct": 7.8,
+      "cpuCoresUsed": 0.93,
+      "cpuMaxCorePct": 81.6,
+      "cpuNote": "0.93 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 76.0,
+      "tempC": 78.7,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 37.5,
+        "vlm": 62.6,
+        "expert": 896.8,
+        "nonGraphSum": 996.9
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "4 步全 53 块 4-bit 稳态 1,017.5 ms (0.98 FPS)，比混精仅快 40 ms 但 GT 退化到 2.02°、最差单关节跳变飙至 21.0° (混精仅 14.9°)，印证混精帕累托最优"
+    },
+    {
+      "id": "flux3_t4000_colleague_2step",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (同事基线)",
+      "scheme": "同事基线: INT8 + torch.compile (2 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "int8",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 2,
+      "scope": "纯模型推理口径 (同事汇报基线)",
+      "totalMs": 1270.0,
+      "modelMs": 1270.0,
+      "fps": 0.79,
+      "speedup": 3.08,
+      "cosineMean": null,
+      "cosineMin": null,
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "同事汇报口径",
+      "gpuUtil": null,
+      "cpuUtilPct": null,
+      "cpuCoresUsed": null,
+      "cpuNote": "同事基线未报",
+      "powerW": null,
+      "tempC": null,
+      "status": "warn",
+      "tag": "baseline",
+      "note": "同事在 Thor 上跑仓库 INT8 compiled 2 步口径 (1.27s)；我方 v3 FP8 2 步 (674 ms) 提速 1.88×，v3 混精 2 步 (589 ms) 提速 2.16×"
+    },
+    {
+      "id": "flux3_t4000_colleague_1step",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (同事基线)",
+      "scheme": "同事基线: INT8 + torch.compile (1 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "int8",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 1,
+      "scope": "纯模型推理口径 (同事汇报基线)",
+      "totalMs": 780.0,
+      "modelMs": 780.0,
+      "fps": 1.28,
+      "speedup": 5.02,
+      "cosineMean": null,
+      "cosineMin": null,
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "同事汇报口径",
+      "gpuUtil": null,
+      "cpuUtilPct": null,
+      "cpuCoresUsed": null,
+      "cpuNote": "同事基线未报",
+      "powerW": null,
+      "tempC": null,
+      "status": "warn",
+      "tag": "baseline",
+      "note": "同事在 Thor 上跑仓库 INT8 compiled 1 步口径 (0.78s)；我方 v3 FP8 1 步 (394 ms) 提速 1.98×，v3 混精 1 步 (359 ms) 提速 2.17×"
+    },
+    {
+      "id": "flux3_3090_colleague_1step",
+      "modelId": "flux3_action",
+      "hwId": "rtx_3090",
+      "platformLabel": "RTX 3090 (24G · 同事)",
+      "scheme": "同事基线: INT8 + compile + VAE/Qwen 常驻 (1 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "int8",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 1,
+      "scope": "纯模型推理口径 (同事汇报基线)",
+      "totalMs": 365.0,
+      "modelMs": 365.0,
+      "fps": 2.74,
+      "speedup": null,
+      "cosineMean": null,
+      "cosineMin": null,
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "24G 独显",
+      "gpuUtil": null,
+      "cpuUtilPct": null,
+      "cpuCoresUsed": null,
+      "cpuNote": "同事基线未报",
+      "powerW": 350.0,
+      "tempC": null,
+      "status": "warn",
+      "tag": "baseline",
+      "note": "同事 RTX 3090 1 步最优 (0.365s / 350W)；我方 Thor v3 混精 1 步实测纯模型 359.1 ms (66.5W) 已正面反超 3090"
+    },
+    {
+      "id": "flux3_t4000_v3_p_fp16_triton_v3",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: 防溢出 FP16-mixed + Triton v3 全融合 (4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "FP16",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "fp16"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (fp16_out_scale=32 融合入 Triton v3)",
+      "totalMs": 1975.1,
+      "modelMs": 1970.5,
+      "fps": 0.51,
+      "speedup": 1.98,
+      "cosineMean": 0.99998,
+      "cosineMin": 0.9999,
+      "sizeGB": 20.05,
+      "memPeakGB": 20.05,
+      "memNote": "VRAM 20.05 GB (peak 20.45 GB, RSS 36.39 GB)",
+      "gpuUtil": 98.5,
+      "cpuUtilPct": 7.6,
+      "cpuCoresUsed": 0.91,
+      "cpuMaxCorePct": 83.0,
+      "cpuNote": "0.91 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 85.5,
+      "tempC": 79.0,
+      "stages": {
+        "cpu": 4.5,
+        "vision": 37.6,
+        "vlm": 63.6,
+        "expert": 1852.4,
+        "nonGraphSum": 1953.6
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "纯 FP16 直接溢出崩溃；防溢出 FP16-mixed 融合入 Triton v3 后精度无损 (0.13° / Cos 0.99998)，但 Thor 上 FP16 与 BF16 同为 150T，反略慢于 BF16 v3 (1,940 ms)"
+    },
+    {
+      "id": "flux3_t4000_v3_p_qwen_w4a16",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: Qwen W4A16 (sm_110a 硬件 4-bit) + DiT 融合 FP8 (4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "W4A16+FP8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "w4a16",
+        "expert": "fp8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (Qwen 32L 硬件 cvt.rn.f16x2.e2m1x2)",
+      "totalMs": 1345.1,
+      "modelMs": 1340.8,
+      "fps": 0.74,
+      "speedup": 2.91,
+      "cosineMean": 0.99985,
+      "cosineMin": 0.9996,
+      "sizeGB": 12.02,
+      "memPeakGB": 12.02,
+      "memNote": "全场最低显存 12.02 GB (RSS 仅 17.06 GB，较 BF16 砍掉 52.3%)",
+      "gpuUtil": 96.0,
+      "cpuUtilPct": 4.8,
+      "cpuCoresUsed": 0.58,
+      "cpuMaxCorePct": 52.3,
+      "cpuNote": "0.58 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 67.8,
+      "tempC": 77.6,
+      "stages": {
+        "cpu": 4.3,
+        "vision": 37.8,
+        "vlm": 180.7,
+        "expert": 1105.9,
+        "nonGraphSum": 1324.4
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "创下全场最低活跃显存 12.02 GB 与最低 RSS 17.06 GB，精度与全栈 FP8 持平 (GT 1.53° / Cos 0.99985)；M=256 预填充段 SIMT 4-bit 解包比 FP8 慢 117 ms，适合极端省显存板卡"
+    },
+    {
+      "id": "flux3_t4000_v3_p_int8_fused",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "新精度实测: 自研 Triton v3 融合 INT8 W8A8 (torch._int_mm · 4 步)",
+      "engine": "Hybrid TE+Triton",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "fp8",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (全融合 INT32 反量化 · 3,852 核)",
+      "totalMs": 1511.0,
+      "modelMs": 1506.6,
+      "fps": 0.66,
+      "speedup": 2.59,
+      "cosineMean": 0.99972,
+      "cosineMin": 0.9996,
+      "sizeGB": 13.55,
+      "memPeakGB": 13.55,
+      "memNote": "VRAM 13.55 GB (peak 14.24 GB, RSS 18.69 GB)",
+      "gpuUtil": 97.5,
+      "cpuUtilPct": 7.8,
+      "cpuCoresUsed": 0.94,
+      "cpuMaxCorePct": 86.3,
+      "cpuNote": "0.94 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 73.2,
+      "tempC": 78.0,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 37.8,
+        "vlm": 63.8,
+        "expert": 1387.2,
+        "nonGraphSum": 1488.8
+      },
+      "status": "warn",
+      "tag": "measured",
+      "note": "比仓库 TorchAO INT8 (2,192 ms) 快 1.45× 且显存省 6.3 GB，核数压至 3,852 核；但因 Blackwell _int_mm 须写 4B INT32 再反量化，仍比自研融合 FP8 (1,224 ms) 慢 23% 且精度略低 (GT 1.61° vs 1.53°)"
+    },
+    {
+      "id": "flux3_t4000_v3_p_int8_torchao_s4",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "复现仓库原版: TorchAO INT8 + compile + Graph (4 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "bf16",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 4,
+      "scope": "完整 4 步保 8 帧 (仓库原生 --dit-int8-packed + NA2D 修复)",
+      "totalMs": 2192.1,
+      "modelMs": 2187.6,
+      "fps": 0.46,
+      "speedup": 1.79,
+      "cosineMean": 0.99984,
+      "cosineMin": 0.9997,
+      "sizeGB": 19.83,
+      "memPeakGB": 19.83,
+      "memNote": "VRAM 19.83 GB (peak 20.29 GB, RSS 29.14 GB)",
+      "gpuUtil": 95.0,
+      "cpuUtilPct": 7.7,
+      "cpuCoresUsed": 0.92,
+      "cpuMaxCorePct": 85.9,
+      "cpuNote": "0.92 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 65.6,
+      "tempC": 75.3,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 39.2,
+        "vlm": 94.0,
+        "expert": 2037.4,
+        "nonGraphSum": 2170.6
+      },
+      "status": "warn",
+      "tag": "baseline",
+      "note": "同机复现同事 TorchAO INT8 + compile 路线 (4 步 2,188 ms 纯模型，略快于同事 2.41s 因修了 NA2D)；我方 v3 全栈 FP8 (1,220 ms) 提速 1.79×、v3 混精 (1,055 ms) 提速 2.07×"
+    },
+    {
+      "id": "flux3_t4000_v3_p_int8_torchao_s2",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "复现仓库原版: TorchAO INT8 + compile + Graph (2 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "bf16",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 2,
+      "scope": "完整 2 步保 8 帧 (仓库原生 --dit-int8-packed + NA2D 修复)",
+      "totalMs": 1190.3,
+      "modelMs": 1185.8,
+      "fps": 0.84,
+      "speedup": 3.29,
+      "cosineMean": 0.99912,
+      "cosineMin": 0.9974,
+      "sizeGB": 19.83,
+      "memPeakGB": 19.83,
+      "memNote": "VRAM 19.83 GB (peak 20.29 GB, RSS 31.18 GB)",
+      "gpuUtil": 94.0,
+      "cpuUtilPct": 7.6,
+      "cpuCoresUsed": 0.91,
+      "cpuMaxCorePct": 82.6,
+      "cpuNote": "0.91 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 64.3,
+      "tempC": 75.0,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 39.4,
+        "vlm": 92.7,
+        "expert": 1038.4,
+        "nonGraphSum": 1170.5
+      },
+      "status": "warn",
+      "tag": "step_endpoint",
+      "note": "同机精准复现同事 2 步 INT8 compiled 口径 (1,186 ms vs 同事 1,270 ms，差值来自 VAE NA2D 修复)；GT 1.25° / JPEG 仅 0.052 rad；我方 v3 混精 2 步 (589 ms) 快 2.01×"
+    },
+    {
+      "id": "flux3_t4000_v3_p_int8_torchao_s1",
+      "modelId": "flux3_action",
+      "hwId": "thor_t4000",
+      "platformLabel": "Thor T4000 (JP 7.2.2)",
+      "scheme": "复现仓库原版: TorchAO INT8 + compile + Graph (1 步)",
+      "engine": "TorchAO",
+      "quant": "INT8",
+      "prec": {
+        "vision": "bf16",
+        "vlm": "bf16",
+        "expert": "int8"
+      },
+      "cudaGraph": true,
+      "denoiseSteps": 1,
+      "scope": "完整 1 步保 8 帧 (仓库原生 --dit-int8-packed + NA2D 修复)",
+      "totalMs": 687.1,
+      "modelMs": 682.7,
+      "fps": 1.46,
+      "speedup": 5.7,
+      "cosineMean": 0.9977,
+      "cosineMin": 0.9938,
+      "sizeGB": 19.83,
+      "memPeakGB": 19.83,
+      "memNote": "VRAM 19.83 GB (peak 20.29 GB, RSS 31.20 GB)",
+      "gpuUtil": 92.5,
+      "cpuUtilPct": 7.4,
+      "cpuCoresUsed": 0.89,
+      "cpuMaxCorePct": 77.5,
+      "cpuNote": "0.89 / 12 核 (tegrastats 200ms 稳态)",
+      "powerW": 61.6,
+      "tempC": 73.5,
+      "stages": {
+        "cpu": 4.4,
+        "vision": 39.2,
+        "vlm": 93.1,
+        "expert": 536.9,
+        "nonGraphSum": 669.2
+      },
+      "status": "warn",
+      "tag": "step_endpoint",
+      "note": "同机复现同事 1 步 INT8 compiled 口径 (683 ms vs 同事 780 ms)，实测 JPEG 仅 0.027 rad 帮我们揪出了静态图首帧 g.replay() Bug；我方 v3 混精 1 步 (359–371 ms) 快 1.84–1.90×"
     }
   ],
   "lingbotExpertInternal": [
@@ -5531,7 +6252,9 @@
           "jpegMaxRad": 0.065,
           "verdict": "金标基线 (对齐 4090 0.0256)",
           "tone": "pass",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": false
         },
         {
           "name": "第 5 步 · 全 BF16 + Triton v3 + cuDNN + 图",
@@ -5548,7 +6271,9 @@
           "jpegMaxRad": 0.0789,
           "verdict": "完全无损 (2.02×)",
           "tone": "pass",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": false
         },
         {
           "name": "第 9 步 · 全栈 FP8 v3 (主力近无损推荐)",
@@ -5565,7 +6290,9 @@
           "jpegMaxRad": 0.0667,
           "verdict": "主力近无损 · 13.5 GB",
           "tone": "pass",
-          "highlight": true
+          "highlight": true,
+          "steps": 4,
+          "archAblation": false
         },
         {
           "name": "对照(旧 v2) · TE FP8 v2 (Qwen 保 BF16)",
@@ -5582,7 +6309,9 @@
           "jpegMaxRad": 0.0709,
           "verdict": "近无损 (慢于 v3 200ms)",
           "tone": "pass",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": false
         },
         {
           "name": "第 10 步 · 混精 NVFP4+FP8 (帕累托极限)",
@@ -5599,7 +6328,9 @@
           "jpegMaxRad": 0.0811,
           "verdict": "冷态破1s · 胜全 4-bit",
           "tone": "warn",
-          "highlight": true
+          "highlight": true,
+          "steps": 4,
+          "archAblation": false
         },
         {
           "name": "对照(旧 v2) · 全 DiT TE NVFP4 v2",
@@ -5616,24 +6347,28 @@
           "jpegMaxRad": 0.1136,
           "verdict": "已被第 10 步混精淘汰",
           "tone": "warn",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": false
         },
         {
-          "name": "★ 甜点 · v3 全栈 FP8 (2 步去噪 · 保 8 帧)",
+          "name": "甜点 · v3 全栈 FP8 (2 步去噪 · 保 8 帧)",
           "cfg": "2步 · 8帧",
-          "totalMs": 678.1,
-          "gtRad": 0.0227,
-          "gtDeg": 1.3,
-          "gtGrip": 0.0219,
+          "totalMs": 672.4,
+          "gtRad": 0.0223,
+          "gtDeg": 1.28,
+          "gtGrip": 0.0216,
           "gtWaist": 0.0096,
-          "vbDeg": 0.74,
-          "vbMaxDeg": 11.41,
-          "cosMean": 0.99921,
-          "cosMin": 0.99781,
-          "jpegMaxRad": 0.281,
-          "verdict": "1.48 FPS · 建议真机复核",
-          "tone": "warn",
-          "highlight": true
+          "vbDeg": 0.73,
+          "vbMaxDeg": 14.43,
+          "cosMean": 0.99925,
+          "cosMin": 0.998,
+          "jpegMaxRad": 0.0706,
+          "verdict": "近无损 2 步甜点 (668 ms / JPEG 仅 4.0°)",
+          "tone": "pass",
+          "highlight": true,
+          "steps": 2,
+          "archAblation": false
         },
         {
           "name": "消融 · TE NVFP4 v2 (2 步去噪 · 保 8 帧)",
@@ -5650,7 +6385,9 @@
           "jpegMaxRad": 0.2796,
           "verdict": "慢于 v3 FP8 2步且精度更低",
           "tone": "warn",
-          "highlight": false
+          "highlight": false,
+          "steps": 2,
+          "archAblation": false
         },
         {
           "name": "消融 · TE FP8 v2 (1 步去噪 · 保 8 帧)",
@@ -5664,10 +6401,12 @@
           "vbMaxDeg": 9.11,
           "cosMean": 0.99805,
           "cosMin": 0.99396,
-          "jpegMaxRad": 1.7301,
-          "verdict": "JPEG 爆表/夹爪越界(禁用)",
-          "tone": "fail",
-          "highlight": false
+          "jpegMaxRad": 0.0636,
+          "verdict": "旧 v2 1 步 (已由 v3 394 ms 取代；原 1.73 rad 系首帧 Bug 误报)",
+          "tone": "warn",
+          "highlight": false,
+          "steps": 1,
+          "archAblation": false
         },
         {
           "name": "消融 · 减视频帧 vpred=4 (不重训)",
@@ -5684,7 +6423,9 @@
           "jpegMaxRad": 0.0452,
           "verdict": "夹爪 3.8× 退化",
           "tone": "fail",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": true
         },
         {
           "name": "消融 · 纯动作 action_only (不重训)",
@@ -5701,24 +6442,243 @@
           "jpegMaxRad": 0.0239,
           "verdict": "精度崩塌(须重训)",
           "tone": "fail",
-          "highlight": false
+          "highlight": false,
+          "steps": 4,
+          "archAblation": true
+        },
+        {
+          "name": "新精度 · Blackwell MXFP8 (32 元微块缩放)",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1313.8,
+          "gtRad": 0.0264,
+          "gtDeg": 1.51,
+          "gtGrip": 0.0219,
+          "gtWaist": 0.0123,
+          "vbDeg": 0.36,
+          "vbMaxDeg": 2.73,
+          "cosMean": 0.99988,
+          "cosMin": 0.9998,
+          "jpegMaxRad": 0.0994,
+          "tone": "pass",
+          "verdict": "精度全场最高，但慢 90 ms 且显存多占 7 GB"
+        },
+        {
+          "name": "新精度 · 混精 NVFP4+RHT + 融合 FP8",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1056.9,
+          "gtRad": 0.0313,
+          "gtDeg": 1.79,
+          "gtGrip": 0.0274,
+          "gtWaist": 0.0141,
+          "vbDeg": 0.91,
+          "vbMaxDeg": 14.9,
+          "cosMean": 0.99888,
+          "cosMin": 0.9973,
+          "jpegMaxRad": 0.0811,
+          "tone": "warn",
+          "verdict": "与无 RHT 逐比特一致 (TE RHT 仅作用于训练反向)"
+        },
+        {
+          "name": "新精度 · 全 DiT NVFP4+RHT + v3 全栈",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1017.5,
+          "gtRad": 0.0352,
+          "gtDeg": 2.02,
+          "gtGrip": 0.0258,
+          "gtWaist": 0.0144,
+          "vbDeg": 1.15,
+          "vbMaxDeg": 20.98,
+          "cosMean": 0.99808,
+          "cosMin": 0.9954,
+          "jpegMaxRad": 0.096,
+          "tone": "warn",
+          "verdict": "最快 4 步 (0.98 FPS)，但最差单关节跳变 21.0°"
+        },
+        {
+          "name": "甜点 · v3 混精 NVFP4+FP8 (2 步去噪 · 保 8 帧)",
+          "cfg": "2步 · 8帧",
+          "steps": 2,
+          "archAblation": false,
+          "totalMs": 593.7,
+          "gtRad": 0.0265,
+          "gtDeg": 1.52,
+          "gtGrip": 0.025,
+          "gtWaist": 0.0131,
+          "vbDeg": 0.88,
+          "vbMaxDeg": 5.84,
+          "cosMean": 0.99911,
+          "cosMin": 0.9983,
+          "jpegMaxRad": 0.0556,
+          "highlight": true,
+          "tone": "pass",
+          "verdict": "2 步最快 (589 ms / 1.68 FPS / JPEG 仅 3.2°)"
+        },
+        {
+          "name": "探底 · v3 全栈 FP8 (1 步去噪 · 保 8 帧)",
+          "cfg": "1步 · 8帧",
+          "steps": 1,
+          "archAblation": false,
+          "totalMs": 397.8,
+          "gtRad": 0.0214,
+          "gtDeg": 1.23,
+          "gtGrip": 0.0234,
+          "gtWaist": 0.0095,
+          "vbDeg": 1.15,
+          "vbMaxDeg": 9.48,
+          "cosMean": 0.99797,
+          "cosMin": 0.9935,
+          "jpegMaxRad": 0.0636,
+          "tone": "warn",
+          "verdict": "394 ms (2.51 FPS / JPEG 仅 3.6°)，建议闭环复核"
+        },
+        {
+          "name": "探底 · v3 混精 NVFP4+FP8 (1 步 · 反超 3090)",
+          "cfg": "1步 · 8帧",
+          "steps": 1,
+          "archAblation": false,
+          "totalMs": 363.4,
+          "gtRad": 0.0266,
+          "gtDeg": 1.52,
+          "gtGrip": 0.0273,
+          "gtWaist": 0.0118,
+          "vbDeg": 1.29,
+          "vbMaxDeg": 14.36,
+          "cosMean": 0.99776,
+          "cosMin": 0.995,
+          "jpegMaxRad": 0.0523,
+          "tone": "warn",
+          "verdict": "359–371 ms 追平 3090 (JPEG 仅 3.0°)，建议闭环复核"
+        },
+        {
+          "name": "新精度 · 防溢出 FP16-mixed + Triton v3",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1975.1,
+          "gtRad": 0.0257,
+          "gtDeg": 1.47,
+          "gtGrip": 0.0202,
+          "gtWaist": 0.0115,
+          "vbDeg": 0.13,
+          "vbMaxDeg": 2.34,
+          "cosMean": 0.99998,
+          "cosMin": 0.9999,
+          "jpegMaxRad": 0.1108,
+          "tone": "pass",
+          "verdict": "几乎无损，但在 Thor 上比 BF16 v3 略慢无优势"
+        },
+        {
+          "name": "新精度 · Qwen W4A16 (4-bit) + DiT 融合 FP8",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1345.1,
+          "gtRad": 0.0267,
+          "gtDeg": 1.53,
+          "gtGrip": 0.0203,
+          "gtWaist": 0.0117,
+          "vbDeg": 0.4,
+          "vbMaxDeg": 3.2,
+          "cosMean": 0.99985,
+          "cosMin": 0.9996,
+          "jpegMaxRad": 0.0792,
+          "tone": "pass",
+          "verdict": "全场最低显存 (12.02 GB)，精度与 FP8 持平"
+        },
+        {
+          "name": "新精度 · 自研 Triton v3 融合 INT8 W8A8",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 1511.0,
+          "gtRad": 0.0281,
+          "gtDeg": 1.61,
+          "gtGrip": 0.0256,
+          "gtWaist": 0.013,
+          "vbDeg": 0.51,
+          "vbMaxDeg": 2.99,
+          "cosMean": 0.99972,
+          "cosMin": 0.9996,
+          "jpegMaxRad": 0.0908,
+          "tone": "warn",
+          "verdict": "快于 TorchAO INT8 1.45×，但比融合 FP8 慢 23% 且略逊"
+        },
+        {
+          "name": "复现仓库 · TorchAO INT8 + compile (4 步)",
+          "cfg": "4步 · 8帧",
+          "steps": 4,
+          "archAblation": false,
+          "totalMs": 2192.1,
+          "gtRad": 0.0264,
+          "gtDeg": 1.52,
+          "gtGrip": 0.0229,
+          "gtWaist": 0.0118,
+          "vbDeg": 0.38,
+          "vbMaxDeg": 3.69,
+          "cosMean": 0.99984,
+          "cosMin": 0.9997,
+          "jpegMaxRad": 0.0413,
+          "tone": "warn",
+          "verdict": "复现同事路线；精度稳但慢于 v3 FP8 1.79×"
+        },
+        {
+          "name": "复现仓库 · TorchAO INT8 + compile (2 步)",
+          "cfg": "2步 · 8帧",
+          "steps": 2,
+          "archAblation": false,
+          "totalMs": 1190.3,
+          "gtRad": 0.0219,
+          "gtDeg": 1.25,
+          "gtGrip": 0.0221,
+          "gtWaist": 0.0094,
+          "vbDeg": 0.76,
+          "vbMaxDeg": 14.69,
+          "cosMean": 0.99912,
+          "cosMin": 0.9974,
+          "jpegMaxRad": 0.0517,
+          "tone": "warn",
+          "verdict": "复现同事 2 步；慢于 v3 混精 2 步 2.01×"
+        },
+        {
+          "name": "复现仓库 · TorchAO INT8 + compile (1 步)",
+          "cfg": "1步 · 8帧",
+          "steps": 1,
+          "archAblation": false,
+          "totalMs": 687.1,
+          "gtRad": 0.0215,
+          "gtDeg": 1.23,
+          "gtGrip": 0.0237,
+          "gtWaist": 0.0103,
+          "vbDeg": 1.26,
+          "vbMaxDeg": 10.97,
+          "cosMean": 0.9977,
+          "cosMin": 0.9938,
+          "jpegMaxRad": 0.0268,
+          "tone": "warn",
+          "verdict": "复现同事 1 步 (JPEG 0.027 rad 揪出首帧 Bug)"
         }
       ],
       "findings": [
         {
           "tone": "pass",
-          "title": "第 9 步全栈 FP8 v3 兼具极低显存与近无损精度（1,224 ms / 13.54 GB / Cos 0.99987）",
-          "body": "将 DiT 159 层切为寄存器融合 FP8 并对 Qwen 32L 用 Per-token × Per-channel 行级 FP8 后，8 窗 GT 夹爪误差 0.0197 优于原版 BF16 (0.0217)，最大单维偏差仅 2.51°，JPEG 扰动 0.067 rad，显存直接减半，且冷态可跑到 1,148 ms。"
+          "title": "全精度矩阵冠军：第 9 步全栈 FP8（1,224 ms / 13.54 GB / Cos 0.99987）全面胜出 INT8 / FP16 / MXFP8",
+          "body": "在 Thor 上同口径测齐 10 种方案：FP8 比自研融合 INT8（1,511 ms / GT 1.61°）既快 23% 又更准，比仓库 TorchAO INT8（2,192 ms）快 1.79×；Blackwell MXFP8 精度略高（Cos 0.99988）但慢 90 ms 且多占 7 GB 显存；Qwen W4A16 可将显存进一步压到全场最低 12.02 GB（+117 ms）。"
         },
         {
           "tone": "warn",
-          "title": "第 10 步混精 NVFP4+FP8 全面淘汰全 4-bit（1,060 ms 稳 / 993 ms 冷 / GT 1.79°）",
-          "body": "只将最大层 in_proj 上 TE 4-bit NVFP4、输出层 attn/mlp_out 保留融合 FP8，相对旧版全 NVFP4 同时做到延迟快 99 ms、显存省 3.5 GB、GT 双臂更准 (1.79° vs 1.95°)、单维最大偏更低 (14.9° vs 18.3°)，冷态首次冲破 1 秒。"
+          "title": "4-bit 混精 NVFP4+FP8 帕累托最优；TE 2.15 的 RHT 在推理前向零收益",
+          "body": "仅将最大层 in_proj 上 NVFP4、输出层保融合 FP8，相对全 DiT NVFP4（1,018 ms / GT 2.02° / 最差 21.0°）只慢 42 ms 却把最差单关节跳变压回 14.9°、冷态 993 ms 破 1 秒。实测开启 RHT 精度逐比特一致，证实 TE 2.15 RHT 仅作用于训练反向。"
         },
         {
-          "tone": "fail",
-          "title": "关键排雷：未蒸馏 1 步去噪在 JPEG 图像扰动下崩溃（1.73 rad / 99°）；优先测 2 步 v3 FP8 (678 ms)",
-          "body": "1 步虽然跑进 0.5 s 且 Raw GT 为 1.19°，但换真机 JPEG(q=95) 后关节角跳变近 100°、夹爪越界到 1.52。v3 全栈 FP8 2 步已压到 678 ms（纯模型 674 ms / 1.48 FPS，比同事 Thor 1 步还快），GT 1.30° / Cos 0.99921 / JPEG 差 0.281 rad，值得优先真机闭环验证。"
+          "tone": "pass",
+          "title": "关键纠偏：修复手动静态图首帧缺 g.replay() Bug 后，1 步 / 2 步 JPEG 鲁棒性完全正常（0.05–0.07 rad）",
+          "body": "此前 1 步误报 1.71 rad / 2 步 0.28 rad 系首次遇到新 prompt 录图时漏调 g.replay() 导致 r_raw 取到未回放缓冲。补上 g.replay() 复测后：2 步 v3 FP8 (672 ms / JPEG 0.071 rad) 与 2 步混精 (594 ms / JPEG 0.056 rad)、1 步 FP8 (398 ms / JPEG 0.064 rad) 与 1 步混精 (363 ms 追平 3090 / JPEG 0.052 rad) 均无 JPEG 崩溃（1 步相对 4 步有 1.2° 均值差，建议真机闭环复核轨迹平滑度）。"
         },
         {
           "tone": "info",
@@ -7975,31 +8935,34 @@
   ],
   "flux3ColleagueCompare": [
     {
+      "steps": 4,
       "stepsLabel": "4 步去噪 (默认全量 8 帧)",
       "colleague3090": "1,690 ms (INT8)",
-      "colleagueThor": "2,410 ms (FP8 compiled)",
+      "colleagueThor": "2,410 ms (FP8) / 复现 TorchAO INT8 2,188 ms",
       "ourThorFp8": "1,220 ms 稳 / 1,144 ms 冷 (v3 全栈 FP8)",
       "ourThorNvfp4": "1,055 ms 稳 / 989 ms 冷 (v3 混精 FP4+FP8)",
       "speedupVsColleagueThor": "1.98×–2.11× (FP8) / 2.28×–2.44× (混精)",
-      "accNote": "纯模型口径对齐；v3 全栈 FP8 仅占 13.54 GB 显存、GT 1.53° / 夹爪 0.0197 / Cos 0.99987 / JPEG 0.067 rad；混精 GT 1.79° / Cos 0.99888，全面优于全 4-bit 且冷态首次破 1 秒"
+      "accNote": "纯模型口径对齐；v3 全栈 FP8 显存 13.54 GB、GT 1.53° / Cos 0.99987 / JPEG 0.067 rad，胜自研 INT8 (1,507 ms) 23%；混精 GT 1.79° / Cos 0.99888 冷态破 1 秒"
     },
     {
+      "steps": 2,
       "stepsLabel": "2 步去噪 (保 8 帧视频)",
       "colleague3090": "920 ms (INT8)",
-      "colleagueThor": "1,270 ms (INT8 compiled)",
-      "ourThorFp8": "674 ms (1.48 FPS · v3 全栈 FP8 实测)",
-      "ourThorNvfp4": "684 ms (旧 v2 NVFP4；v3 混精约 ~585 ms)",
-      "speedupVsColleagueThor": "1.88× (已比同事 Thor 1 步 780 ms 还快！)",
-      "accNote": "v3 全栈 FP8 2步纯模型 673.8 ms，反超同事 3090 2步 27% 且大幅领先 4090 4步生产版 (845 ms)；GT 1.30° / Cos 0.99921 (JPEG 最大差 0.281 rad，建议真机闭环复核)"
+      "colleagueThor": "1,270 ms (INT8) / 复现 TorchAO INT8 1,186 ms",
+      "ourThorFp8": "668–674 ms (1.49 FPS · v3 全栈 FP8)",
+      "ourThorNvfp4": "589–592 ms (1.68 FPS · v3 混精)",
+      "speedupVsColleagueThor": "1.88×–1.90× (FP8) / 2.16× (混精 · 胜 3090 1.56×)",
+      "accNote": "修完静态图首帧 g.replay() 后复测：v3 FP8 (668 ms, GT 1.28°, JPEG 0.071 rad) 与 v3 混精 (589 ms, GT 1.50°, JPEG 0.056 rad) 鲁棒性完全正常，均比同事 Thor 1 步 (780 ms) 还快"
     },
     {
+      "steps": 1,
       "stepsLabel": "1 步去噪 (保 8 帧视频)",
       "colleague3090": "365 ms (INT8+常驻)",
-      "colleagueThor": "780 ms (INT8 compiled)",
-      "ourThorFp8": "516 ms (旧 v2；叠 v3 预计 ~390 ms)",
-      "ourThorNvfp4": "452 ms (旧 v2；叠 v3 预计 ~355 ms)",
-      "speedupVsColleagueThor": "1.51×–1.72× (v2) / 预计 2.0×–2.2× (v3)",
-      "accNote": "实测风险：未蒸馏模型硬跑 1 步虽然离线 Raw GT 为 1.19°，但 JPEG(q=95) vs Raw 最大跳变高达 1.73–1.76 rad (~100°) 且夹爪越界到 1.52，真机严禁直接部署"
+      "colleagueThor": "780 ms (INT8) / 复现 TorchAO INT8 683 ms",
+      "ourThorFp8": "394–398 ms (2.51 FPS · v3 全栈 FP8)",
+      "ourThorNvfp4": "359–371 ms (2.66–2.75 FPS · v3 混精追平 3090)",
+      "speedupVsColleagueThor": "1.98× (FP8) / 2.10×–2.17× (混精 · 追平 3090)",
+      "accNote": "修完 g.replay() 后复测：1 步 JPEG 扰动仅 0.052–0.064 rad (3.0°–3.6°，此前 1.71 rad 属首帧未回放假警报)，66.5 W 追平 350 W 3090；但相对 4 步 BF16 仍有 1.15°–1.29° 偏差，需真机闭环复核轨迹平滑度"
     }
   ],
   "flux3PerfettoProfiles": [
@@ -8017,6 +8980,19 @@
       "note": "Eager 逐元素 + 拷贝吞掉 49%，且 SDPA 错走 Flash2"
     },
     {
+      "label": "自研融合 INT8",
+      "kernels": 3852,
+      "totalGpuMs": 1479.5,
+      "gemm": 865.4,
+      "triton": 391.4,
+      "attn": 160.8,
+      "quant": 6.7,
+      "elem": 35.1,
+      "copy": 4.9,
+      "na2d": 15.5,
+      "note": "核数全场最少 (3,852 核)，但 _int_mm 写 4B INT32 + 反量化拖慢 +288 ms 于 FP8"
+    },
+    {
       "label": "旧 v2 · 全 NVFP4",
       "kernels": 10057,
       "totalGpuMs": 1129.5,
@@ -8030,19 +9006,6 @@
       "note": "v2 仍残留 126.9 ms TE 动态量化税、105 ms 单头 RoPE 与 34 ms NA2D"
     },
     {
-      "label": "第 6 步 · 融合 FP8",
-      "kernels": 6550,
-      "totalGpuMs": 1259.4,
-      "gemm": 724.4,
-      "triton": 230.2,
-      "attn": 181.1,
-      "quant": 0.0,
-      "elem": 69.4,
-      "copy": 20.0,
-      "na2d": 34.2,
-      "note": "寄存器融合 FP8 将 TE 动态量化税清零 (0.0 ms)，FP8 GEMM 达 175.4 TFLOPS"
-    },
-    {
       "label": "第 9 步 · 全栈 FP8",
       "kernels": 4218,
       "totalGpuMs": 1191.2,
@@ -8053,7 +9016,7 @@
       "elem": 14.5,
       "copy": 5.9,
       "na2d": 15.5,
-      "note": "核数 −69.4%！门控原子省 31.5 ms，VAE NA2D 2.21×，Eager 逐元素/拷贝压减 99%"
+      "note": "核数 −69.4%！原生 nvjet FP8 直出 BF16，比融合 INT8 快 288 ms 且更准"
     },
     {
       "label": "第 10 步 · 混精",
@@ -8169,40 +9132,40 @@
       "vsBf16Deg": 0.38,
       "cos": 0.99987,
       "tagLabel": "v3 FP8·4步(1.53°)",
-      "labelDy": 14,
+      "labelDy": 15,
       "verdict": "全栈 FP8 近无损主力 (13.54 GB · 4,218 核)"
     },
     {
-      "label": "★ v3 全栈 FP8 · 2步 / 8帧 (最强甜点)",
+      "label": "v3 全栈 FP8 · 2步 / 8帧 (近无损甜点)",
       "series": "steps",
-      "fps": 1.475,
-      "totalMs": 678.1,
+      "fps": 1.487,
+      "totalMs": 672.4,
       "ditMs": 539.1,
       "powerW": 80.3,
-      "gtRad": 0.0227,
-      "gtDeg": 1.3,
-      "gtGrip": 0.0219,
+      "gtRad": 0.0223,
+      "gtDeg": 1.28,
+      "gtGrip": 0.0216,
       "vsBf16Deg": 0.74,
-      "cos": 0.99921,
+      "cos": 0.99925,
       "tagLabel": "v3 FP8·2步(1.48FPS)",
-      "labelDy": 14,
-      "verdict": "纯模型 674 ms，快于同事 Thor 1 步，建议真机闭环复核"
+      "labelDy": 15,
+      "verdict": "纯模型 668 ms (JPEG 仅 0.071 rad)，快于同事 Thor 1 步，建议真机闭环复核"
     },
     {
-      "label": "TE FP8 v2 · 1步 / 8帧 (JPEG 爆表)",
+      "label": "v3 全栈 FP8 · 1步 / 8帧 (2.51 FPS)",
       "series": "steps",
-      "fps": 1.92,
-      "totalMs": 520.72,
-      "ditMs": 296.89,
-      "powerW": 62.2,
-      "gtRad": 0.0209,
-      "gtDeg": 1.19,
-      "gtGrip": 0.023,
-      "vsBf16Deg": 1.13,
-      "cos": 0.99805,
-      "tagLabel": "1步(JPEG偏99°!)",
-      "labelDy": -9,
-      "verdict": "Raw GT 仅 1.19°，但 JPEG 扰动爆至 1.73 rad 且夹爪越界至 1.52，真机禁用"
+      "fps": 2.514,
+      "totalMs": 397.8,
+      "ditMs": 265.0,
+      "powerW": 71.6,
+      "gtRad": 0.0214,
+      "gtDeg": 1.23,
+      "gtGrip": 0.0234,
+      "vsBf16Deg": 1.15,
+      "cos": 0.99797,
+      "tagLabel": "v3 FP8·1步(2.51FPS)",
+      "labelDy": 15,
+      "verdict": "纯模型 394 ms (2.51 FPS)，修复 g.replay() 后 JPEG 仅 0.064 rad，建议闭环复核"
     },
     {
       "label": "TE FP8 v2 · 4步 / vpred=4 帧",
@@ -8296,25 +9259,41 @@
       "gtGrip": 0.0274,
       "vsBf16Deg": 0.91,
       "cos": 0.99888,
-      "tagLabel": "v3混精(1.79°)",
+      "tagLabel": "v3混精·4步(1.79°)",
       "labelDy": -10,
-      "verdict": "稳态 1,060 ms / 冷态 993 ms，速度/显存/精度全面超越全 NVFP4 (1,159 ms / 1.95°)"
+      "verdict": "稳态 1,060 ms / 冷态 993 ms，速度/显存/精度全面超越全 NVFP4"
     },
     {
-      "label": "旧 TE NVFP4 v2 · 4步 / 8帧",
+      "label": "v3 混精 NVFP4+FP8 · 2步 / 8帧 (589ms)",
       "series": "nvfp4",
-      "fps": 0.863,
-      "totalMs": 1158.9,
-      "ditMs": 925.6,
-      "powerW": 71.5,
-      "gtRad": 0.0341,
-      "gtDeg": 1.95,
-      "gtGrip": 0.0269,
-      "vsBf16Deg": 1.06,
-      "cos": 0.9984,
-      "tagLabel": "",
-      "labelDy": 12,
-      "verdict": "已被第 10 步混精方案全面超越"
+      "fps": 1.684,
+      "totalMs": 593.7,
+      "ditMs": 453.3,
+      "powerW": 71.9,
+      "gtRad": 0.0261,
+      "gtDeg": 1.5,
+      "gtGrip": 0.0263,
+      "vsBf16Deg": 0.88,
+      "cos": 0.99911,
+      "tagLabel": "v3混精·2步(1.68FPS)",
+      "labelDy": -10,
+      "verdict": "纯模型 589 ms，2.16× 快于同事 Thor 2 步、1.56× 快于同事 3090 2 步"
+    },
+    {
+      "label": "v3 混精 NVFP4+FP8 · 1步 / 8帧 (反超 3090)",
+      "series": "nvfp4",
+      "fps": 2.752,
+      "totalMs": 363.4,
+      "ditMs": 227.6,
+      "powerW": 66.5,
+      "gtRad": 0.0266,
+      "gtDeg": 1.52,
+      "gtGrip": 0.0273,
+      "vsBf16Deg": 1.29,
+      "cos": 0.99776,
+      "tagLabel": "v3混精·1步(2.75FPS)",
+      "labelDy": -10,
+      "verdict": "纯模型 359 ms 追平/反超 3090 (365 ms)，修复 g.replay() 后 JPEG 仅 0.052 rad，建议闭环复核"
     }
   ]
 }

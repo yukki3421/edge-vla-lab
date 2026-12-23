@@ -1021,3 +1021,55 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card-fold-toggle::after { content: '展开 ▾'; }
 .card-fold[open] .card-fold-toggle::after { content: '收起 ▴'; }
 
+/* Denoising step split bar (shown for multi-step models like FLUX3-action) */
+.step-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 3px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--bg-subtle);
+}
+.step-filter-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-right: 2px;
+  white-space: nowrap;
+}
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 120ms ease;
+  white-space: nowrap;
+}
+.step-pill:hover {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+.step-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.step-pill .step-cnt {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  opacity: 0.78;
+}
+.step-pill.active .step-cnt {
+  opacity: 0.92;
+}
+
+
