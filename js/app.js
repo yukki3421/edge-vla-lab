@@ -45,6 +45,7 @@
     // Table filters & sorting
     fltModel: 'all',
     fltSteps: 'all',
+    fltCoreOnly: true,
     fltHw: 'all',
     fltQuant: 'all',
     fltEngine: 'all',
@@ -88,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261223e', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261224a', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -220,6 +221,11 @@
     renderAll();
   }
 
+  function matchesCoreFilter(r) {
+    if (!state.fltCoreOnly) return true;
+    return !r.isHistory;
+  }
+
   function renderStepFilterBar() {
     const bar = $('step-filter-bar');
     if (!bar) return;
@@ -228,7 +234,8 @@
       bar.innerHTML = '';
       return;
     }
-    const runs = DATA.runs.filter(r => r.modelId === state.modelId);
+    const runsAll = DATA.runs.filter(r => r.modelId === state.modelId);
+    const runs = runsAll.filter(matchesCoreFilter);
     const cnt = {
       '4': runs.filter(r => !r.archAblation && getRunSteps(r) === 4).length,
       '2': runs.filter(r => !r.archAblation && getRunSteps(r) === 2).length,
@@ -236,6 +243,7 @@
       arch_ablation: runs.filter(r => !!r.archAblation).length,
       all: runs.length
     };
+    const histCnt = runsAll.filter(r => !!r.isHistory).length;
     const items = [
       { key: '4', label: '4 步 (默认)', n: cnt['4'] },
       { key: '2', label: '2 步', n: cnt['2'] },
@@ -244,13 +252,24 @@
       { key: 'all', label: '全部', n: cnt.all }
     ].filter(x => x.n > 0);
 
+    const coreToggle = histCnt > 0
+      ? `<span class="stage-filter-sep"></span><button type="button" class="step-pill ${state.fltCoreOnly ? 'active' : ''}" id="btn-toggle-core-only" title="隐藏旧 v1/v2 与优化中间步骤，仅展示核心对比结论">${state.fltCoreOnly ? '仅看核心方案' : '已含历史过程 (+' + histCnt + ')'}</button>`
+      : '';
+
     bar.classList.remove('hidden');
     bar.innerHTML = `<span class="step-filter-label">去噪步数拆分：</span>` + items.map(it =>
       `<button type="button" class="step-pill ${state.fltSteps === it.key ? 'active' : ''}" data-step-val="${it.key}">${esc(it.label)} <span class="step-cnt">(${it.n})</span></button>`
-    ).join('');
+    ).join('') + coreToggle;
     bar.querySelectorAll('[data-step-val]').forEach(btn => {
       btn.addEventListener('click', () => setStepFilter(btn.dataset.stepVal));
     });
+    const btnCore = $('btn-toggle-core-only');
+    if (btnCore) {
+      btnCore.addEventListener('click', () => {
+        state.fltCoreOnly = !state.fltCoreOnly;
+        renderAll();
+      });
+    }
   }
 
   function applyModelDefaults(modelId) {
@@ -496,6 +515,33 @@
     }
   };
 
+  function shortEngineTag(engine) {
+    if (!engine) return 'PT';
+    if (engine === 'TensorRT') return 'TRT';
+    if (engine === 'Hybrid TRT+Triton') return 'TRT+Triton';
+    if (engine === 'PyTorch+Triton') return 'PT+Triton';
+    if (engine === 'PyTorch+TE+Triton') return 'PT+TE';
+    if (engine === 'TorchAO') return 'TorchAO';
+    if (engine === 'PyTorch') return 'PT';
+    return engine;
+  }
+
+  function engineBadgeClass(engine) {
+    if (!engine) return 'badge-neutral';
+    if (engine === 'TensorRT') return 'badge-pass';
+    if (engine.indexOf('TRT') >= 0) return 'badge-info';
+    if (engine.indexOf('Triton') >= 0) return 'badge-info';
+    if (engine === 'TorchAO') return 'badge-warn';
+    return 'badge-neutral';
+  }
+
+  function sourceTagPill(sourceTag) {
+    if (sourceTag === 'thor_measured') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-pass);color:var(--color-pass);border:1px solid var(--border-pass);">亲测</span>';
+    if (sourceTag === 'colleague') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-warn);color:var(--color-warn);border:1px solid var(--border-warn);">同事汇报</span>';
+    if (sourceTag === 'readme_ref') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-neutral);color:var(--text-secondary);border:1px solid var(--border-neutral);">README参照</span>';
+    return '';
+  }
+
   function renderTestedSchemeControls(an, matchedRun) {
     const chipsEl = $('tested-scheme-chips');
     const statusEl = $('scheme-match-status');
@@ -517,7 +563,7 @@
     if (realRuns.length) {
       chipsEl.innerHTML = realRuns.map(r => {
         const isActive = matchedRun && matchedRun.id === r.id;
-        const label = `${r.engine === 'PyTorch' ? 'PT' : (r.engine === 'JAX' ? 'JAX' : 'TRT')} ${r.quant} (${fmt(r.totalMs, 0)}ms)`;
+        const label = `${shortEngineTag(r.engine)} ${r.quant} (${fmt(r.totalMs, 0)}ms)`;
         return `<button type="button" class="chip-btn ${isActive ? 'active' : ''}" data-load-run="${esc(r.id)}" title="载入已实测方案：${esc(r.scheme)}">${esc(label)}</button>`;
       }).join('');
       chipsEl.querySelectorAll('[data-load-run]').forEach(btn => {
@@ -651,8 +697,8 @@
       </div>
     `).join('');
 
-    // Pareto & Latency-Power for active model (filtered by active denoising step bucket for multi-step models)
-    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && (!hasMulti || matchesStepFilter(r, state.fltSteps)));
+    // Pareto & Latency-Power for active model (filtered by active denoising step bucket & core-only toggle for multi-step models)
+    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && (!hasMulti || (matchesStepFilter(r, state.fltSteps) && matchesCoreFilter(r))));
     $('pareto-title').textContent = `【${an.model.shortName}${stepTag}】帧率 × 余弦精度 × 功耗帕累托气泡图`;
     if ($('lat-power-title')) {
       $('lat-power-title').textContent = `端到端总延迟 & 稳态功耗双栏对比${hasMulti ? '（' + stepFilterLabel(state.fltSteps) + '）' : ''}`;
@@ -682,7 +728,7 @@
   /* ------------------------------------------------------------------------
      Tab 2: Roofline & Cost Model
      ------------------------------------------------------------------------ */
-  const CLS_LABEL = { trt: 'TRT 静态图', ptg: 'PyTorch + Graph', pte: 'PyTorch Eager' };
+  const CLS_LABEL = { trt: 'TRT 静态图', fused: 'PyTorch+Triton 融合', ptg: 'PyTorch + Graph', pte: 'PyTorch Eager' };
   const HANDSON_IDS = ['thor_t4000', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090'];
   const memo = { val: null, valKey: '', ds: null, dsKey: '' };
 
@@ -1048,6 +1094,7 @@
     return DATA.runs.filter(r => {
       if (state.fltModel !== 'all' && r.modelId !== state.fltModel) return false;
       if (state.fltSteps !== 'all' && !matchesStepFilter(r, state.fltSteps)) return false;
+      if (r.modelId === 'flux3_action' && !matchesCoreFilter(r)) return false;
       if (state.fltHw === 'handson' && !handsonSet.has(r.hwId)) return false;
       if (state.fltHw !== 'all' && state.fltHw !== 'handson' && r.hwId !== state.fltHw) return false;
       if (state.fltQuant !== 'all' && !(r.quant || '').toUpperCase().includes(state.fltQuant.toUpperCase())) return false;
@@ -1086,7 +1133,7 @@
         : '多阶段端到端耗时堆叠拆解（CPU / 视觉 ViT / VLM 预填充 / 10步动作专家）';
     }
 
-    const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages && (!stageMulti || matchesStepFilter(r, state.fltSteps)));
+    const allStageRuns = DATA.runs.filter(r => r.modelId === stageModel && r.stages && (!stageMulti || (matchesStepFilter(r, state.fltSteps) && matchesCoreFilter(r))));
     const hwColorMap = {
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
@@ -1270,6 +1317,7 @@
     const cols = [
       { key: 'modelId', label: '模型' },
       { key: 'platformLabel', label: '硬件平台' },
+      { key: 'engine', label: '推理框架' },
       { key: 'scheme', label: '推理与量化方案' },
       { key: 'denoiseSteps', label: '步数', num: true },
       { key: 'quant', label: '精度' },
@@ -1305,7 +1353,8 @@
                 </div>
               </td>
               <td><span class="badge badge-neutral">${esc(modelNameMap[r.modelId] || r.modelId)}</span></td>
-              <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${window.VLACharts.hwColor(r.hwId)};margin-right:5px;"></span><b>${esc(r.platformLabel)}</b></td>
+              <td><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${window.VLACharts.hwColor(r.hwId)};margin-right:5px;"></span><b>${esc(r.platformLabel)}</b>${sourceTagPill(r.sourceTag)}</td>
+              <td><span class="badge ${engineBadgeClass(r.engine)}" style="font-size:0.7rem;">${esc(r.engine || 'PyTorch')}</span></td>
               <td>${esc(r.scheme)} ${r.cudaGraph ? '<span class="badge badge-info" style="font-size:0.66rem;">Graph</span>' : ''}</td>
               <td class="num"><span class="badge ${r.archAblation ? 'badge-warn' : 'badge-neutral'}" style="font-size:0.7rem;">${getRunSteps(r)}步${r.archAblation ? '·减帧' : ''}</span></td>
               <td><span class="badge badge-neutral">${esc(r.quant)}</span></td>
@@ -1445,6 +1494,60 @@
       fluxCard.classList.toggle('hidden', !showFlux);
       if (showFlux) {
         window.VLACharts.renderFluxOptWaterfallChart($('chart-flux3-waterfall'), DATA.flux3OptSteps, state.targetFps);
+        const ffcTbl = $('table-flux3-fusion-cmp');
+        if (ffcTbl && DATA.flux3FusionCompare) {
+          const stepNum = (state.fltSteps === '4' || state.fltSteps === '2' || state.fltSteps === '1') ? Number(state.fltSteps) : null;
+          const rowsCmp = stepNum ? DATA.flux3FusionCompare.filter(x => x.steps === stepNum) : DATA.flux3FusionCompare;
+          const grpBadge = g => g === 'thor_fused' ? 'badge-pass' : (g === 'thor_nofusion' ? 'badge-fail' : 'badge-neutral');
+          const grpTxt = g => g === 'thor_fused' ? '量化+融合' : (g === 'thor_nofusion' ? '仅量化/无融合' : '桌面卡对照');
+          ffcTbl.innerHTML = `
+            <thead><tr>
+              <th>步数</th><th>分组</th><th>平台 / 来源</th><th>推理框架</th><th>配置方案</th>
+              <th class="num">端到端 / 纯模型 (ms)</th><th class="num">FPS</th><th>相对 RTX 3090</th><th>相对 RTX 4090</th><th>核心解读</th>
+            </tr></thead>
+            <tbody>${rowsCmp.map(x => `
+              <tr style="${x.highlight ? 'background:var(--accent-soft);' : ''}">
+                <td><b>${x.steps} 步</b></td>
+                <td><span class="badge ${grpBadge(x.group)}" style="font-size:0.7rem;">${grpTxt(x.group)}</span></td>
+                <td><b>${esc(x.platform)}</b><div style="font-size:0.69rem;color:var(--text-muted);">${esc(x.source)}</div></td>
+                <td><span class="badge ${engineBadgeClass(x.framework)}" style="font-size:0.7rem;">${esc(x.framework)}</span></td>
+                <td class="wrap-cell" style="min-width:200px;"><b>${esc(x.scheme)}</b></td>
+                <td class="num mono"><b>${fmt(x.totalMs, 1)}</b>${x.modelMs != null ? ` <span style="color:var(--text-muted)">/ ${fmt(x.modelMs, 1)}</span>` : ''}</td>
+                <td class="num mono"><b>${fmt(x.fps, 2)}</b></td>
+                <td class="mono ${x.group === 'thor_fused' ? 'cell-good' : (x.group === 'thor_nofusion' ? 'cell-over' : '')}">${esc(x.vs3090)}</td>
+                <td class="mono" style="font-size:0.74rem;">${esc(x.vs4090)}</td>
+                <td class="wrap-cell" style="font-size:0.74rem;color:var(--text-secondary);min-width:200px;">${esc(x.note)}</td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
+        const fpmTbl = $('table-flux3-precision-matrix');
+        if (fpmTbl && DATA.flux3PrecisionMatrix) {
+          fpmTbl.innerHTML = `
+            <thead><tr>
+              <th>方案名称与白话说明</th><th>推理框架 (0% TRT)</th><th>量化配比 (VAE/Qwen/DiT)</th>
+              <th class="num">端到端 / 纯模型 (ms)</th><th class="num">FPS</th><th class="num">显存 (GB)</th>
+              <th class="num">功耗 / 结温</th><th class="num">vs BF16 余弦 (Min) / 均差·最差</th>
+              <th class="num">GT 双臂 / 夹爪</th><th class="num">JPEG 峰</th><th>选型结论</th>
+            </tr></thead>
+            <tbody>${DATA.flux3PrecisionMatrix.map(p => `
+              <tr style="${p.highlight ? 'background:var(--accent-soft);' : ''}">
+                <td class="wrap-cell" style="min-width:230px;">
+                  <div><b>${esc(p.name)}</b></div>
+                  <div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px;">${esc(p.plainDesc)}</div>
+                </td>
+                <td><span class="badge ${engineBadgeClass(p.framework)}" style="font-size:0.7rem;">${esc(p.framework)}</span></td>
+                <td><span class="badge badge-neutral" style="font-size:0.7rem;">${esc(p.quantSplit)}</span></td>
+                <td class="num mono"><b>${fmt(p.totalMs, 1)}</b> / ${fmt(p.modelMs, 1)}${p.coldMs ? `<div style="font-size:0.69rem;color:var(--text-muted);">冷态 ${p.coldMs} ms</div>` : ''}</td>
+                <td class="num mono"><b>${fmt(p.fps, 3)}</b></td>
+                <td class="num mono ${p.vramGB <= 13.6 ? 'cell-good' : ''}"><b>${fmt(p.vramGB, 2)}</b></td>
+                <td class="num mono">${p.powerW ? fmt(p.powerW, 1) + ' W' : '—'}${p.tjC ? `<div style="font-size:0.69rem;color:var(--text-muted);">${fmt(p.tjC, 1)}°C</div>` : ''}</td>
+                <td class="num mono">${p.cos.toFixed(5)} <span style="color:var(--text-muted)">(${p.cosMin.toFixed(4)})</span><div style="font-size:0.69rem;color:var(--text-secondary);">${fmt(p.vbDeg, 2)}° / 最差 ${fmt(p.vbMaxDeg, 1)}°</div></td>
+                <td class="num mono ${p.gtDeg <= 1.55 ? 'cell-good' : (p.gtDeg >= 2.0 ? 'cell-over' : 'cell-warn')}"><b>${fmt(p.gtDeg, 2)}°</b> / ${p.gtGrip.toFixed(4)}</td>
+                <td class="num mono">${p.jpegRad.toFixed(3)}</td>
+                <td><span class="badge badge-${esc(p.tone)}">${esc(p.verdict)}</span></td>
+              </tr>`).join('')}
+            </tbody>`;
+        }
         const fgTbl = $('table-flux3-guide');
         if (fgTbl) {
           fgTbl.innerHTML = `
@@ -1553,7 +1656,7 @@
      ------------------------------------------------------------------------ */
   function renderResourcesTab(an) {
     const resMulti = modelHasMultiSteps(state.modelId);
-    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && r.tag !== 'bug' && (!resMulti || matchesStepFilter(r, state.fltSteps)));
+    const modelRuns = DATA.runs.filter(r => r.modelId === state.modelId && r.tag !== 'bug' && (!resMulti || (matchesStepFilter(r, state.fltSteps) && matchesCoreFilter(r))));
     const thorBest = modelRuns
       .filter(r => r.hwId === 'thor_t4000' && r.memPeakGB)
       .sort((a, b) => (a.memPeakGB - b.memPeakGB) || ((a.totalMs || 9999) - (b.totalMs || 9999)))[0];

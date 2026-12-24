@@ -3585,7 +3585,10 @@
         "expert": 4467.13,
         "nonGraphSum": 4713.78
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · 仅量化 Eager FP8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s5a_fp16_mixed",
@@ -3631,7 +3634,10 @@
         "expert": 3886.3,
         "nonGraphSum": 4132.56
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · 仅量化 Eager FP16",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s0_bf16_eager",
@@ -3677,7 +3683,10 @@
         "expert": 3696.76,
         "nonGraphSum": 3891.7
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · 起点 BF16 Eager",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s1_bf16_fused",
@@ -3685,7 +3694,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "Step 1 无损大融合: BF16 + 4 Triton核 + cuDNN FMHA + DiT Graph",
-      "engine": "PyTorch",
+      "engine": "PyTorch+Triton",
       "quant": "BF16",
       "prec": {
         "vision": "bf16",
@@ -3723,7 +3732,9 @@
         "expert": 1788.14,
         "nonGraphSum": 1973.16
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s2_te_fp8_v1",
@@ -3731,7 +3742,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "Step 2 TE FP8 v1: DiT + Qwen 32L 全转 TE FP8 (最低显存 13.6G)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -3769,7 +3780,9 @@
         "expert": 1362.51,
         "nonGraphSum": 1558.17
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s4a_te_fp8_v2",
@@ -3777,7 +3790,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "对照(旧 v2): TE FP8 v2 (DiT TE FP8 + Qwen BF16 + Triton v2)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -3815,7 +3828,9 @@
         "expert": 1216.16,
         "nonGraphSum": 1403.34
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s4b_nvfp4_sens_v2",
@@ -3823,7 +3838,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "Step 4b 混合精度: 敏感块保 FP8 + 其余 DiT NVFP4 v2",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
         "vision": "bf16",
@@ -3861,7 +3876,9 @@
         "expert": 974.0,
         "nonGraphSum": 1159.73
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s4c_nvfp4_v2",
@@ -3869,7 +3886,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "对照(旧 v2): 全 DiT TE NVFP4 v2 (4步 · 101.6 TFLOPS)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "NVFP4",
       "prec": {
         "vision": "bf16",
@@ -3907,7 +3924,9 @@
         "expert": 951.21,
         "nonGraphSum": 1137.76
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_ref_compile",
@@ -3953,7 +3972,9 @@
         "expert": 2343.1,
         "nonGraphSum": 3926.4
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s1_trim",
@@ -3999,7 +4020,9 @@
         "expert": 3690.8,
         "nonGraphSum": 3880.0
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s2_cudnn",
@@ -4045,7 +4068,9 @@
         "expert": 3270.1,
         "nonGraphSum": 3456.4
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s3_graph",
@@ -4091,7 +4116,9 @@
         "expert": 3252.6,
         "nonGraphSum": 3440.9
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s5_triton_v3",
@@ -4099,7 +4126,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 5 步(Triton v3): BH=8 原地 RoPE + 跨块 res+LN + 调制外提 (BF16 无损)",
-      "engine": "Triton v3",
+      "engine": "PyTorch+Triton",
       "quant": "BF16",
       "prec": {
         "vision": "bf16",
@@ -4128,7 +4155,7 @@
       "powerGpuW": 51.1,
       "tempC": 81.9,
       "status": "fail",
-      "tag": "opt_step",
+      "tag": "baseline_graph",
       "note": "纯 BF16 零编译等待达到 1,940 ms（比 Triton v2 快 53.8 ms、比原生 torch.compile+cuDNN 快 188 ms），完全无损",
       "stages": {
         "cpu": 4.3,
@@ -4137,7 +4164,10 @@
         "expert": 1733.0,
         "nonGraphSum": 1919.3
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · BF16 融合 v3",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s6_fused_fp8",
@@ -4145,7 +4175,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 6 步(融合 FP8): 寄存器融合 FP8 量化直进 _scaled_mm (去 118ms TE 税)",
-      "engine": "Triton v3 + FP8",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4183,7 +4213,9 @@
         "expert": 1085.1,
         "nonGraphSum": 1273.8
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s7_vae_opt",
@@ -4191,7 +4223,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 7 步(VAE 编译): triton_na2d num_warps=1 + custom_op + compile",
-      "engine": "Triton v3 + Compile",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4229,7 +4261,9 @@
         "expert": 1088.8,
         "nonGraphSum": 1220.8
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s8a_qwen_bf16",
@@ -4237,7 +4271,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 8 步(Qwen 编译 BF16): 去 27 处同步 + 批处理 cuDNN ViT + L=256 桶编译",
-      "engine": "Triton v3 + Compile",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4275,7 +4309,9 @@
         "expert": 1102.4,
         "nonGraphSum": 1214.8
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s8c_fp8_all",
@@ -4283,7 +4319,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 9 步(全栈 FP8 v3 主力): Qwen 行级 FP8 + 门控原子 + 全融合编译",
-      "engine": "Triton v3 + Compile",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4321,7 +4357,10 @@
         "expert": 1100.7,
         "nonGraphSum": 1202.5
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · v3 全栈 FP8 主力",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s9_hybrid",
@@ -4329,7 +4368,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "第 10 步(混精极限): in_proj NVFP4 + attn/mlp_out 融合 FP8 + 全栈编译",
-      "engine": "Hybrid TE+Triton v3",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
         "vision": "bf16",
@@ -4367,7 +4406,10 @@
         "expert": 936.8,
         "nonGraphSum": 1038.6
       },
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor · v3 混精 NVFP4+FP8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s9_fp8_steps2",
@@ -4375,7 +4417,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "v3 全栈 FP8 · 2 步 (保 8 帧 · 668–674 ms 纯模型)",
-      "engine": "Triton v3 + Compile",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4384,12 +4426,12 @@
       },
       "cudaGraph": true,
       "scope": "selftest 8 (2步 · 全8帧视频)",
-      "totalMs": 678.1,
-      "modelMs": 673.8,
-      "fps": 1.47,
+      "totalMs": 672.4,
+      "modelMs": 668.1,
+      "fps": 1.49,
       "speedup": 5.77,
-      "cosineMean": 0.99921,
-      "cosineMin": 0.99781,
+      "cosineMean": 0.99925,
+      "cosineMin": 0.998,
       "maeDeg": 0.74,
       "gt50Deg": 1.3,
       "sizeGB": 13.54,
@@ -4404,7 +4446,7 @@
       "powerGpuW": 50.3,
       "tempC": 80.2,
       "status": "fail",
-      "tag": "ablation",
+      "tag": "recommended_stable",
       "note": "修复首次录图 g.replay() 后复测：端到端 672.4–678.1 ms (1.48–1.49 FPS)，GT 1.28° / 夹爪 0.0216 / Cos 0.99925 / JPEG 扰动仅 0.0706 rad (4.05°)，快于同事 Thor 1 步",
       "stages": {
         "cpu": 4.3,
@@ -4413,7 +4455,10 @@
         "expert": 556.0,
         "nonGraphSum": 658.1
       },
-      "denoiseSteps": 2
+      "denoiseSteps": 2,
+      "shortLabel": "Thor · v3 全栈 FP8 (2步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_fp8_steps2",
@@ -4421,7 +4466,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(减步数): TE FP8 v2 · 2步去噪 (保完整 8 帧视频)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4459,7 +4504,9 @@
         "expert": 626.45,
         "nonGraphSum": 813.21
       },
-      "denoiseSteps": 2
+      "denoiseSteps": 2,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_fp8_vpred4",
@@ -4467,7 +4514,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(减视频帧): TE FP8 v2 · 4步 / vpred=4 帧 (不重训)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4506,7 +4553,9 @@
         "nonGraphSum": 823.14
       },
       "denoiseSteps": 4,
-      "archAblation": true
+      "archAblation": true,
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_fp8_action_only",
@@ -4514,7 +4563,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(纯动作): TE FP8 v2 · 4步 / 0帧视频 (需重训)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4553,7 +4602,9 @@
         "nonGraphSum": 334.57
       },
       "denoiseSteps": 4,
-      "archAblation": true
+      "archAblation": true,
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_fp8_action_only_s2",
@@ -4561,7 +4612,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(纯动作 2步): TE FP8 v2 · 2步 / 0帧视频 (潜力探底)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4600,7 +4651,9 @@
         "nonGraphSum": 271.58
       },
       "denoiseSteps": 2,
-      "archAblation": true
+      "archAblation": true,
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_fp8_steps1",
@@ -4608,7 +4661,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "旧 v2 消融: TE FP8 v2 · 1 步去噪 (保完整 8 帧)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -4646,7 +4699,9 @@
         "expert": 317.87,
         "nonGraphSum": 504.19
       },
-      "denoiseSteps": 1
+      "denoiseSteps": 1,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_nvfp4_steps2",
@@ -4654,7 +4709,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(2步 NVFP4): TE NVFP4 v2 · 2步去噪 (保完整 8 帧)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "NVFP4",
       "prec": {
         "vision": "bf16",
@@ -4692,7 +4747,9 @@
         "expert": 483.37,
         "nonGraphSum": 669.42
       },
-      "denoiseSteps": 2
+      "denoiseSteps": 2,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_s6_nvfp4_steps1",
@@ -4700,7 +4757,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "消融(1步 NVFP4): TE NVFP4 v2 · 1步去噪 (保完整 8 帧)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "NVFP4",
       "prec": {
         "vision": "bf16",
@@ -4738,7 +4795,9 @@
         "expert": 252.69,
         "nonGraphSum": 439.42
       },
-      "denoiseSteps": 1
+      "denoiseSteps": 1,
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_colleague_4step",
@@ -4771,7 +4830,10 @@
       "status": "fail",
       "tag": "cross_compare",
       "note": "同事 Thor 4步 FP8 compiled 对照（2.41 s）；我方 v3 全栈 FP8 (1.22 s / 冷 1.15 s) 快 1.98–2.11×、混精 (1.06 s / 冷 0.99 s) 快 2.28–2.44×",
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "Thor(同事) · FP8 compile",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_3090_colleague_4step",
@@ -4804,7 +4866,10 @@
       "status": "fail",
       "tag": "best_desktop",
       "note": "同事 3090 4步 INT8 (1.69 s)；75–85W Thor v3 全栈 FP8 (1.22 s) 与混精 (1.06 s) 分别快 1.38× 与 1.60×",
-      "denoiseSteps": 4
+      "denoiseSteps": 4,
+      "shortLabel": "3090(同事) · INT8 compile",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_3090_colleague_2step",
@@ -4835,16 +4900,19 @@
       "cpuNote": "未报",
       "powerW": 320.0,
       "status": "fail",
-      "tag": "ablation",
+      "tag": "best_desktop",
       "note": "同事 3090 2步 INT8 (0.92 s)；Thor v3 全栈 FP8 2步 (0.674 s) 反超 27%，且已快于同事 Thor 1步 (0.78 s)",
-      "denoiseSteps": 2
+      "denoiseSteps": 2,
+      "shortLabel": "3090(同事) · INT8 (2步)",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_4090_bf16_ref",
       "modelId": "flux3_action",
       "hwId": "rtx_4090",
       "platformLabel": "RTX 4090 (README参照)",
-      "scheme": "PyTorch BF16 + compile (OFFLOAD=2, 4步)",
+      "scheme": "BF16 + compile (OFFLOAD=2 逐帧卸载, 4步)",
       "engine": "PyTorch",
       "quant": "BF16",
       "prec": {
@@ -4853,25 +4921,28 @@
         "expert": "bf16"
       },
       "cudaGraph": false,
-      "scope": "4090 README 参考 (4步)",
+      "scope": "来源: flux_cot_server/README.md 第54行 (仅报耗时)",
       "totalMs": 1600.0,
-      "modelMs": 1595.0,
+      "modelMs": null,
       "fps": 0.63,
       "speedup": 2.45,
-      "cosineMean": 1.0,
-      "cosineMin": 1.0,
+      "cosineMean": null,
+      "cosineMin": null,
       "gt50Deg": 1.47,
-      "sizeGB": 25.41,
-      "memPeakGB": 23.5,
-      "memNote": "24G 显存不足，必须 OFFLOAD=2",
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "README 仅注明 24G 显存几乎占满，未报精确值",
       "gpuUtil": null,
       "cpuCoresUsed": null,
       "cpuNote": "未报",
-      "powerW": 380.0,
+      "powerW": null,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "4090 24G 显存放不下 25.4 GB BF16 须每帧卸载；79W Thor TE FP8 v2 (1,425 ms) 已快过 4090 BF16",
-      "denoiseSteps": 4
+      "note": "来自同事 4090 仓库 flux_cot_server/README.md 第54行 (OFFLOAD=2 全 BF16 约 1.6s)；README 未实报功耗与精确显存故留空",
+      "denoiseSteps": 4,
+      "shortLabel": "4090(README) · BF16 卸载",
+      "isHistory": false,
+      "sourceTag": "readme_ref"
     },
     {
       "id": "flux3_4090_prod_ref",
@@ -4887,58 +4958,64 @@
         "expert": "fp16"
       },
       "cudaGraph": false,
-      "scope": "4090 README 生产参考 (4步)",
+      "scope": "来源: flux_cot_server/README.md 第52行 (仅报耗时)",
       "totalMs": 845.0,
-      "modelMs": 840.0,
+      "modelMs": null,
       "fps": 1.18,
       "speedup": 4.63,
       "cosineMean": null,
       "cosineMin": null,
       "gt50Deg": 1.47,
-      "sizeGB": 21.6,
-      "memPeakGB": 23.5,
-      "memNote": "24G 显存 OFFLOAD=1",
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "README 未报精确显存",
       "gpuUtil": null,
       "cpuCoresUsed": null,
       "cpuNote": "未报",
-      "powerW": 420.0,
+      "powerW": null,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "4090 生产版 4 步 (845 ms / 1.18 FPS)，GT 0.0256 rad (1.47°)",
-      "denoiseSteps": 4
+      "note": "来自同事 4090 仓库 flux_cot_server/README.md 第52行 (TEXT=fp8 DIT=fp16 OFFLOAD=1，845 ms)；README 未实报功耗与显存故留空",
+      "denoiseSteps": 4,
+      "shortLabel": "4090(README) · FP16+FP8",
+      "isHistory": false,
+      "sourceTag": "readme_ref"
     },
     {
       "id": "flux3_4090_fp8_ref",
       "modelId": "flux3_action",
       "hwId": "rtx_4090",
       "platformLabel": "RTX 4090 (README参照)",
-      "scheme": "极限配置: TorchAO FP8 DiT + compile (OFFLOAD=1, 4步)",
+      "scheme": "极限配置: TorchAO FP8 DiT + Text BF16 常驻 (OFFLOAD=1, 4步)",
       "engine": "TorchAO",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
-        "vlm": "fp8",
+        "vlm": "bf16",
         "expert": "fp8"
       },
       "cudaGraph": false,
-      "scope": "4090 README FP8 参考 (4步)",
+      "scope": "来源: flux_cot_server/README.md 第53行 (仅报耗时)",
       "totalMs": 665.0,
-      "modelMs": 660.0,
+      "modelMs": null,
       "fps": 1.5,
       "speedup": 5.88,
       "cosineMean": null,
       "cosineMin": null,
-      "sizeGB": 18.2,
-      "memPeakGB": 23.5,
-      "memNote": "24G 显存 OFFLOAD=1",
+      "sizeGB": null,
+      "memPeakGB": null,
+      "memNote": "README 未报精确显存",
       "gpuUtil": null,
       "cpuCoresUsed": null,
       "cpuNote": "未报",
-      "powerW": 420.0,
+      "powerW": null,
       "status": "fail",
       "tag": "best_desktop",
-      "note": "4090 450W 独显 4 步 FP8 (665 ms / 1.50 FPS)，比 Thor FP8 快 2.14×（算力/功耗比受物理 TDP 限制）",
-      "denoiseSteps": 4
+      "note": "来自同事 4090 仓库 flux_cot_server/README.md 第53行 (DIT=fp8 OFFLOAD=1 TEXT_RESIDENT=1，文本编码器 BF16 常驻，665 ms)；README 未实报功耗与显存故留空",
+      "denoiseSteps": 4,
+      "shortLabel": "4090(README) · FP8+BF16常驻",
+      "isHistory": false,
+      "sourceTag": "readme_ref"
     },
     {
       "id": "flux3_t4000_v3_s9_hybrid_steps2",
@@ -4946,7 +5023,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "v3 混精 NVFP4+FP8 · 2 步 (保 8 帧 · 589 ms 纯模型)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
         "vision": "bf16",
@@ -4981,7 +5058,10 @@
       },
       "status": "warn",
       "tag": "recommended",
-      "note": "修复首次录图 g.replay() 后复测：593.7–596.5 ms (1.68 FPS)，领先同事 Thor 2 步 2.16×、胜 3090 2 步 1.56×；GT 1.50° / 夹爪 0.0250 / Cos 0.99911 / JPEG 扰动仅 0.0556 rad (3.19°)"
+      "note": "修复首次录图 g.replay() 后复测：593.7–596.5 ms (1.68 FPS)，领先同事 Thor 2 步 2.16×、胜 3090 2 步 1.56×；GT 1.50° / 夹爪 0.0250 / Cos 0.99911 / JPEG 扰动仅 0.0556 rad (3.19°)",
+      "shortLabel": "Thor · v3 混精 (2步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s9_fp8_steps1",
@@ -4989,7 +5069,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "v3 全栈 FP8 · 1 步 (保 8 帧 · 394 ms 纯模型)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+Triton",
       "quant": "FP8",
       "prec": {
         "vision": "bf16",
@@ -5024,7 +5104,10 @@
       },
       "status": "warn",
       "tag": "step_endpoint",
-      "note": "修复首次录图 g.replay() 后复测：397.8–401.7 ms (2.49–2.51 FPS)，快于同事 Thor 1 步 1.98×；GT 1.23° / Cos 0.99797 / JPEG 扰动仅 0.0636 rad (3.64°)，完全正常，建议真机闭环复核轨迹平滑度"
+      "note": "修复首次录图 g.replay() 后复测：397.8–401.7 ms (2.49–2.51 FPS)，快于同事 Thor 1 步 1.98×；GT 1.23° / Cos 0.99797 / JPEG 扰动仅 0.0636 rad (3.64°)，完全正常，建议真机闭环复核轨迹平滑度",
+      "shortLabel": "Thor · v3 全栈 FP8 (1步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_s9_hybrid_steps1",
@@ -5032,7 +5115,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "v3 混精 NVFP4+FP8 · 1 步 (359 ms · 追平反超 3090)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
         "vision": "bf16",
@@ -5067,7 +5150,10 @@
       },
       "status": "warn",
       "tag": "step_endpoint",
-      "note": "修复首次录图 g.replay() 后复测：363.4–375.7 ms (2.66–2.75 FPS / 66.5 W)，较同事 Thor 1 步快 2.17× 并追平/反超 3090 1 步 (365 ms / 350 W)；GT 1.52° / Cos 0.99776 / JPEG 扰动仅 0.0523 rad (3.00°)"
+      "note": "修复首次录图 g.replay() 后复测：363.4–375.7 ms (2.66–2.75 FPS / 66.5 W)，较同事 Thor 1 步快 2.17× 并追平/反超 3090 1 步 (365 ms / 350 W)；GT 1.52° / Cos 0.99776 / JPEG 扰动仅 0.0523 rad (3.00°)",
+      "shortLabel": "Thor · v3 混精 (1步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_mxfp8",
@@ -5075,7 +5161,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: Blackwell MXFP8 (32 元微块缩放 · 4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "MXFP8",
       "prec": {
         "vision": "bf16",
@@ -5110,7 +5196,10 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "精度全场最高 (Cos 0.99988 / Min 0.9998 / vs BF16 0.36° / GT 1.51°)，但因 TE 运行时量化税比自研寄存器融合 FP8 慢 90 ms 且多占 7.0 GB 显存"
+      "note": "精度全场最高 (Cos 0.99988 / Min 0.9998 / vs BF16 0.36° / GT 1.51°)，但因 TE 运行时量化税比自研寄存器融合 FP8 慢 90 ms 且多占 7.0 GB 显存",
+      "shortLabel": "Thor · Blackwell MXFP8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_nvfp4_rht_hybrid",
@@ -5118,7 +5207,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: 混精 NVFP4+RHT + 融合 FP8 (4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
         "vision": "bf16",
@@ -5153,7 +5242,9 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "与无 RHT 混精 (1,060.0 ms) 精度逐比特一致 (GT 1.79° / Cos 0.99888 / Max 14.9°)，实证 TE 2.15 的 RHT 仅作用于训练反向，推理前向不旋转激活"
+      "note": "与无 RHT 混精 (1,060.0 ms) 精度逐比特一致 (GT 1.79° / Cos 0.99888 / Max 14.9°)，实证 TE 2.15 的 RHT 仅作用于训练反向，推理前向不旋转激活",
+      "isHistory": true,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_nvfp4_rht_all",
@@ -5161,7 +5252,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: 全 DiT NVFP4+RHT + v3 全栈编译 (4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+TE+Triton",
       "quant": "NVFP4",
       "prec": {
         "vision": "bf16",
@@ -5196,7 +5287,10 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "4 步全 53 块 4-bit 稳态 1,017.5 ms (0.98 FPS)，比混精仅快 40 ms 但 GT 退化到 2.02°、最差单关节跳变飙至 21.0° (混精仅 14.9°)，印证混精帕累托最优"
+      "note": "4 步全 53 块 4-bit 稳态 1,017.5 ms (0.98 FPS)，比混精仅快 40 ms 但 GT 退化到 2.02°、最差单关节跳变飙至 21.0° (混精仅 14.9°)，印证混精帕累托最优",
+      "shortLabel": "Thor · 全 DiT NVFP4+RHT",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_colleague_2step",
@@ -5231,7 +5325,10 @@
       "tempC": null,
       "status": "warn",
       "tag": "baseline",
-      "note": "同事在 Thor 上跑仓库 INT8 compiled 2 步口径 (1.27s)；我方 v3 FP8 2 步 (674 ms) 提速 1.88×，v3 混精 2 步 (589 ms) 提速 2.16×"
+      "note": "同事在 Thor 上跑仓库 INT8 compiled 2 步口径 (1.27s)；我方 v3 FP8 2 步 (674 ms) 提速 1.88×，v3 混精 2 步 (589 ms) 提速 2.16×",
+      "shortLabel": "Thor(同事) · INT8 compile (2步)",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_t4000_colleague_1step",
@@ -5266,7 +5363,10 @@
       "tempC": null,
       "status": "warn",
       "tag": "baseline",
-      "note": "同事在 Thor 上跑仓库 INT8 compiled 1 步口径 (0.78s)；我方 v3 FP8 1 步 (394 ms) 提速 1.98×，v3 混精 1 步 (359 ms) 提速 2.17×"
+      "note": "同事在 Thor 上跑仓库 INT8 compiled 1 步口径 (0.78s)；我方 v3 FP8 1 步 (394 ms) 提速 1.98×，v3 混精 1 步 (359 ms) 提速 2.17×",
+      "shortLabel": "Thor(同事) · INT8 compile (1步)",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_3090_colleague_1step",
@@ -5300,8 +5400,11 @@
       "powerW": 350.0,
       "tempC": null,
       "status": "warn",
-      "tag": "baseline",
-      "note": "同事 RTX 3090 1 步最优 (0.365s / 350W)；我方 Thor v3 混精 1 步实测纯模型 359.1 ms (66.5W) 已正面反超 3090"
+      "tag": "best_desktop",
+      "note": "同事 RTX 3090 1 步最优 (0.365s / 350W)；我方 Thor v3 混精 1 步实测纯模型 359.1 ms (66.5W) 已正面反超 3090",
+      "shortLabel": "3090(同事) · INT8 常驻 (1步)",
+      "isHistory": false,
+      "sourceTag": "colleague"
     },
     {
       "id": "flux3_t4000_v3_p_fp16_triton_v3",
@@ -5309,7 +5412,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: 防溢出 FP16-mixed + Triton v3 全融合 (4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+Triton",
       "quant": "FP16",
       "prec": {
         "vision": "bf16",
@@ -5344,7 +5447,10 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "纯 FP16 直接溢出崩溃；防溢出 FP16-mixed 融合入 Triton v3 后精度无损 (0.13° / Cos 0.99998)，但 Thor 上 FP16 与 BF16 同为 150T，反略慢于 BF16 v3 (1,940 ms)"
+      "note": "纯 FP16 直接溢出崩溃；防溢出 FP16-mixed 融合入 Triton v3 后精度无损 (0.13° / Cos 0.99998)，但 Thor 上 FP16 与 BF16 同为 150T，反略慢于 BF16 v3 (1,940 ms)",
+      "shortLabel": "Thor · FP16-mixed 融合",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_qwen_w4a16",
@@ -5352,7 +5458,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: Qwen W4A16 (sm_110a 硬件 4-bit) + DiT 融合 FP8 (4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+Triton",
       "quant": "W4A16+FP8",
       "prec": {
         "vision": "bf16",
@@ -5387,7 +5493,10 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "创下全场最低活跃显存 12.02 GB 与最低 RSS 17.06 GB，精度与全栈 FP8 持平 (GT 1.53° / Cos 0.99985)；M=256 预填充段 SIMT 4-bit 解包比 FP8 慢 117 ms，适合极端省显存板卡"
+      "note": "创下全场最低活跃显存 12.02 GB 与最低 RSS 17.06 GB，精度与全栈 FP8 持平 (GT 1.53° / Cos 0.99985)；M=256 预填充段 SIMT 4-bit 解包比 FP8 慢 117 ms，适合极端省显存板卡",
+      "shortLabel": "Thor · Qwen W4A16+FP8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_int8_fused",
@@ -5395,7 +5504,7 @@
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
       "scheme": "新精度实测: 自研 Triton v3 融合 INT8 W8A8 (torch._int_mm · 4 步)",
-      "engine": "Hybrid TE+Triton",
+      "engine": "PyTorch+Triton",
       "quant": "INT8",
       "prec": {
         "vision": "bf16",
@@ -5430,7 +5539,10 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "比仓库 TorchAO INT8 (2,192 ms) 快 1.45× 且显存省 6.3 GB，核数压至 3,852 核；但因 Blackwell _int_mm 须写 4B INT32 再反量化，仍比自研融合 FP8 (1,224 ms) 慢 23% 且精度略低 (GT 1.61° vs 1.53°)"
+      "note": "比仓库 TorchAO INT8 (2,192 ms) 快 1.45× 且显存省 6.3 GB，核数压至 3,852 核；但因 Blackwell _int_mm 须写 4B INT32 再反量化，仍比自研融合 FP8 (1,224 ms) 慢 23% 且精度略低 (GT 1.61° vs 1.53°)",
+      "shortLabel": "Thor · 自研融合 INT8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_int8_torchao_s4",
@@ -5473,7 +5585,10 @@
       },
       "status": "warn",
       "tag": "baseline",
-      "note": "同机复现同事 TorchAO INT8 + compile 路线 (4 步 2,188 ms 纯模型，略快于同事 2.41s 因修了 NA2D)；我方 v3 全栈 FP8 (1,220 ms) 提速 1.79×、v3 混精 (1,055 ms) 提速 2.07×"
+      "note": "同机复现同事 TorchAO INT8 + compile 路线 (4 步 2,188 ms 纯模型，略快于同事 2.41s 因修了 NA2D)；我方 v3 全栈 FP8 (1,220 ms) 提速 1.79×、v3 混精 (1,055 ms) 提速 2.07×",
+      "shortLabel": "Thor · 复现 TorchAO INT8",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_int8_torchao_s2",
@@ -5516,7 +5631,10 @@
       },
       "status": "warn",
       "tag": "step_endpoint",
-      "note": "同机精准复现同事 2 步 INT8 compiled 口径 (1,186 ms vs 同事 1,270 ms，差值来自 VAE NA2D 修复)；GT 1.25° / JPEG 仅 0.052 rad；我方 v3 混精 2 步 (589 ms) 快 2.01×"
+      "note": "同机精准复现同事 2 步 INT8 compiled 口径 (1,186 ms vs 同事 1,270 ms，差值来自 VAE NA2D 修复)；GT 1.25° / JPEG 仅 0.052 rad；我方 v3 混精 2 步 (589 ms) 快 2.01×",
+      "shortLabel": "Thor · 复现 TorchAO INT8 (2步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     },
     {
       "id": "flux3_t4000_v3_p_int8_torchao_s1",
@@ -5559,7 +5677,10 @@
       },
       "status": "warn",
       "tag": "step_endpoint",
-      "note": "同机复现同事 1 步 INT8 compiled 口径 (683 ms vs 同事 780 ms)，实测 JPEG 仅 0.027 rad 帮我们揪出了静态图首帧 g.replay() Bug；我方 v3 混精 1 步 (359–371 ms) 快 1.84–1.90×"
+      "note": "同机复现同事 1 步 INT8 compiled 口径 (683 ms vs 同事 780 ms)，实测 JPEG 仅 0.027 rad 帮我们揪出了静态图首帧 g.replay() Bug；我方 v3 混精 1 步 (359–371 ms) 快 1.84–1.90×",
+      "shortLabel": "Thor · 复现 TorchAO INT8 (1步)",
+      "isHistory": false,
+      "sourceTag": "thor_measured"
     }
   ],
   "lingbotExpertInternal": [
@@ -9294,6 +9415,488 @@
       "tagLabel": "v3混精·1步(2.75FPS)",
       "labelDy": -10,
       "verdict": "纯模型 359 ms 追平/反超 3090 (365 ms)，修复 g.replay() 后 JPEG 仅 0.052 rad，建议闭环复核"
+    }
+  ],
+  "flux3FusionCompare": [
+    {
+      "steps": 4,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "起点：原版 BF16 Eager（无量化、无融合）",
+      "framework": "PyTorch Eager",
+      "totalMs": 3913.4,
+      "modelMs": 3909.0,
+      "fps": 0.256,
+      "vs3090": "慢 2.31×",
+      "vs4090": "慢 4.63× / 5.88×",
+      "note": "Eager 逐元素与拷贝吃掉 50.4% 时间，且 SDPA 错走 Flash2"
+    },
+    {
+      "steps": 4,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "仅量化 Eager：FP16-mixed + Text FP8（4090 配方直搬）",
+      "framework": "PyTorch Eager",
+      "totalMs": 4154.4,
+      "modelMs": 4150.0,
+      "fps": 0.241,
+      "vs3090": "慢 2.46× (负优化)",
+      "vs4090": "慢 4.91× / 6.24×",
+      "note": "不融合直接照搬 4090 配方，反向变慢 +241 ms"
+    },
+    {
+      "steps": 4,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "仅量化 Eager：TorchAO FP8 DiT + Text FP8（4090 配方直搬）",
+      "framework": "TorchAO Eager",
+      "totalMs": 4736.0,
+      "modelMs": 4731.5,
+      "fps": 0.211,
+      "vs3090": "慢 2.80× (负优化 -21%)",
+      "vs4090": "慢 5.60× / 7.12×",
+      "note": "TorchAO Eager 拆开打包 in_proj 且动态量化堵死 242 GB/s 窄带宽"
+    },
+    {
+      "steps": 4,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (同事)",
+      "source": "同事汇报",
+      "scheme": "仅量化 + 仓库 compile：FP8 compiled（无手写融合）",
+      "framework": "TorchAO + compile",
+      "totalMs": 2410.0,
+      "modelMs": 2410.0,
+      "fps": 0.415,
+      "vs3090": "慢 1.43×",
+      "vs4090": "慢 2.85× / 3.62×",
+      "note": "不开手写融合仅靠仓库默认 compile，仍明显慢于 3090"
+    },
+    {
+      "steps": 4,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "仅量化 + 仓库 compile：复现 TorchAO INT8（无 DiT 融合）",
+      "framework": "TorchAO + compile",
+      "totalMs": 2192.1,
+      "modelMs": 2187.6,
+      "fps": 0.456,
+      "vs3090": "慢 1.29×",
+      "vs4090": "慢 2.59× / 3.29×",
+      "note": "仅修 VAE na2d 并开仓库 INT8 编译，未做 DiT 融合仍落后 3090 29%"
+    },
+    {
+      "steps": 4,
+      "group": "desktop",
+      "platform": "RTX 3090 (同事)",
+      "source": "同事汇报",
+      "scheme": "INT8 + compile（24G 独显）",
+      "framework": "TorchAO + compile",
+      "totalMs": 1690.0,
+      "modelMs": 1690.0,
+      "fps": 0.592,
+      "vs3090": "1.00× (基准)",
+      "vs4090": "慢 2.00× / 2.54×",
+      "note": "936 GB/s 大带宽掩盖了未融合开销，但功耗 ~350 W"
+    },
+    {
+      "steps": 4,
+      "group": "desktop",
+      "platform": "RTX 4090 (README)",
+      "source": "4090 README",
+      "scheme": "BF16 + compile (OFFLOAD=2) / 生产 FP16+FP8 / 极限 FP8+BF16常驻",
+      "framework": "TorchAO + compile",
+      "totalMs": 845.0,
+      "modelMs": null,
+      "fps": 1.183,
+      "vs3090": "快 2.00× (极限 665ms 快 2.54×)",
+      "vs4090": "1,600 / 845 / 665 ms",
+      "note": "来源 flux_cot_server/README.md 第52–54行；未报功耗/显存；24G 需靠量化腾空间实现常驻"
+    },
+    {
+      "steps": 4,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 全栈 FP8（近无损主力，0% TRT）",
+      "framework": "PyTorch+Triton + Graph",
+      "totalMs": 1224.2,
+      "modelMs": 1219.7,
+      "fps": 0.817,
+      "vs3090": "反超 3090 1.39× (冷 1.48×)",
+      "vs4090": "仅慢于 4090 生产版 1.44×",
+      "highlight": true,
+      "note": "冷态 1,148 ms；较不融合 TorchAO INT8 快 1.79×、较同事 Thor 快 1.98×，仅占 13.54 GB"
+    },
+    {
+      "steps": 4,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 混精 NVFP4+FP8（4-bit 最优，0% TRT）",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "totalMs": 1060.0,
+      "modelMs": 1055.3,
+      "fps": 0.943,
+      "vs3090": "反超 3090 1.60× (冷 1.71×)",
+      "vs4090": "仅慢于 4090 生产版 1.25×",
+      "highlight": true,
+      "note": "冷态 993 ms 破 1 秒！较不融合 TorchAO INT8 快 2.07×，功耗仅 ~80 W（4090 的 ~1/5）"
+    },
+    {
+      "steps": 2,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (同事 / 复现)",
+      "source": "同事 / 亲测",
+      "scheme": "仅量化 + 仓库 compile：TorchAO INT8（2 步，无 DiT 融合）",
+      "framework": "TorchAO + compile",
+      "totalMs": 1190.3,
+      "modelMs": 1185.8,
+      "fps": 0.84,
+      "vs3090": "慢 1.29×–1.38× (同事 1,270ms)",
+      "vs4090": "—",
+      "note": "不融合时 Thor 2 步仍明显慢于 3090 2 步"
+    },
+    {
+      "steps": 2,
+      "group": "desktop",
+      "platform": "RTX 3090 (同事)",
+      "source": "同事汇报",
+      "scheme": "INT8（2 步）",
+      "framework": "TorchAO + compile",
+      "totalMs": 920.0,
+      "modelMs": 920.0,
+      "fps": 1.087,
+      "vs3090": "1.00× (基准)",
+      "vs4090": "—",
+      "note": "同事 3090 2 步最优口径"
+    },
+    {
+      "steps": 2,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 全栈 FP8（2 步近无损甜点）",
+      "framework": "PyTorch+Triton + Graph",
+      "totalMs": 672.4,
+      "modelMs": 668.1,
+      "fps": 1.487,
+      "vs3090": "反超 3090 1.38×",
+      "vs4090": "快于 4090 4 步生产版",
+      "highlight": true,
+      "note": "GT 1.28° / Cos 0.99925 / JPEG 仅 0.071 rad；比同事 Thor 1 步 (780 ms) 还快"
+    },
+    {
+      "steps": 2,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 混精 NVFP4+FP8（2 步最快）",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "totalMs": 593.7,
+      "modelMs": 589.2,
+      "fps": 1.684,
+      "vs3090": "反超 3090 1.56×",
+      "vs4090": "快于 4090 4 步极限版",
+      "highlight": true,
+      "note": "GT 1.50° / Cos 0.99911 / JPEG 仅 0.056 rad；较不融合 TorchAO INT8 快 2.01×"
+    },
+    {
+      "steps": 1,
+      "group": "thor_nofusion",
+      "platform": "Thor T4000 (同事 / 复现)",
+      "source": "同事 / 亲测",
+      "scheme": "仅量化 + 仓库 compile：TorchAO INT8（1 步，无 DiT 融合）",
+      "framework": "TorchAO + compile",
+      "totalMs": 687.1,
+      "modelMs": 682.7,
+      "fps": 1.455,
+      "vs3090": "慢 1.87×–2.14× (同事 780ms)",
+      "vs4090": "—",
+      "note": "不融合时 Thor 1 步慢于 3090 近 2 倍"
+    },
+    {
+      "steps": 1,
+      "group": "desktop",
+      "platform": "RTX 3090 (同事)",
+      "source": "同事汇报",
+      "scheme": "INT8 + compile + VAE/Qwen 常驻（1 步）",
+      "framework": "TorchAO + compile",
+      "totalMs": 365.0,
+      "modelMs": 365.0,
+      "fps": 2.74,
+      "vs3090": "1.00× (基准)",
+      "vs4090": "—",
+      "note": "同事 3090 1 步最优（350 W）"
+    },
+    {
+      "steps": 1,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 全栈 FP8（1 步）",
+      "framework": "PyTorch+Triton + Graph",
+      "totalMs": 397.8,
+      "modelMs": 393.5,
+      "fps": 2.514,
+      "vs3090": "接近 3090 (0.93×)",
+      "vs4090": "—",
+      "note": "GT 1.23° / JPEG 仅 0.064 rad，较不融合 TorchAO INT8 快 1.73×"
+    },
+    {
+      "steps": 1,
+      "group": "thor_fused",
+      "platform": "Thor T4000 (亲测)",
+      "source": "Thor 亲测",
+      "scheme": "量化 + 全套融合：v3 混精 NVFP4+FP8（1 步极限）",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "totalMs": 363.4,
+      "modelMs": 359.1,
+      "fps": 2.752,
+      "vs3090": "追平/反超 3090 (66.5W vs 350W)",
+      "vs4090": "—",
+      "highlight": true,
+      "note": "GT 1.52° / JPEG 仅 0.052 rad，较不融合快 1.90×，建议真机闭环复核轨迹平滑度"
+    }
+  ],
+  "flux3PrecisionMatrix": [
+    {
+      "name": "起点：原版 BF16 Eager",
+      "plainDesc": "原版未量化未融合，作为精度金标基准",
+      "framework": "PyTorch Eager",
+      "quantSplit": "BF16 / BF16 / BF16",
+      "totalMs": 3913.4,
+      "modelMs": 3909.0,
+      "fps": 0.256,
+      "vramGB": 25.21,
+      "powerW": 61.0,
+      "tjC": null,
+      "cos": 1.0,
+      "cosMin": 1.0,
+      "vbDeg": 0.0,
+      "vbMaxDeg": 0.0,
+      "gtDeg": 1.47,
+      "gtGrip": 0.022,
+      "jpegRad": 0.045,
+      "tone": "neutral",
+      "verdict": "精度金标基准（仅 0.26 FPS）"
+    },
+    {
+      "name": "仓库原版 TorchAO INT8 + compile",
+      "plainDesc": "同机复现同事路线，不做 DiT 手写融合，仅用仓库自带 INT8 编译",
+      "framework": "TorchAO + compile",
+      "quantSplit": "BF16(编) / BF16 / TorchAO-INT8",
+      "totalMs": 2192.1,
+      "modelMs": 2187.6,
+      "fps": 0.456,
+      "vramGB": 19.83,
+      "powerW": 65.6,
+      "tjC": 75.3,
+      "cos": 0.99984,
+      "cosMin": 0.9997,
+      "vbDeg": 0.38,
+      "vbMaxDeg": 3.69,
+      "gtDeg": 1.52,
+      "gtGrip": 0.0229,
+      "jpegRad": 0.041,
+      "tone": "warn",
+      "verdict": "不融合对照；慢于 v3 FP8 1.79× 且多占 6.3G"
+    },
+    {
+      "name": "防溢出 FP16-mixed + Triton v3",
+      "plainDesc": "纯 FP16 溢出崩溃，把 /32 防溢出缩放融进 Triton v3；验证 FP16 在 Thor 有无提速",
+      "framework": "PyTorch+Triton + Graph",
+      "quantSplit": "BF16(编) / FP8(编) / FP16-mixed",
+      "totalMs": 1975.1,
+      "modelMs": 1970.5,
+      "fps": 0.506,
+      "vramGB": 20.05,
+      "powerW": 85.5,
+      "tjC": 79.0,
+      "cos": 0.99998,
+      "cosMin": 0.9999,
+      "vbDeg": 0.13,
+      "vbMaxDeg": 2.34,
+      "gtDeg": 1.47,
+      "gtGrip": 0.0202,
+      "jpegRad": 0.111,
+      "tone": "neutral",
+      "verdict": "淘汰：Thor FP16 与 BF16 同 150T，反略慢于 BF16 v3"
+    },
+    {
+      "name": "BF16 + Triton v3 无损大融合",
+      "plainDesc": "不量化、纯做 Triton v3 融合 + cuDNN + 静态图，隔离出纯融合的 2.02× 收益",
+      "framework": "PyTorch+Triton + Graph",
+      "quantSplit": "BF16 / BF16 / BF16-v3",
+      "totalMs": 1940.3,
+      "modelMs": 1935.9,
+      "fps": 0.515,
+      "vramGB": 23.31,
+      "powerW": 84.7,
+      "tjC": null,
+      "cos": 0.99998,
+      "cosMin": 0.9999,
+      "vbDeg": 0.11,
+      "vbMaxDeg": 1.5,
+      "gtDeg": 1.47,
+      "gtGrip": 0.02,
+      "jpegRad": 0.045,
+      "tone": "neutral",
+      "verdict": "无损纯融合上限（验证融合本身就快 2.02×）"
+    },
+    {
+      "name": "自研 Triton v3 融合 INT8 W8A8",
+      "plainDesc": "手写 INT32 反量化融合核喂给 Blackwell torch._int_mm，核数全场最少 (3,852 核)",
+      "framework": "PyTorch+Triton + Graph",
+      "quantSplit": "BF16(编) / FP8(编) / Fused-INT8",
+      "totalMs": 1511.0,
+      "modelMs": 1506.6,
+      "fps": 0.662,
+      "vramGB": 13.55,
+      "powerW": 73.2,
+      "tjC": 78.0,
+      "cos": 0.99972,
+      "cosMin": 0.9996,
+      "vbDeg": 0.51,
+      "vbMaxDeg": 2.99,
+      "gtDeg": 1.61,
+      "gtGrip": 0.0256,
+      "jpegRad": 0.091,
+      "tone": "warn",
+      "verdict": "淘汰：胜 TorchAO 1.45×，但比 FP8 慢 23% 且更差"
+    },
+    {
+      "name": "Qwen W4A16 + DiT 融合 FP8",
+      "plainDesc": "Qwen 32L 用 sm_110a 硬件 4-bit 解包指令 (权重 7.3→1.95G) + DiT 融合 FP8",
+      "framework": "PyTorch+Triton + Graph",
+      "quantSplit": "BF16(编) / W4A16(编) / Fused-FP8",
+      "totalMs": 1345.1,
+      "modelMs": 1340.8,
+      "fps": 0.743,
+      "vramGB": 12.02,
+      "powerW": 67.8,
+      "tjC": 77.6,
+      "cos": 0.99985,
+      "cosMin": 0.9996,
+      "vbDeg": 0.4,
+      "vbMaxDeg": 3.2,
+      "gtDeg": 1.53,
+      "gtGrip": 0.0203,
+      "jpegRad": 0.079,
+      "tone": "info",
+      "verdict": "极限省显存首选：全场最低 12.02 GB (RSS 17G)"
+    },
+    {
+      "name": "Blackwell MXFP8 (32 元微块缩放)",
+      "plainDesc": "每 32 个元素共享 E8M0 缩放因子的 Blackwell 微块 FP8（通过 TE 运行）",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "quantSplit": "BF16(编) / FP8(编) / TE-MXFP8",
+      "totalMs": 1313.8,
+      "modelMs": 1309.5,
+      "fps": 0.761,
+      "vramGB": 20.52,
+      "powerW": 82.1,
+      "tjC": 78.3,
+      "cos": 0.99988,
+      "cosMin": 0.9998,
+      "vbDeg": 0.36,
+      "vbMaxDeg": 2.73,
+      "gtDeg": 1.51,
+      "gtGrip": 0.0219,
+      "jpegRad": 0.099,
+      "tone": "info",
+      "verdict": "精度全场最高，但慢 FP8 90ms 且显存多占 7 GB"
+    },
+    {
+      "name": "主力推荐：v3 全栈 FP8 融合",
+      "plainDesc": "DiT 159 层寄存器融合 FP8 _scaled_mm + Qwen 行级 FP8 + VAE 编译（无 TE 税）",
+      "framework": "PyTorch+Triton + Graph",
+      "quantSplit": "BF16(编) / 行级FP8 / Fused-FP8",
+      "totalMs": 1224.2,
+      "coldMs": 1148,
+      "modelMs": 1219.7,
+      "fps": 0.817,
+      "vramGB": 13.54,
+      "powerW": 84.7,
+      "tjC": 82.4,
+      "cos": 0.99987,
+      "cosMin": 0.9997,
+      "vbDeg": 0.38,
+      "vbMaxDeg": 2.9,
+      "gtDeg": 1.53,
+      "gtGrip": 0.0197,
+      "jpegRad": 0.067,
+      "highlight": true,
+      "tone": "pass",
+      "verdict": "首选近无损主力：全 8-bit 最快最稳且仅 13.5 GB"
+    },
+    {
+      "name": "帕累托最优：v3 混精 NVFP4+FP8",
+      "plainDesc": "仅最大矩阵 in_proj 上 TE 4-bit NVFP4，敏感输出层 attn/mlp_out 保留融合 FP8",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "quantSplit": "BF16(编) / 行级FP8 / NVFP4+FP8",
+      "totalMs": 1060.0,
+      "coldMs": 993,
+      "modelMs": 1055.3,
+      "fps": 0.943,
+      "vramGB": 14.14,
+      "powerW": 80.1,
+      "tjC": 80.8,
+      "cos": 0.99888,
+      "cosMin": 0.9973,
+      "vbDeg": 0.91,
+      "vbMaxDeg": 14.9,
+      "gtDeg": 1.79,
+      "gtGrip": 0.0274,
+      "jpegRad": 0.081,
+      "highlight": true,
+      "tone": "pass",
+      "verdict": "4-bit 帕累托最优：冷态 993 ms 破 1 秒"
+    },
+    {
+      "name": "混精 NVFP4+RHT + 融合 FP8",
+      "plainDesc": "在混精基础上打开 TE 随机阿达玛旋转开关 (disable_rht=False) 验证能否抗离群值",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "quantSplit": "BF16(编) / 行级FP8 / 混精+RHT",
+      "totalMs": 1056.9,
+      "modelMs": 1052.6,
+      "fps": 0.946,
+      "vramGB": 14.14,
+      "powerW": 78.6,
+      "tjC": 79.1,
+      "cos": 0.99888,
+      "cosMin": 0.9973,
+      "vbDeg": 0.91,
+      "vbMaxDeg": 14.9,
+      "gtDeg": 1.79,
+      "gtGrip": 0.0274,
+      "jpegRad": 0.081,
+      "tone": "neutral",
+      "verdict": "证伪：与无 RHT 逐比特一致（TE RHT 仅作用于训练反向）"
+    },
+    {
+      "name": "全 DiT 4-bit NVFP4+RHT + v3",
+      "plainDesc": "DiT 全部 53 块 159 层一律上 TE 4-bit NVFP4 (含 attn/mlp_out)，探 4 步速度极限",
+      "framework": "PyTorch+TE+Triton + Graph",
+      "quantSplit": "BF16(编) / 行级FP8 / 全 NVFP4",
+      "totalMs": 1017.5,
+      "modelMs": 1013.2,
+      "fps": 0.983,
+      "vramGB": 14.4,
+      "powerW": 76.0,
+      "tjC": 78.7,
+      "cos": 0.99808,
+      "cosMin": 0.9954,
+      "vbDeg": 1.15,
+      "vbMaxDeg": 20.98,
+      "gtDeg": 2.02,
+      "gtGrip": 0.0258,
+      "jpegRad": 0.096,
+      "tone": "warn",
+      "verdict": "速度探底对照：只比混精快 42ms，最差单关节跳到 21°"
     }
   ]
 }

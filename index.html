@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090 / 4090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2 / FLUX3-action CoT) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261223e">
+  <link rel="stylesheet" href="styles.css?v=20261224a">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -559,12 +559,13 @@
               <option value="W4A16">W4A16</option>
             </select>
             <select id="flt-engine" class="select-control" style="font-size:0.8rem;">
-              <option value="all">全部推理引擎</option>
-              <option value="TensorRT">TensorRT</option>
+              <option value="all">全部推理框架</option>
+              <option value="TensorRT">TensorRT (纯 TRT)</option>
               <option value="Hybrid TRT+Triton">Hybrid TRT+Triton</option>
-              <option value="Hybrid TE+Triton">Hybrid TE+Triton</option>
-              <option value="PyTorch">PyTorch</option>
-              <option value="TorchAO">TorchAO</option>
+              <option value="PyTorch+Triton">PyTorch+Triton (无 TRT)</option>
+              <option value="PyTorch+TE+Triton">PyTorch+TE+Triton (无 TRT)</option>
+              <option value="TorchAO">TorchAO (无 TRT)</option>
+              <option value="PyTorch">PyTorch (原生)</option>
               <option value="JAX">JAX</option>
               <option value="CANN">CANN</option>
             </select>
@@ -646,7 +647,25 @@
             <div class="card-fold-body">
               <div class="chart-wrap" id="chart-flux3-waterfall"></div>
               <details class="detail-fold" open style="margin-top:10px;">
-                <summary>10 步算子融合与编译优化明细总表（仿 LingBot 12 步口径：改动模块、痛点与做法、端到端 / 纯模型耗时、本步省时与双口径精度）</summary>
+                <summary>核心对比 ①：Thor「不做融合仅量化」vs「量化+融合」vs RTX 3090 / 4090（随顶部步数联动）</summary>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+                  <b>一句话看懂</b>：FLUX3-action 目前所有实测均为 <b>PyTorch 生态（0% TensorRT）</b>。在 Thor（<code>242 GB/s</code> 带宽）上，<b>不做算子融合只做量化</b>反而因杂项核与动态量化堵死带宽（Eager 负优化至 4,736 ms；开仓库默认 <code>compile</code> 仍落后 3090 1.3–2.1×）；叠上手写 Triton 融合与静态图后，4/2/1 步全面反超 3090。术语说明：<b>常驻 (Resident)</b> = 权重一直留在显存里随用随算；<b>卸载 (Offload)</b> = 24G 独显装不下 25.4G 权重，每帧经 PCIe 在 CPU/GPU 间来回搬运。
+                </p>
+                <div class="table-scroll">
+                  <table class="data-table" id="table-flux3-fusion-cmp"></table>
+                </div>
+              </details>
+              <details class="detail-fold" open style="margin-top:8px;">
+                <summary>核心对比 ②：Thor T4000 4 步全精度矩阵横评（11 种量化/精度完整对照 · 均未用 TRT）</summary>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+                  全部 11 种方案均在同一台 Thor T4000（4 步完整 8 帧，8 窗 selftest + 10 轮热稳态）实测：<b>主力首选全栈 FP8</b>（<code>1,224 ms / 13.5 GB / Cos 0.99987</code>，胜自研 INT8 23%）；<b>4-bit 帕累托最优为混精 NVFP4+FP8</b>（<code>1,060 ms 稳 / 993 ms 冷</code>）；<b>极限省显存选 Qwen W4A16</b>（全场最低 <code>12.02 GB</code>）；<code>FP16-mixed</code>、<code>INT8</code> 与 <code>TE RHT</code> 均被实测淘汰。
+                </p>
+                <div class="table-scroll">
+                  <table class="data-table" id="table-flux3-precision-matrix"></table>
+                </div>
+              </details>
+              <details class="detail-fold" style="margin-top:8px;">
+                <summary>展开 10 步算子融合与编译优化明细总表（仿 LingBot 12 步口径：改动模块、痛点与做法、端到端 / 纯模型耗时与精度）</summary>
                 <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
                   <b>核心工程结论</b>：仓库默认 <code>torch.compile + cuda_graphs</code> 在 Thor 上冷编译 188 s 且把 <code>triton_na2d</code> 拖崩至 1,485 ms（总计 3,948 ms 反慢于 Eager）；我们采用 <b>DiT 手写 Triton v3 + 静态图（0 秒编译）+ 寄存器融合 FP8 <code>_scaled_mm</code></b>，配合 <b>VAE <code>na2d nw=1</code> + <code>custom_op</code> 编译</b> 与 <b>Qwen 去 27 处隐性同步 + 行级 FP8 静态桶编译</b>，核数压减 69.4%（13,766 → 4,218 核），显存减半（25.2 → 13.5 GB）。连续 80–85 W 满载下热稳态存在约 6.5% 温控降频（冷态第 9 步 1,148 ms、第 10 步 993 ms）。
                 </p>
@@ -1067,10 +1086,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261223e"></script>
-  <script src="js/engine.js?v=20261223e"></script>
-  <script src="js/charts.js?v=20261223e"></script>
-  <script src="js/app.js?v=20261223e"></script>
+  <script src="js/data.js?v=20261224a"></script>
+  <script src="js/engine.js?v=20261224a"></script>
+  <script src="js/charts.js?v=20261224a"></script>
+  <script src="js/app.js?v=20261224a"></script>
 </body>
 </html>
 

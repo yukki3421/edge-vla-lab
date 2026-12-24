@@ -56,19 +56,22 @@
   }
 
   function shortRunLabel(r, maxLen) {
+    const lim = maxLen || 30;
+    if (r.shortLabel) {
+      return r.shortLabel.length > lim ? r.shortLabel.slice(0, lim - 1) + '…' : r.shortLabel;
+    }
     const raw = `${shortPlatform(r.platformLabel, r.hwId)} · ${shortScheme(r.scheme)}`;
-    const lim = maxLen || 28;
     return raw.length > lim ? raw.slice(0, lim - 1) + '…' : raw;
   }
 
   function pickBalancedRuns(valid, maxRows) {
     if (!valid || valid.length <= maxRows) return valid || [];
     const tagRank = t => {
-      if (t === 'best' || t === 'recommended_stable' || t === 'best_desktop' || t === 'baseline_cloud' || t === 'int8_best') return 0;
-      if (t === 'baseline_graph' || t === 'baseline' || t === 'cross_compare') return 1;
+      if (t === 'best' || t === 'recommended_stable' || t === 'recommended' || t === 'best_desktop' || t === 'baseline_cloud' || t === 'int8_best') return 0;
+      if (t === 'baseline_graph' || t === 'baseline' || t === 'cross_compare' || t === 'measured' || t === 'step_endpoint') return 1;
       if (t === 'opt_step') return 4;
-      if (t === 'antipattern') return 3;
-      return 2;
+      if (t === 'antipattern') return 2;
+      return 3;
     };
     const hwOrder = [];
     const groups = new Map();
@@ -420,7 +423,7 @@
     const valid = (runs || []).filter(r => typeof r.totalMs === 'number' && r.totalMs > 0 && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无延迟实测数据');
 
-    const rows = pickBalancedRuns(valid, 12);
+    const rows = pickBalancedRuns(valid, valid.length <= 18 ? 18 : 14);
     const rowH = 27;
     const W = 616;
     const m = { t: 26, r: 44, b: valid.length > rows.length ? 28 : 20, l: 224 };
@@ -670,7 +673,7 @@
     const valid = (runs || []).filter(r => typeof r.memPeakGB === 'number' && r.memPeakGB > 0 && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无显存 / 统一内存实测记录');
 
-    const rows = pickBalancedRuns(valid, 12);
+    const rows = pickBalancedRuns(valid, valid.length <= 18 ? 18 : 14);
     const rowH = 28;
     const W = 600;
     const m = { t: 24, r: 108, b: 18, l: 215 };
@@ -709,7 +712,7 @@
     const valid = (runs || []).filter(r => (typeof r.cpuCoresUsed === 'number' || typeof r.gpuUtil === 'number') && r.tag !== 'bug');
     if (!valid.length) return emptyState(container, '暂无 CPU 核数 / GPU 利用率实测记录');
 
-    const rows = pickBalancedRuns(valid, 12);
+    const rows = pickBalancedRuns(valid, valid.length <= 18 ? 18 : 14);
     const rowH = 28;
     const W = 600;
     const m = { t: 24, r: 20, b: 18, l: 215 };
