@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261225v5', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261225v6', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -510,8 +510,8 @@
     },
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
-      badge: '4步 688ms 反超4090 · 四框架实测完胜',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：<b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>（13.77 GB / 最大关节差 2.57°）；<b>4 步无跳块 Smooth-NVFP4</b> 压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（冷 821 ms，11.16 GB，77W 追平 450W 4090）</b>；叠加双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，GT 1.63°，反超 450W 4090 19%）</b>。同机四框架实测全面领先 <b>TensorRT 10.16</b>（单块慢 1.34×–6.5×）、<b>SGLang 1.0.1</b>（2,067 ms 且不支持视觉 CoT）与 <b>Nunchaku v1.2.1</b>（sm_110a ISA 阻断，移植 SVDQuant r=32 为 1,089 ms）。'
+      badge: '4步 688ms 胜3090/4090 · 四框架实测完胜',
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：Thor <b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>；<b>4 步无跳块</b>压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（11.16 GB，77W 追平 450W 4090）</b>；叠双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，反超 450W 4090 19%）</b>。即便在自有 <b>RTX 3090 (24G)</b> 上跑满我方同款 <b>v4 融合 Triton INT8 引擎</b>（4 步从同事 1,690 ms 暴压至 <b>940.7 ms / DBCache 758.5 ms / 2 步 496.7 ms / 1 步 279.8 ms</b>，全常驻仅 13.8 GB），77 W Thor 在 4 步仍快过 345 W 3090 约 10%（能效高 <b>5×</b>）；且同机四框架横评全面胜出 <b>TensorRT 10.16</b>、<b>SGLang 1.0.1</b>（2,067 ms 无视觉 CoT）与 <b>Nunchaku v1.2.1</b>（sm_110a 阻断）。'
     }
   };
 
@@ -539,7 +539,7 @@
   }
 
   function sourceTagPill(sourceTag) {
-    if (sourceTag === 'thor_measured') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-pass);color:var(--color-pass);border:1px solid var(--border-pass);">亲测</span>';
+    if (sourceTag === 'thor_measured' || sourceTag === 'measured') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-pass);color:var(--color-pass);border:1px solid var(--border-pass);">亲测</span>';
     if (sourceTag === 'colleague') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-warn);color:var(--color-warn);border:1px solid var(--border-warn);">同事汇报</span>';
     if (sourceTag === 'readme_ref') return '<span style="display:inline-block;margin-left:4px;font-size:0.65rem;padding:0 5px;border-radius:4px;background:var(--bg-neutral);color:var(--text-secondary);border:1px solid var(--border-neutral);">README参照</span>';
     return '';
@@ -1501,8 +1501,8 @@
         if (ffcTbl && DATA.flux3FusionCompare) {
           const stepNum = (state.fltSteps === '4' || state.fltSteps === '2' || state.fltSteps === '1') ? Number(state.fltSteps) : null;
           const rowsCmp = stepNum ? DATA.flux3FusionCompare.filter(x => x.steps === stepNum) : DATA.flux3FusionCompare;
-          const grpBadge = g => g === 'thor_fused' ? 'badge-pass' : (g === 'thor_nofusion' ? 'badge-fail' : ((g === 'thor_trt' || g === 'thor_framework') ? 'badge-warn' : 'badge-neutral'));
-          const grpTxt = g => g === 'thor_fused' ? '量化+融合' : (g === 'thor_nofusion' ? '仅量化/无融合' : (g === 'thor_trt' ? 'TRT 单块实测' : (g === 'thor_framework' ? '社区框架实测' : '桌面卡对照')));
+          const grpBadge = g => g === 'thor_fused' ? 'badge-pass' : (g === 'thor_nofusion' ? 'badge-fail' : ((g === 'thor_trt' || g === 'thor_framework') ? 'badge-warn' : (g === 'desktop_fused' ? 'badge-info' : 'badge-neutral')));
+          const grpTxt = g => g === 'thor_fused' ? 'Thor 量化+融合' : (g === 'thor_nofusion' ? 'Thor 仅量化/无融合' : (g === 'thor_trt' ? 'TRT 单块实测' : (g === 'thor_framework' ? '社区框架实测' : (g === 'desktop_fused' ? '3090 同款融合亲测' : '桌面卡基线'))));
           ffcTbl.innerHTML = `
             <thead><tr>
               <th>步数</th><th>分组</th><th>平台 / 来源</th><th>推理框架</th><th>配置方案</th>
@@ -1585,7 +1585,7 @@
         if (fcTbl && DATA.flux3ColleagueCompare) {
           fcTbl.innerHTML = `
             <thead><tr>
-              <th>去噪步数</th><th>同事 RTX 3090 最优</th><th>同事 Thor T4000 最优</th>
+              <th>去噪步数</th><th>RTX 3090（同事基线 ｜ 我方亲测融合 INT8）</th><th>同事 Thor T4000 最优</th>
               <th>我方 Thor 全栈 FP8（纯模型）</th><th>我方 Thor 4-bit / 极限（纯模型）</th>
               <th>较同事 Thor 提速</th><th>精度与鲁棒性说明 (8窗 GT / vs BF16 / JPEG)</th>
             </tr></thead>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090 / 4090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2 / FLUX3-action CoT) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261225v5">
+  <link rel="stylesheet" href="styles.css?v=20261225v6">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -649,9 +649,9 @@
             <div class="card-fold-body">
               <div class="chart-wrap" id="chart-flux3-waterfall"></div>
               <details class="detail-fold" open style="margin-top:10px;">
-                <summary>核心对比 ①：Thor 四框架实测横评（自研 Triton v4 vs TensorRT 10.16 vs SGLang 1.0.1 vs Nunchaku v1.2.1）&amp; RTX 3090 / 4090</summary>
+                <summary>核心对比 ①：Thor 四框架实测横评（Triton v4 vs TRT 10.16 vs SGLang 1.0.1 vs Nunchaku）&amp; 自有 RTX 3090 同款融合亲测 / RTX 4090</summary>
                 <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
-                  <b>一句话看懂</b>：FLUX3-action 在 Thor（<code>242 GB/s</code> 带宽）上，<b>不做算子融合只做量化</b>反而因杂项核与动态量化堵死带宽（Eager 负优化至 4,736 ms；仓库 <code>compile</code> 仍落后 3090 1.3–2.1×）；同机横评三大开源/官方框架均显著落后于我方自研 Triton v4：① <b>TensorRT 10.16</b> 单块 FP8 <code>10.20 ms</code> / NVFP4 <code>34.30 ms</code>（远慢于我方 <code>5.29 ms</code>）；② <b>SGLang 1.0.1</b> 原生 <code>Flux3ActionPipeline</code> 实测全 159 层 FP8r + Graph 需 <code>2,067 ms</code>（且不支持视觉 CoT，<code>mlp_out</code> 行级 FP8 回退至 <code>63.7 TFLOPS</code> 慢于 BF16）；③ <b>Nunchaku v1.2.1</b> 在 <code>sm_110a</code> 被 <code>ptxas</code> 指令集阻断（无 ARM 轮子、硬编码 <code>sm_120a</code>），将其核心 <b>SVDQuant (r=32)</b> 算法移植到我方原生 NVFP4 引擎实测 <code>1,088.5 ms</code>（多付 +257.8 ms HBM 税）。而我方 <b>v4 13 静态图 + Smooth-NVFP4</b> 无跳块达 <code>852 ms</code> 追平 450W 4090，叠静态图 DBCache 达 <code>731.1 ms</code>（敏感块 FP8）与 <code>687.5 ms</code>（全块 1.46 FPS，反超 4090 19%）。
+                  <b>一句话看懂</b>：FLUX3-action 在 Thor（<code>242 GB/s</code> 带宽）上，<b>不做算子融合只做量化</b>会因动态量化与杂项核堵死带宽（Eager 负优化至 4,736 ms；仓库 <code>compile</code> 仍落后 3090 1.3–2.1×）；同机横评三大框架（<b>TRT 10.16</b> NVFP4 慢 6.5×、<b>SGLang 1.0.1</b> <code>2,067 ms</code> 无视觉 CoT、<b>Nunchaku v1.2.1</b> <code>sm_110a</code> 阻断 / 移植 SVDQuant <code>1,089 ms</code>）均显著落后于我方自研 Triton v4。更关键的是，我们也在自有 <b>RTX 3090 (24G)</b> 上跑满同款 <b>v4 融合 INT8 引擎</b>（4 步从同事 1,690 ms 暴压至 <code>940.7 ms</code>、DBCache <code>758.5 ms</code>、2 步 <code>496.7 ms</code>、1 步 <code>279.8 ms</code>，显存仅 <code>13.8 GB</code> 零卸载），但 4 步下 <b>77 W Thor v4</b>（无跳块 <code>852.1 ms</code> / DBCache <code>687.5 ms</code>）仍比 <b>345 W 3090</b> 快 <b>10%</b>、能效高 <b>5×</b>！
                 </p>
                 <div class="table-scroll">
                   <table class="data-table" id="table-flux3-fusion-cmp"></table>
@@ -1088,10 +1088,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261225v5"></script>
-  <script src="js/engine.js?v=20261225v5b"></script>
-  <script src="js/charts.js?v=20261225v5"></script>
-  <script src="js/app.js?v=20261225v5"></script>
+  <script src="js/data.js?v=20261225v6"></script>
+  <script src="js/engine.js?v=20261225v6"></script>
+  <script src="js/charts.js?v=20261225v6"></script>
+  <script src="js/app.js?v=20261225v6"></script>
 </body>
 </html>
 
