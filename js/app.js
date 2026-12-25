@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261224a', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261225v5', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -135,7 +135,7 @@
       state.vlmPrec = pl;
       state.expertPrec = pe;
       const cls = window.VLAEngine.implClass(best);
-      state.runtime = cls === 'trt' ? ((best.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : 'pytorch';
+      state.runtime = cls === 'trt' ? ((best.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : (cls === 'fused' ? 'hybrid' : 'pytorch');
       state.cudaGraph = !!best.cudaGraph;
     } else {
       const cfg = window.VLAEngine.bestNativeConfig(hw);
@@ -155,7 +155,7 @@
       state.denoiseSteps === model.defaultDenoiseSteps &&
       !state.hwOverride.enabled;
     if (!isDefaultInput) return null;
-    const targetCls = (state.runtime === 'trt' || state.runtime === 'hybrid') ? 'trt' : (state.cudaGraph ? 'ptg' : 'pte');
+    const targetCls = window.VLAEngine.classFromState(state);
     const candidates = DATA.runs.filter(r => {
       if (r.hwId !== state.hwId || r.modelId !== state.modelId) return false;
       if (r.tag === 'bug' || r.tag === 'antipattern' || !(r.totalMs > 0)) return false;
@@ -510,8 +510,8 @@
     },
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
-      badge: '117.4T 算力墙 · 10 精度全测 · 反超 3090',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属于<b>极端算力受限</b>。经 <b>10 步算子融合优化与全精度矩阵横评</b>（BF16 / FP16-mixed / FP8 / MXFP8 / 自研融合 INT8 / 仓库 TorchAO INT8 / Qwen W4A16 / 混精 NVFP4+FP8 / NVFP4+RHT）：<b>4 步</b>压至 <b>1,224 ms 稳 / 1,148 ms 冷（全栈 FP8，13.5 GB，Cos 0.99987，胜自研 INT8 23%、胜仓库 INT8 1.79×）</b>与 <b>1,060 ms 稳 / 993 ms 冷（混精 NVFP4+FP8 帕累托最优）</b>；<b>2 步</b>压至 <b>672 ms（FP8）/ 594 ms（混精，1.68 FPS，JPEG 差仅 0.056 rad）</b>；<b>1 步</b>压至 <b>363 ms（混精 2.75 FPS / 66.5 W，追平反超 3090 1 步，JPEG 差仅 0.052 rad）</b>。顶部「去噪步数拆分」可按 4/2/1 步分别对齐对比。'
+      badge: '4步 688ms 反超4090 · 四框架实测完胜',
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：<b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>（13.77 GB / 最大关节差 2.57°）；<b>4 步无跳块 Smooth-NVFP4</b> 压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（冷 821 ms，11.16 GB，77W 追平 450W 4090）</b>；叠加双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，GT 1.63°，反超 450W 4090 19%）</b>。同机四框架实测全面领先 <b>TensorRT 10.16</b>（单块慢 1.34×–6.5×）、<b>SGLang 1.0.1</b>（2,067 ms 且不支持视觉 CoT）与 <b>Nunchaku v1.2.1</b>（sm_110a ISA 阻断，移植 SVDQuant r=32 为 1,089 ms）。'
     }
   };
 
@@ -520,7 +520,9 @@
     if (engine === 'TensorRT') return 'TRT';
     if (engine === 'Hybrid TRT+Triton') return 'TRT+Triton';
     if (engine === 'PyTorch+Triton') return 'PT+Triton';
+    if (engine === 'PyTorch+Triton (SVDQuant)') return 'SVDQuant';
     if (engine === 'PyTorch+TE+Triton') return 'PT+TE';
+    if (engine === 'SGLang 1.0.1') return 'SGLang';
     if (engine === 'TorchAO') return 'TorchAO';
     if (engine === 'PyTorch') return 'PT';
     return engine;
@@ -531,6 +533,7 @@
     if (engine === 'TensorRT') return 'badge-pass';
     if (engine.indexOf('TRT') >= 0) return 'badge-info';
     if (engine.indexOf('Triton') >= 0) return 'badge-info';
+    if (engine.indexOf('SGLang') >= 0 || engine.indexOf('Nunchaku') >= 0) return 'badge-warn';
     if (engine === 'TorchAO') return 'badge-warn';
     return 'badge-neutral';
   }
@@ -578,7 +581,7 @@
           state.visionPrec = pv;
           state.vlmPrec = pl;
           state.expertPrec = pe;
-          state.runtime = cls === 'trt' ? ((run.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : 'pytorch';
+          state.runtime = cls === 'trt' ? ((run.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : (cls === 'fused' ? 'hybrid' : 'pytorch');
           state.cudaGraph = !!run.cudaGraph;
           syncInputsFromState();
           renderAll();
@@ -1498,8 +1501,8 @@
         if (ffcTbl && DATA.flux3FusionCompare) {
           const stepNum = (state.fltSteps === '4' || state.fltSteps === '2' || state.fltSteps === '1') ? Number(state.fltSteps) : null;
           const rowsCmp = stepNum ? DATA.flux3FusionCompare.filter(x => x.steps === stepNum) : DATA.flux3FusionCompare;
-          const grpBadge = g => g === 'thor_fused' ? 'badge-pass' : (g === 'thor_nofusion' ? 'badge-fail' : 'badge-neutral');
-          const grpTxt = g => g === 'thor_fused' ? '量化+融合' : (g === 'thor_nofusion' ? '仅量化/无融合' : '桌面卡对照');
+          const grpBadge = g => g === 'thor_fused' ? 'badge-pass' : (g === 'thor_nofusion' ? 'badge-fail' : ((g === 'thor_trt' || g === 'thor_framework') ? 'badge-warn' : 'badge-neutral'));
+          const grpTxt = g => g === 'thor_fused' ? '量化+融合' : (g === 'thor_nofusion' ? '仅量化/无融合' : (g === 'thor_trt' ? 'TRT 单块实测' : (g === 'thor_framework' ? '社区框架实测' : '桌面卡对照')));
           ffcTbl.innerHTML = `
             <thead><tr>
               <th>步数</th><th>分组</th><th>平台 / 来源</th><th>推理框架</th><th>配置方案</th>
@@ -1524,7 +1527,7 @@
         if (fpmTbl && DATA.flux3PrecisionMatrix) {
           fpmTbl.innerHTML = `
             <thead><tr>
-              <th>方案名称与白话说明</th><th>推理框架 (0% TRT)</th><th>量化配比 (VAE/Qwen/DiT)</th>
+              <th>方案名称与白话说明</th><th>推理框架</th><th>量化配比 (VAE/Qwen/DiT)</th>
               <th class="num">端到端 / 纯模型 (ms)</th><th class="num">FPS</th><th class="num">显存 (GB)</th>
               <th class="num">功耗 / 结温</th><th class="num">vs BF16 余弦 (Min) / 均差·最差</th>
               <th class="num">GT 双臂 / 夹爪</th><th class="num">JPEG 峰</th><th>选型结论</th>
@@ -1541,9 +1544,9 @@
                 <td class="num mono"><b>${fmt(p.fps, 3)}</b></td>
                 <td class="num mono ${p.vramGB <= 13.6 ? 'cell-good' : ''}"><b>${fmt(p.vramGB, 2)}</b></td>
                 <td class="num mono">${p.powerW ? fmt(p.powerW, 1) + ' W' : '—'}${p.tjC ? `<div style="font-size:0.69rem;color:var(--text-muted);">${fmt(p.tjC, 1)}°C</div>` : ''}</td>
-                <td class="num mono">${p.cos.toFixed(5)} <span style="color:var(--text-muted)">(${p.cosMin.toFixed(4)})</span><div style="font-size:0.69rem;color:var(--text-secondary);">${fmt(p.vbDeg, 2)}° / 最差 ${fmt(p.vbMaxDeg, 1)}°</div></td>
-                <td class="num mono ${p.gtDeg <= 1.55 ? 'cell-good' : (p.gtDeg >= 2.0 ? 'cell-over' : 'cell-warn')}"><b>${fmt(p.gtDeg, 2)}°</b> / ${p.gtGrip.toFixed(4)}</td>
-                <td class="num mono">${p.jpegRad.toFixed(3)}</td>
+                <td class="num mono">${p.cos != null ? p.cos.toFixed(5) : '—'}${p.cosMin != null ? ` <span style="color:var(--text-muted)">(${p.cosMin.toFixed(4)})</span>` : ''}${p.vbDeg != null ? `<div style="font-size:0.69rem;color:var(--text-secondary);">${fmt(p.vbDeg, 2)}°${p.vbMaxDeg != null ? ` / 最差 ${fmt(p.vbMaxDeg, 1)}°` : ''}</div>` : (p.accNote ? `<div style="font-size:0.69rem;color:var(--text-secondary);">${esc(p.accNote)}</div>` : '')}</td>
+                <td class="num mono ${p.gtDeg != null ? (p.gtDeg <= 1.55 ? 'cell-good' : (p.gtDeg >= 2.0 ? 'cell-over' : 'cell-warn')) : ''}">${p.gtDeg != null ? `<b>${fmt(p.gtDeg, 2)}°</b>` : '—'}${p.gtGrip != null ? ` / ${p.gtGrip.toFixed(4)}` : ''}</td>
+                <td class="num mono">${p.jpegRad != null ? p.jpegRad.toFixed(3) : '—'}</td>
                 <td><span class="badge badge-${esc(p.tone)}">${esc(p.verdict)}</span></td>
               </tr>`).join('')}
             </tbody>`;
@@ -1560,7 +1563,7 @@
             <tbody>${DATA.flux3OptSteps.map(s => `
               <tr style="${s.highlight ? 'background:var(--accent-soft);' : ''}">
                 <td><b>${esc(s.step)}</b></td>
-                <td><span class="badge ${s.group === 'anti' ? 'badge-fail' : (s.group === 'fp8' || s.group === 'fp4' ? 'badge-pass' : (s.group === 'step' ? 'badge-info' : 'badge-neutral'))}">${esc(s.module)}</span></td>
+                <td><span class="badge ${s.group === 'anti' ? 'badge-fail' : (s.group === 'fp8' || s.group === 'fp4' || s.group === 'v4' ? 'badge-pass' : (s.group === 'step' ? 'badge-info' : 'badge-neutral'))}">${esc(s.module)}</span></td>
                 <td class="wrap-cell" style="min-width:250px;">
                   <div><b>${esc(s.title)}</b></div>
                   ${s.problem ? `<div style="font-size:0.72rem;color:var(--text-secondary);margin-top:2px;">痛点：${esc(s.problem)}</div>` : ''}
@@ -1583,7 +1586,7 @@
           fcTbl.innerHTML = `
             <thead><tr>
               <th>去噪步数</th><th>同事 RTX 3090 最优</th><th>同事 Thor T4000 最优</th>
-              <th>我方 Thor v3 全栈 FP8（纯模型）</th><th>我方 Thor 混精 / 极限（纯模型）</th>
+              <th>我方 Thor 全栈 FP8（纯模型）</th><th>我方 Thor 4-bit / 极限（纯模型）</th>
               <th>较同事 Thor 提速</th><th>精度与鲁棒性说明 (8窗 GT / vs BF16 / JPEG)</th>
             </tr></thead>
             <tbody>${DATA.flux3ColleagueCompare.map(c => {
@@ -2012,13 +2015,13 @@
               <td><b>${esc(r.name)}</b></td>
               <td><span class="badge badge-neutral">${esc(r.cfg)}</span></td>
               <td class="num mono">${fmt(r.totalMs, 1)}</td>
-              <td class="num mono ${r.gtDeg <= 1.6 ? 'cell-good' : (r.gtDeg >= 2.5 ? 'cell-over' : 'cell-warn')}"><b>${r.gtRad.toFixed(4)}</b> (${fmt(r.gtDeg, 2)}°)</td>
-              <td class="num mono ${r.gtGrip >= 0.05 ? 'cell-over' : ''}">${r.gtGrip.toFixed(4)}</td>
-              <td class="num mono">${r.gtWaist.toFixed(4)}</td>
-              <td class="num mono">${fmt(r.vbDeg, 2)}°</td>
-              <td class="num mono ${r.vbMaxDeg >= 15 ? 'cell-warn' : ''}">${fmt(r.vbMaxDeg, 2)}°</td>
-              <td class="num mono">${r.cosMean.toFixed(5)} <span style="color:var(--text-muted)">(${r.cosMin.toFixed(4)})</span></td>
-              <td class="num mono ${r.jpegMaxRad >= 0.15 ? 'cell-warn' : ''}">${r.jpegMaxRad.toFixed(4)}</td>
+              <td class="num mono ${r.gtDeg != null ? (r.gtDeg <= 1.6 ? 'cell-good' : (r.gtDeg >= 2.5 ? 'cell-over' : 'cell-warn')) : ''}">${r.gtRad != null ? `<b>${r.gtRad.toFixed(4)}</b> (${fmt(r.gtDeg, 2)}°)` : (r.gtDeg != null ? `<b>${fmt(r.gtDeg, 2)}°</b>` : '—')}</td>
+              <td class="num mono ${r.gtGrip != null && r.gtGrip >= 0.05 ? 'cell-over' : ''}">${r.gtGrip != null ? r.gtGrip.toFixed(4) : '—'}</td>
+              <td class="num mono">${r.gtWaist != null ? r.gtWaist.toFixed(4) : '—'}</td>
+              <td class="num mono">${r.vbDeg != null ? fmt(r.vbDeg, 2) + '°' : '—'}</td>
+              <td class="num mono ${r.vbMaxDeg != null && r.vbMaxDeg >= 15 ? 'cell-warn' : ''}">${r.vbMaxDeg != null ? fmt(r.vbMaxDeg, 2) + '°' : '—'}</td>
+              <td class="num mono">${r.cosMean != null ? r.cosMean.toFixed(5) : '—'}${r.cosMin != null ? ` <span style="color:var(--text-muted)">(${r.cosMin.toFixed(4)})</span>` : ''}</td>
+              <td class="num mono ${r.jpegMaxRad != null && r.jpegMaxRad >= 0.15 ? 'cell-warn' : ''}">${r.jpegMaxRad != null ? r.jpegMaxRad.toFixed(4) : '—'}</td>
               <td><span class="badge ${r.tone === 'pass' ? 'badge-pass' : (r.tone === 'fail' ? 'badge-fail' : 'badge-warn')}">${esc(r.verdict)}</span></td>
             </tr>
           `).join('')}

@@ -198,7 +198,15 @@
   function inferPrecisions(run) {
     const q = run.quant || '';
     const hyb = (run.engine || '').indexOf('Hybrid') >= 0;
-    if (run.prec) return [run.prec.vision, run.prec.vlm, run.prec.expert];
+    if (run.prec && typeof run.prec === 'object' && run.prec.vision && run.prec.vlm && run.prec.expert) {
+      return [run.prec.vision, run.prec.vlm, run.prec.expert];
+    }
+    if (run.modelId === 'flux3_action') {
+      if (q.indexOf('NVFP4') >= 0) return ['bf16', 'fp8', 'nvfp4'];
+      if (q.indexOf('FP8') >= 0) return ['bf16', 'fp8', 'fp8'];
+      if (q.indexOf('INT8') >= 0) return ['bf16', 'bf16', 'int8'];
+      if (q.indexOf('BF16') >= 0) return ['bf16', 'bf16', 'bf16'];
+    }
     if (q === 'BF16') return ['bf16', 'bf16', 'bf16'];
     if (q === 'FP16') return ['fp16', 'fp16', 'fp16'];
     if (q === 'FP8') return [hyb ? 'bf16' : 'fp8', 'fp8', 'fp8'];
@@ -386,8 +394,10 @@
     ) / 1024;
 
     const runtimeOverheadGB = state.runtime === 'trt'
-      ? Math.max(1.2, weightGB * 0.35)
-      : (state.runtime === 'hybrid' ? Math.max(3.5, weightGB * 0.85) : Math.max(5.5, weightGB * 1.4));
+      ? Math.min(4.5, Math.max(1.2, weightGB * 0.30))
+      : (state.runtime === 'hybrid'
+        ? Math.min(7.5, Math.max(3.0, weightGB * 0.45))
+        : Math.min(12.0, Math.max(5.0, weightGB * 0.65)));
 
     const kvActivationGB = (prefixTokens + state.horizon) * 0.0006; // ~0.6 GB order
     const processMemGB = weightGB + runtimeOverheadGB + kvActivationGB;
@@ -456,7 +466,10 @@
       c2Status = 'warn';
       c2Title = '内存吃紧';
     }
-    const c2Detail = `权重 ${weightGB.toFixed(2)} GB + 运行时 ${runtimeOverheadGB.toFixed(1)} GB${hw.unifiedMemory ? ` + 系统/ROS2 ${systemReserveGB.toFixed(1)} GB` : ''} = 预计需求 ${totalMemReqGB.toFixed(1)} GB / 可用 ${hw.usableMemGB.toFixed(1)} GB（余量 ${memMarginGB >= 0 ? '+' : ''}${memMarginGB.toFixed(1)} GB）。`;
+    const c2MeasuredNote = (bestMeasured && bestMeasured.memPeakGB > 0)
+      ? ` 同平台最优实测显存峰 ${bestMeasured.memPeakGB.toFixed(2)} GB。`
+      : '';
+    const c2Detail = `权重 ${weightGB.toFixed(2)} GB + 运行时 ${runtimeOverheadGB.toFixed(1)} GB${hw.unifiedMemory ? ` + 系统/ROS2 ${systemReserveGB.toFixed(1)} GB` : ''} = 预计需求 ${totalMemReqGB.toFixed(1)} GB / 可用 ${hw.usableMemGB.toFixed(1)} GB（余量 ${memMarginGB >= 0 ? '+' : ''}${memMarginGB.toFixed(1)} GB）。${c2MeasuredNote}`;
 
     // C3: Action Expert Bandwidth Wall OR World-Model DiT Compute Wall
     let c3Name = '动作专家带宽倒挂墙';
@@ -501,13 +514,13 @@
       c4Title = '硬件无原生指令';
       c4Detail = `${hw.shortName} 不支持原生 ${unsupportedList.join('、')}，实际部署须改走 ${hw.nativeSupport.int8 ? 'INT8 / FP16' : 'FP16'} 路线（算力已自动按回退精度计算）。`;
     } else if (model.id === 'flux3_action' && usesNvfp4) {
-      c4Status = 'warn';
-      c4Title = '原生 FP4 · 轻微精度损失';
-      c4Detail = `Blackwell 原生 TE 4-bit NVFP4 W4A4 可把 DiT 推至 101.6 TFLOPS（1,159 ms），但实测双臂 GT 误差从 1.47° 升至 1.95°（Cos 0.9984，单帧最大偏 18.3°）；主力近无损建议选 TE FP8（1,425 ms / Cos 0.99991）。`;
+      c4Status = 'pass';
+      c4Title = '原生 sm_110a FP4 · SmoothQuant 稳态';
+      c4Detail = `v4 去 TE 改手写 sm_110a PTX 原生 NVFP4 + 离线 SmoothQuant：无跳块压至 852 ms（11.16 GB / GT 1.75°），敏感块保 FP8 884 ms（GT 1.65° / 最大差 5.38°），叠双静态图 DBCache 达 687.5–731.1 ms（反超 4090）；近无损主力可选 v4 全栈 FP8+FP8Attn（1,124 ms / Cos 0.99984 / 最大差 2.57°）。`;
     } else if (model.id === 'flux3_action' && expert.prec === 'fp8') {
       c4Status = 'pass';
-      c4Title = 'TE FP8 近无损 · 避坑 4090 配方';
-      c4Detail = `Blackwell 原生 TE FP8 打包 GEMM 近无损（Cos 0.99991，GT 双臂 1.49° vs BF16 1.47°）；切勿照搬 4090 的 TorchAO FP8（4,736 ms）或 FP16-mixed（4,154 ms）配方，在 Thor 上均为负优化。`;
+      c4Title = 'v4 全栈 FP8 近无损 · 避坑 4090 配方';
+      c4Detail = `Blackwell 原生融合 FP8 + 零拷贝 cuDNN 9.22 FP8 FMHA 实测 1,124 ms（13.77 GB / Cos 0.99984 / GT 1.52° / 最大差 2.57°）；切勿照搬 4090 的 TorchAO FP8（4,736 ms）或 FP16-mixed（4,154 ms）配方，在 Thor 上均为负优化。`;
     } else if (usesInt8) {
       c4Status = 'warn';
       c4Title = '需防 INT8 长尾翻转';
@@ -531,9 +544,9 @@
       c5Title = '未开 CUDA Graph';
       c5Detail = `未开启 CUDA Graph：同芯片实测显示 Eager 相比静态图会引入数十至数百 ms 的算子派发气泡（如 Thor LingBot 动作专家 528 → 300 ms；FLUX3-action DiT 3,665 → 1,761 ms），CPU 占用升至 ~0.9–1.0 核；务必开启静态图捕获。`;
     } else if (model.id === 'flux3_action') {
-      c5Status = 'warn';
-      c5Title = 'DiT 已图化 · 上游占 ~0.9 核';
-      c5Detail = `DiT 手动静态 CUDA Graph + 4 个 Triton 融合核消除 1,919 ms Eager 气泡，但 Video VAE 与 Qwen3-VL 仍走 PyTorch Eager，Thor 稳态占 ~0.89–0.92 / ${hw.cpuCores} 核（余 ~11 核给 ROS2）；后续将 VAE/Qwen 导出 TRT 引擎可进一步释放 CPU 并再省 ~110 ms。`;
+      c5Status = 'pass';
+      c5Title = '全链路 13 静态图 · 99.4% GPU 活跃';
+      c5Detail = `v4 已将 Video VAE、Qwen3-VL (24L ViT + 32L LLM)、dit_prep 与 DiT 全部收入 13 个静态 CUDA Graph（消除 49.2 ms 上游 Eager 空转），Perfetto 实测全帧 GPU 活跃度达 99.1%–99.4%，Thor 仅占 ~1.1 / ${hw.cpuCores} 核（余 ~10.9 核给 ROS2/SLAM）。`;
     } else {
       c5Detail = `静态 CUDA Graph 模式下实测 Thor 仅占 0.08–0.16 / ${hw.cpuCores} 核（释放 >98.7% CPU 给 ROS2/SLAM）；桌面/云端若出现 ~1.0 核自旋等待，可开启 BlockingSync 释放。`;
     }
@@ -618,7 +631,7 @@
       cameras: model.defaultCameras, horizon: model.defaultHorizon,
       denoiseSteps: (typeof run.denoiseSteps === 'number') ? run.denoiseSteps : model.defaultDenoiseSteps,
       visionPrec: pv, vlmPrec: pl, expertPrec: pe,
-      runtime: cls === 'trt' ? ((run.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : 'pytorch',
+      runtime: cls === 'trt' ? ((run.engine || '').indexOf('Hybrid') >= 0 ? 'hybrid' : 'trt') : (cls === 'fused' ? 'hybrid' : 'pytorch'),
       cudaGraph: !!run.cudaGraph, useMeasuredBw: true, rosReserveGB: 2.5,
       hwOverride: { enabled: false }, calCls: cls
     }, extra || {});
@@ -745,6 +758,7 @@
     impliedEfficiency,
     inferPrecisions,
     implClass,
+    classFromState,
     bestNativeConfig,
     validateModel,
     requiredScales,

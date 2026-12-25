@@ -1474,8 +1474,8 @@
      ------------------------------------------------------------------------ */
   function renderFluxOptWaterfallChart(container, steps, targetFps) {
     if (!steps || !steps.length) return emptyState(container, '暂无 FLUX3-action 优化阶梯数据');
-    const W = 820, H = 310;
-    const m = { t: 38, r: 122, b: 56, l: 54 };
+    const W = 1040, H = 320;
+    const m = { t: 40, r: 126, b: 58, l: 54 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const n = steps.length;
     const maxMs = Math.max(4100, ...steps.map(s => s.totalMs)) * 1.06;
@@ -1497,11 +1497,12 @@
     svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
 
     const legends = [
-      { c: '#64748b', t: '起点 BF16 Eager' },
-      { c: '#2563eb', t: '第1–5步 无损融合(Triton v3)' },
-      { c: '#0891b2', t: '第6–9步 全栈FP8+VAE/Qwen编译' },
-      { c: '#059669', t: '第10步 混精NVFP4+FP8' },
-      { c: '#7c3aed', t: 'v3 2步甜点(保8帧)' }
+      { c: '#64748b', t: '起点 BF16' },
+      { c: '#2563eb', t: '1-5步 无损融合' },
+      { c: '#0891b2', t: '6-9步 全栈FP8' },
+      { c: '#059669', t: '10步 TE混精' },
+      { c: '#d97706', t: '11-16步 v4 4步极限(688ms反超4090)' },
+      { c: '#7c3aed', t: '2步甜点' }
     ];
     let lx = m.l;
     legends.forEach(lg => {
