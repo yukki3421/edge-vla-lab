@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LingBot-VLA-V2 (6B MoE) · Thor T4000 12 步优化与算子融合交互式拆解</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --card-soft: #f8fafc;
+      --border: #dbe3ef;
+      --border-strong: #c2cfe0;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-bd: #bfdbfe;
+      --cyan: #0891b2;
+      --cyan-soft: #ecfeff;
+      --cyan-bd: #a5f3fc;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --violet-bd: #ddd6fe;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-bd: #fde68a;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-bd: #a7f3d0;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-bd: #fecaca;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #059669, #2563eb);
+      color: #fff;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 13.5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+    .btn-active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .btn-active:hover { background: #047857; border-color: #047857; color: #fff; }
+
+    .wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .kpi-sub { margin-top: 3px; font-size: 12px; color: var(--text-2); }
+    .kpi-val .accent-green { color: var(--green); }
+    .kpi-val .accent-blue { color: var(--blue); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-hd {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbfdff;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--mono);
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-bd);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .card-bd { padding: 16px 18px; }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-2);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill:hover { border-color: var(--blue); color: var(--blue); }
+    .pill.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .pill[data-mod="sched"].active { background: var(--amber); border-color: var(--amber); }
+    .pill[data-mod="vit"].active { background: var(--cyan); border-color: var(--cyan); }
+    .pill[data-mod="vlm"].active { background: var(--violet); border-color: var(--violet); }
+    .pill[data-mod="expert"].active { background: var(--blue); border-color: var(--blue); }
+    .pill[data-mod="lowbit"].active { background: var(--green); border-color: var(--green); }
+
+    /* Interactive 13-step waterfall bar */
+    .ladder-strip {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(84px, 1fr));
+      gap: 7px;
+      overflow-x: auto;
+      padding: 6px 2px 4px;
+    }
+    .step-col {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-soft);
+      padding: 8px 6px 7px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+    .step-col:hover {
+      border-color: var(--blue);
+      transform: translateY(-2px);
+      background: #fff;
+    }
+    .step-col.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+      transform: translateY(-2px);
+    }
+    .step-col.dimmed { opacity: 0.32; }
+    .step-ms {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .bar-track {
+      width: 28px;
+      height: 82px;
+      background: #e9eff7;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column-reverse;
+      overflow: hidden;
+      border: 1px solid #d7e2f0;
+      position: relative;
+    }
+    .target-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 30.1px; /* 250 / 680 * 82 */
+      border-top: 1.5px dashed #dc2626;
+      pointer-events: none;
+      opacity: 0.65;
+    }
+    .bar-seg { width: 100%; transition: height 0.25s ease; }
+    .seg-expert { background: #3b82f6; }
+    .seg-vlm { background: #8b5cf6; }
+    .seg-vit { background: #06b6d4; }
+    .seg-cpu { background: #f59e0b; }
+    .step-col.active .seg-expert { background: #1d4ed8; }
+    .step-code { font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: var(--text); }
+    .step-short {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.25;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 14px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+    .arch-wrap {
+      overflow-x: auto;
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .arch-wrap svg { display: block; width: 100%; min-width: 1020px; height: auto; }
+    .arch-node { cursor: pointer; transition: all 0.2s ease; }
+    .arch-node:hover rect.node-box { filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.16)); }
+    @keyframes pulseStroke {
+      0%, 100% { stroke-opacity: 1; }
+      50% { stroke-opacity: 0.45; }
+    }
+    .hl-pulse { animation: pulseStroke 1.6s ease-in-out infinite; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .step-nav { display: flex; align-items: center; gap: 8px; }
+    .step-header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .tag-vit { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan-bd); }
+    .tag-vlm { background: var(--violet-soft); color: var(--violet); border-color: var(--violet-bd); }
+    .tag-sched { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-bd); }
+    .tag-expert { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-bd); }
+    .tag-lowbit { background: var(--green-soft); color: var(--green); border-color: var(--green-bd); }
+    .tag-global { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+    .code-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 8px;
+    }
+
+    .step-title { margin: 0 0 12px; font-size: 19px; font-weight: 800; line-height: 1.3; }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mini-stat {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .mini-stat .lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .mini-stat .val { font-family: var(--mono); font-size: 13.5px; font-weight: 800; margin-top: 2px; line-height: 1.3; }
+    .mini-stat .sub { font-size: 11px; color: var(--text-2); margin-top: 3px; line-height: 1.35; }
+    .delta-good { color: var(--green); }
+
+    .explain-box {
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .explain-box.pain { background: var(--red-soft); border-color: var(--red-bd); }
+    .explain-box.how { background: var(--blue-soft); border-color: var(--blue-bd); }
+    .explain-box.gain { background: var(--green-soft); border-color: var(--green-bd); }
+    .explain-hd { font-size: 12.5px; font-weight: 800; margin-bottom: 6px; }
+    .explain-box.pain .explain-hd { color: #b91c1c; }
+    .explain-box.how .explain-hd { color: #1d4ed8; }
+    .explain-box.gain .explain-hd { color: #047857; }
+    .explain-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-2); }
+    .explain-list li { margin-bottom: 5px; }
+    .explain-list li:last-child { margin-bottom: 0; }
+    .explain-list code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    .diagram-panel {
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .diagram-panel svg { display: block; width: 100%; min-width: 560px; height: auto; }
+    .diagram-caption {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+
+    .anatomy-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stage-table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; color: var(--text-2); font-weight: 700; position: sticky; top: 0; }
+    td.mono { font-family: var(--mono); }
+    tr.row-click { cursor: pointer; transition: background 0.12s; }
+    tr.row-click:hover { background: #f1f5f9; }
+    tr.row-click.active-row { background: var(--blue-soft); font-weight: 700; }
+
+    .soak-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .soak-box {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .soak-box .k { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .soak-box .v { font-family: var(--mono); font-size: 17px; font-weight: 800; margin-top: 3px; color: var(--text); }
+    .soak-box .s { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+
+    .takeaway-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .takeaway-card {
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .takeaway-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 800; color: var(--text); }
+    .takeaway-card p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .detail-grid { grid-template-columns: 1fr; }
+      .takeaway-grid { grid-template-columns: 1fr; }
+      .soak-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">LB2</div>
+      <div>
+        <h1>LingBot-VLA-V2 (6B MoE) · 12 步端侧优化与算子融合全流程拆解</h1>
+        <p>NVIDIA Jetson AGX Thor T4000 (Blackwell sm_110a · 64GB · 242 GB/s) · Hybrid TensorRT 10.16 + Triton · 业务达标线 &gt;= 4.0 FPS</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-play" class="btn" type="button">自动演示 S0 -&gt; S12</button>
+      <a class="btn" href="flux3-walkthrough.html">查看 FLUX3 16 步拆解</a>
+      <a class="btn" href="index.html">返回 Edge VLA 实测实验台</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Hero KPI summary -->
+  <section class="kpi-grid" aria-label="核心优化总览">
+    <div class="kpi-card">
+      <div class="kpi-label">端到端延迟 / 帧率</div>
+      <div class="kpi-val">673.3 <span style="color:#94a3b8">-&gt;</span> <span class="accent-green">167.2 ms</span></div>
+      <div class="kpi-sub"><strong>5.98 FPS</strong>（纯模型 156.8 ms / 6.38 FPS · 提速 4.03x）</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">单帧 GPU 核数削减</div>
+      <div class="kpi-val">38,656 <span style="color:#94a3b8">-&gt;</span> <span class="accent-blue">6,769</span></div>
+      <div class="kpi-sub">碎核直砍 <strong>82.5%</strong> · 动作专家打包率 99.54%</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CPU 最忙单核占用</div>
+      <div class="kpi-val">93.9% <span style="color:#94a3b8">-&gt;</span> <span class="accent-green">7.6%</span></div>
+      <div class="kpi-sub">12 核均值仅 <strong>1.8%</strong>（释放 &gt;98% CPU 给 ROS2/SLAM）</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">权重 / 核心显存 / 功耗</div>
+      <div class="kpi-val"><span class="accent-blue">5.11 GB</span> / 50.0 W</div>
+      <div class="kpi-sub">显存 5.29 GB · 单帧能耗 26.2 -&gt; <strong>8.4 J (3.16x)</strong></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">跨平台位置 &amp; 60 分钟压测</div>
+      <div class="kpi-val"><span class="accent-green">胜 3090 &amp; A800</span></div>
+      <div class="kpi-sub">60 分钟 <strong>21,414 帧</strong> · 100% 锁满频 1530 MHz · 0 泄漏</div>
+    </div>
+  </section>
+
+  <!-- Section 1: Interactive 13-step Waterfall Selector -->
+  <section class="card">
+    <div class="card-hd">
+      <div class="card-title">
+        <span class="step-badge">STEP 0 - 12</span>
+        点击任意一步查看“改了模型哪块 + 怎么做的融合与量化”（支持键盘左右键切换）
+      </div>
+      <div class="filter-row" id="mod-filters">
+        <button class="pill active" data-mod="all" type="button">全部 13 阶段</button>
+        <button class="pill" data-mod="sched" type="button">全局调度 (Graph)</button>
+        <button class="pill" data-mod="vit" type="button">ViT 视觉塔</button>
+        <button class="pill" data-mod="vlm" type="button">36L VLM (TRT)</button>
+        <button class="pill" data-mod="expert" type="button">动作专家融合 (S3-S9)</button>
+        <button class="pill" data-mod="lowbit" type="button">4-bit &amp; 稠密 FP8 (S10-S12)</button>
+      </div>
+    </div>
+    <div class="card-bd">
+      <div class="ladder-strip" id="ladder-strip"></div>
+      <div class="legend-row">
+        <div class="legend-items">
+          <span class="legend-item"><span class="swatch seg-cpu"></span>CPU 预处理</span>
+          <span class="legend-item"><span class="swatch seg-vit"></span>ViT 视觉塔</span>
+          <span class="legend-item"><span class="swatch seg-vlm"></span>36L VLM 主干</span>
+          <span class="legend-item"><span class="swatch seg-expert"></span>10 步 MoE 动作专家</span>
+          <span class="legend-item"><span style="display:inline-block;width:16px;border-top:2px dashed #dc2626;"></span>业务达标线 250 ms (4.0 FPS)</span>
+        </div>
+        <div>提示：S6 首次突破 4.0 FPS 业务线；S9 为近无损全 FP8 主力（4.96 FPS）；S12 为 5.98 FPS 交付终态</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Interactive Full Model Architecture SVG -->
+  <section class="card">
+    <div class="card-hd">
+      <div class="card-title">
+        <span class="step-badge">MODEL MAP</span>
+        LingBot-VLA-V2 6.25B 全模型数据流解剖（当前步骤改动部位实时高亮 · 点击模块可筛选步骤）
+      </div>
+      <div id="arch-status" style="font-size:12.5px; color:var(--text-2); font-weight:600;"></div>
+    </div>
+    <div class="card-bd">
+      <div class="arch-wrap" id="arch-svg-container"></div>
+    </div>
+  </section>
+
+  <!-- Section 3: Current Step Deep Dive + Dedicated Kernel Fusion X-Ray Diagram -->
+  <section class="detail-grid">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">
+          <span class="step-badge" id="det-badge">S0</span>
+          <span id="det-hd-title">当前步骤工程拆解</span>
+        </div>
+        <div class="step-nav">
+          <button id="btn-prev" class="btn" type="button">&lt; 上一步</button>
+          <button id="btn-next" class="btn btn-primary" type="button">下一步 &gt;</button>
+        </div>
+      </div>
+      <div class="card-bd" id="step-detail-body"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-title">
+          <span class="step-badge" style="background:var(--green-soft);color:var(--green);border-color:var(--green-bd);">KERNEL X-RAY</span>
+          <span id="xray-title">优化前 vs 优化后 · 算子与访存流对比图</span>
+        </div>
+      </div>
+      <div class="card-bd">
+        <div class="diagram-panel" id="xray-svg-container"></div>
+        <div class="diagram-caption" id="xray-caption"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Ultimate Action Expert Layer Anatomy + Full Table + 60-min Soak + INT8 Compare -->
+  <section class="card">
+    <div class="card-hd">
+      <div class="card-title">
+        <span class="step-badge" style="background:var(--violet-soft);color:var(--violet);border-color:var(--violet-bd);">DEEP ANATOMY</span>
+        单层算子拆解、全表对比与 60 分钟满载压测记录
+      </div>
+      <div class="anatomy-tabs">
+        <button class="pill active" id="tab-exp-s12" type="button">S12 单层 Action Expert 核链路 (360层)</button>
+        <button class="pill" id="tab-exp-tbl" type="button">全 13 阶段延迟与硬件资源总表</button>
+        <button class="pill" id="tab-exp-soak" type="button">60 分钟 21,414 帧压测实录</button>
+        <button class="pill" id="tab-exp-int8" type="button">INT8 对照与后续 6.9 FPS 挖潜</button>
+      </div>
+    </div>
+    <div class="card-bd" id="anatomy-panel"></div>
+  </section>
+
+  <!-- Bottom 3 Engineering Laws -->
+  <section class="takeaway-grid">
+    <div class="takeaway-card">
+      <h3>为什么 LingBot 和 FLUX3 走的是不同框架路线？</h3>
+      <p>LingBot 的 VLM（3.63B）是标准稠密前缀 Prefill，适合直接导出 <strong>TensorRT 10.16 静态整图</strong>；而动作专家是 36x32 稀疏 Top-4 MoE + 自定义 AdaRMS，TRT 无法高效表达，因此采用 <strong>Hybrid TRT (VLM) + 自写 Triton (专家) + 三静态 CUDA Graph</strong> 混合架构。</p>
+    </div>
+    <div class="takeaway-card">
+      <h3>为什么 6B MoE 是显著访存带宽受限（单帧仅 3.26 TFLOPs）？</h3>
+      <p>动作专家每步仅 <code>T=51</code> 个 token，但 Top-4 路由每步命中 99.9% 的 32 个专家，10 步必须反复读 10 遍整套权重（最初高达 <code>27.2 GB + 8.55 GB</code>）。靠 S11 <code>sm_110a</code> 4-bit 硬件解包 + S12 原生 FP8 稠密层把总读写量减半，才突破 Thor <code>242 GB/s</code> 带宽上限。</p>
+    </div>
+    <div class="takeaway-card">
+      <h3>真机长期运行验证：60 分钟 21,414 帧零降频零泄漏</h3>
+      <p>第 12 步交付态连续满载 1 小时：均值 <code>166.23 ms</code>（<code>6.016 FPS</code>，最大 <code>170.58 ms</code>，<strong>0 帧超过 250 ms</strong>）、GPU 100% 锁满频 <code>1530 MHz</code>、CUDA 分配显存 <code>Δ0.00 MB</code>、12 核 CPU 均值仅 <code>1.55%</code>，整板仅 <code>54.7 W</code>。</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const STEPS = [
+  {
+    id: 0, code: "S0", short: "BF16 起点",
+    title: "起点：原版 PyTorch BF16 Eager（38,656 碎核把 CPU 顶到 93.9%）",
+    mod: "global", modLabel: "全模型起点", tagClass: "tag-global",
+    targets: ["input", "vit", "vlm", "kv", "expert"],
+    e2e: 673.31, pure: 660.55, fps: 1.49, delta: "基准",
+    weight: "12.75 GB", vram: "12.14 GB", cpu: "8.3% (单核 93.9%)", pwr: "39.0 W (26.2 J)",
+    kernels: "38,656 核", gt: "0.77° / 1.96°", cos: "0.99973", diffA800: "0.034° (底噪)",
+    seg: { cpu: 12.76, vit: 26.88, vlm: 99.19, expert: 528.43 },
+    files: ["原版 PyTorch BF16 Eager (无图/无量化/无融合)"],
+    pain: [
+      "<strong>CPU 派发导致 GPU 长期空等</strong>：10 步 x 36 层动作专家单帧发射约 <code>3.8 万</code> 个细粒度算子（平均单个核仅 <code>7.87 us</code>），Python 循环使单核 ARM CPU 占用达到 <strong>93.9%</strong>",
+      "Perfetto 抓帧实证：动作专家阶段（<code>528.4 ms</code>）GPU 真正干活的时间仅占 <strong>27%–28%</strong>，高达 <strong>228.9 ms</strong> 纯粹是在空等 CPU 派发核；每帧还触发 <code>34,332</code> 次动态显存分配。",
+      "全模型 BF16 权重达 <code>12.75 GB</code>，10 步去噪需反复搬运超过 <code>35 GB</code> 权重，帧率仅 <code>1.49 FPS</code>，远低于业务达标线 <code>4.0 FPS (<=250 ms)</code>。"
+    ],
+    how: [
+      "在 Thor T4000 上建立独立验证集 <code>val_64</code>（固定 <code>golden_noise</code>）与 10 秒稳态基准，同时与云端 A800 BF16 输出及真值 GT 做双口径对齐。",
+      "使用 <code>torch.profiler + PerfettoSQL</code> 对全帧核级时间线做 X 光剖析，锁定三大主战区：① 调度气泡（229 ms）、② 带宽权重读量（VLM + 36x32 MoE + 稠密层）、③ 58.5% 非矩阵乘碎核。"
+    ],
+    gain: [
+      "确认 Thor 与 A800 同跑 BF16 的跨芯片底噪仅 <code>0.034°</code>（余弦 <code>0.99973</code>），GT 双臂误差 <code>0.77° / 1.96°</code>，为全部 12 步优化确立黄金参照系。"
+    ],
+    xrayKind: "s0_eager",
+    xrayTitle: "起点 X 光：38,656 个微秒级碎核如何把 GPU 拖到 27% 有效工作率？",
+    xrayCaption: "在 LingBot-VLA-V2 上，每个算子太小（~7.87 us），Python 发射一个核的时间比 GPU 算完它还长，导致 GPU 时间线上布满长达 228.9 ms 的白色空转气泡。"
+  },
+  {
+    id: 1, code: "S1", short: "双静态图",
+    title: "第 1 步：VLM + 动作专家双静态 CUDA Graph（单步减少 237.9 ms）",
+    mod: "sched", modLabel: "静态图调度优化", tagClass: "tag-sched",
+    targets: ["vlm", "expert"],
+    e2e: 435.38, pure: 424.62, fps: 2.30, delta: "-237.9 ms",
+    weight: "12.75 GB", vram: "12.21 GB", cpu: "1.0% (单核 7.3%)", pwr: "47.2 W (20.5 J)",
+    kernels: "38,656 (双 Graph)", gt: "0.77° / 1.96°", cos: "0.99971", diffA800: "0.034° (无损)",
+    seg: { cpu: 10.76, vit: 27.04, vlm: 95.64, expert: 299.51 },
+    files: ["fast_thor_patch.py :: Dual Static CUDA Graphs"],
+    pain: [
+      "S0 中动作专家 <code>528.4 ms</code> 里有 <code>228.9 ms</code> 纯粹死在 Python 逐核发射和 <code>34,332</code> 次动态显存分配上，最忙单核 CPU 冲到 <code>93.9%</code>，严重挤占机器人 ROS2 / 运控算力。"
+    ],
+    how: [
+      "抓住 VLA 推理序列长度完全固定的结构红利（视觉语言前缀 <code>P = 286</code>、动作后缀 <code>T = 51</code>），分别把 <strong>VLM Prefill</strong> 与 <strong>10 步动作专家</strong> 录制为两张静态 CUDA Graph。",
+      "推理期只需往预分配静态输入槽拷贝一次张量，再发单次 <code>cudaGraphLaunch</code> 整图提交 GPU 执行，彻底绕开 Python 解释器循环与分配器。"
+    ],
+    gain: [
+      "<strong>单步最大降幅：减少 -237.9 ms</strong>动作专家从 <code>528.4 -&gt; 299.5 ms</code>，GPU 打包率从 28% 提升至 <strong>99.2%</strong>",
+      "最忙单核 CPU 从 <strong>93.9% 断崖跌至 7.3%</strong>（12 核均值 <code>1.0%</code>），100% 数学无损（偏差仍为 <code>0.034°</code>）。"
+    ],
+    xrayKind: "s1_dualgraph",
+    xrayTitle: "调度优化：从 38,656 次 Python 发射到双静态 CUDA Graph 整包回放",
+    xrayCaption: "CUDA Graph 录制后，GPU 内部按硬件依赖图连续无缝推进，把 CPU 从 93.9% 彻底解放到 7.3%，但 37,008 个细碎核本身仍然都在跑——这是 S4-S9 算子融合要继续消灭的对象。"
+  },
+  {
+    id: 2, code: "S2", short: "VLM TRT FP8",
+    title: "第 2 步：36 层 VLM 主干转 TensorRT 10.16 FP8 引擎（7.27 -> 3.54 GB）",
+    mod: "vlm", modLabel: "VLM 转 TRT FP8", tagClass: "tag-vlm",
+    targets: ["vlm"],
+    e2e: 386.76, pure: 376.24, fps: 2.59, delta: "-48.6 ms",
+    weight: "9.03 GB", vram: "9.38 GB", cpu: "1.1% (单核 8.2%)", pwr: "46.2 W (17.8 J)",
+    kernels: "VLM 缩至 711 核", gt: "0.77° / 1.97°", cos: "~0.9996", diffA800: "~0.08°",
+    seg: { cpu: 10.52, vit: 27.00, vlm: 50.10, expert: 299.51 },
+    files: ["engines/vlm_fp8.engine (TensorRT 10.16 + ModelOpt calib_32)"],
+    pain: [
+      "<code>3.63B</code> 的 Qwen3-VL-4B 语言主干占全模型 58% 参数，BF16 体积高达 <code>7.27 GB</code>，在 Thor <code>242 GB/s</code> 带宽下光读一遍权重就要 ~30 ms，PyTorch Graph 下耗时 <code>95.6 ms</code>。"
+    ],
+    how: [
+      "对 36 层标准稠密 Transformer 主干使用 NVIDIA ModelOpt（<code>calib_32</code> 校准集）做离线 FP8 量化，导出 ONNX 并编译为静态 <strong>TensorRT 10.16 FP8 引擎</strong>。",
+      "TRT Myelin 编译器将 36 层大网深度融合为仅 <strong>711 个高度优化的 GPU 核</strong>（打包率 <code>98.2%</code>），同时保护敏感投影输出稳定 KV。"
+    ],
+    gain: [
+      "VLM Prefill 耗时直接减半：<code>95.6 -&gt; 50.1 ms</code>（<strong>省 -48.6 ms</strong>），引擎体积从 <code>7.27 -&gt; 3.54 GB</code>。",
+      "核心显存从 <code>12.21 -&gt; 9.38 GB</code>，端到端降至 <code>386.76 ms (2.59 FPS)</code>。"
+    ],
+    xrayKind: "s2_vlm_trt",
+    xrayTitle: "VLM 36 层稠密主干演进：PyTorch BF16 -> TRT 10.16 FP8 -> TRT NVFP4",
+    xrayCaption: "标准稠密 Transformer 是 TensorRT 的主场：直接编译为静态 FP8 引擎把 36 层融成 711 个核，耗时减半且显存直降 3.73 GB。"
+  },
+  {
+    id: 3, code: "S3", short: "MoE 融合 FP8",
+    title: "第 3 步：36x32 路由 MoE 换自写融合 FP8 Triton 核（读量 27.2 -> 13.6 GB）",
+    mod: "expert", modLabel: "MoE 融合 FP8 核", tagClass: "tag-expert",
+    targets: ["expert"],
+    e2e: 356.99, pure: 345.49, fps: 2.80, delta: "-29.8 ms",
+    weight: "7.68 GB", vram: "7.70 GB", cpu: "1.3% (单核 9.0%)", pwr: "45.6 W (16.3 J)",
+    kernels: "37,008 (专家核)", gt: "0.77° / 1.97°", cos: "0.99960", diffA800: "0.119° (前10步 0.05°)",
+    seg: { cpu: 11.50, vit: 26.99, vlm: 50.13, expert: 267.47 },
+    files: ["robby_moe_quant.py :: _moe_gate_up_grouped_q_kernel", "robby_moe_quant.py :: _moe_down_grouped_q_kernel"],
+    pain: [
+      "动作专家 36 层 x 32 个路由专家 BF16 占 <code>2.72 GB</code>；虽然每 token 只选 Top-4，但 <code>T=51 x Top-4 = 204</code> 次路由每步几乎命中 99.9% 的所有专家，<strong>10 步去噪累计要从 HBM 读 27.2 GB 权重</strong>",
+      "而通用 <code>torchao</code> 动态量化每层都要多算极值归约与中间读写，在 Thor 上反慢至 <code>500.8 ms</code>（负优化）。"
+    ],
+    how: [
+      "编写两个专用分组 Triton 核（<code>robby_moe_quant.py</code>）：权重离线逐通道量化为 <code>float8_e4m3fn</code>（体积减半至 <code>1.36 GB</code>）。",
+      "核内直接加载 FP8 权重块并在片上寄存器反量化计算，同时<strong>把 Gate + Up + SiLU + 路由加权合并至核内完成</strong>，零额外中间张量落盘"
+    ],
+    gain: [
+      "10 步 MoE 权重读取流量减半（<code>27.2 -&gt; 13.6 GB</code>），动作专家从 <code>299.5 -&gt; 267.5 ms</code>（省 <code>-29.8 ms</code>）。",
+      "完成全部 FP8 量化后总权重降至 <code>7.68 GB</code>，精度几乎无损（vs A800 余弦 <code>0.99960</code>，前 10 步仅差 <code>0.05°</code>）。",
+      "同时 Perfetto 抓帧揭示下一步主要优化空间：<strong>37,008 个专家核里，非 GEMM 杂项仍占高达 58.5%（170.2 ms）</strong>"
+    ],
+    xrayKind: "s3_moe_fp8",
+    xrayTitle: "分组融合 MoE FP8 核：寄存器反量化 + Gate/Up/SiLU/加权一核通吃",
+    xrayCaption: "由于 T=51 的 Top-4 路由每步几乎激活全部 32 个专家，MoE 是显著带宽受限；手写分组 FP8 核把 10 步权重读量减半，同时彻底避开 torchao 的动态量化税。"
+  },
+  {
+    id: 4, code: "S4", short: "cuDNN SDPA",
+    title: "第 4 步：手写 FP32 注意力换 Blackwell 原生 cuDNN BF16 SDPA（-77.7 ms）",
+    mod: "expert", modLabel: "专家注意力替换", tagClass: "tag-expert",
+    targets: ["expert"],
+    e2e: 279.27, pure: 268.31, fps: 3.58, delta: "-77.7 ms",
+    weight: "7.68 GB", vram: "7.92 GB", cpu: "1.5% (单核 10.6%)", pwr: "45.6 W (12.7 J)",
+    kernels: "33,986 (-4,670)", gt: "0.77° / 1.97°", cos: "0.99961", diffA800: "0.123° (无损)",
+    seg: { cpu: 10.96, vit: 27.00, vlm: 50.10, expert: 191.50 },
+    files: ["fast_thor_patch.py :: cuDNN BF16 SDPA (enable_gqa=True)"],
+    pain: [
+      "原仓库推理代码因为训练用的 <code>flex_attention</code> 不支持矩形 KV Cache（<code>Q=51, KV=337</code>），直接退回到 <code>utils.py:225</code> 手写的 <code>our_eager_attention_forward</code>",
+      "该函数每层先 <code>.float()</code> 转 FP32、再用 <code>einops.repeat</code> 把 8 头 KV 复制 4 份成 32 头，再拆成 FP32 <code>Q@K^T</code> + <code>torch.where</code> + FP32 Softmax + <code>P@V</code> + 上千次 <code>direct_copy</code>，<strong>仅注意力部分就占用 90+ ms</strong>"
+    ],
+    how: [
+      "彻底移除 <code>.float()</code> 强转与 4 倍 KV 复制，全程保持 BF16（整套 KV Cache 体积瞬间减半：<code>84 MB -&gt; 42 MB</code>）。",
+      "每步仅构造 1 次 BF16 加性掩码，显式调用 Blackwell 原生 <code>SDPBackend.CUDNN_ATTENTION</code> 并开启 <strong><code>enable_gqa=True</code></strong>，<strong>单个核合并完成 GQA 广播、QK^T、Mask、Softmax 与 AV</strong>"
+    ],
+    gain: [
+      "注意力微基准降低 <strong>6.3 倍</strong>（<code>85.1 ms -&gt; 13.5 ms</code>），动作专家从 <code>267.5 -&gt; 191.5 ms</code>，<strong>单步减少 -77.7 ms</strong>",
+      "零精度损失（余弦反升至 <code>0.99961</code>，最差帧 <code>0.9983</code>），核数立刻减少 4,670 个。"
+    ],
+    xrayKind: "s4_sdpa",
+    xrayTitle: "注意力 6.3x 加速：手写 FP32 拆碎实现 vs Blackwell 原生 cuDNN GQA SDPA",
+    xrayCaption: "原仓回退代码不仅多做 FP32 转型和 4 倍 KV 内存拷贝，还把注意力拆成十几个 HBM 往返核；换原生 cuDNN GQA SDPA 后单核直通，直接省出 77.7 ms。"
+  },
+  {
+    id: 5, code: "S5", short: "静态 KV 槽",
+    title: "第 5 步：预分配静态 [36, 1, 337, 8, 128] KV 缓冲（消灭 720 次 cat）",
+    mod: "expert", modLabel: "静态 KV 零拷贝", tagClass: "tag-expert",
+    targets: ["kv", "expert"],
+    e2e: 266.90, pure: 256.10, fps: 3.75, delta: "-12.4 ms",
+    weight: "7.68 GB", vram: "7.88 GB", cpu: "1.5% (单核 9.5%)", pwr: "45.7 W (12.2 J)",
+    kernels: "~31,000", gt: "0.77° / 1.97°", cos: "0.99961", diffA800: "0.123° (等价)",
+    seg: { cpu: 10.80, vit: 27.00, vlm: 50.10, expert: 179.30 },
+    files: ["fast_thor_patch.py :: Static KV Ring Buffer [36,1,337,8,128]"],
+    pain: [
+      "原版 <code>handle_kv_cache</code> 在 10 步 x 36 层里每次都调 <code>torch.cat([past_k(286), k(51)])</code>：把 10 步内<strong>保持不变的前 286 个视觉语言 KV 重复分配并整块拷贝 720 次</strong>",
+      "此外 Graph 入口每帧还要对 72 个分散的 KV 张量做 <code>copy_</code>。"
+    ],
+    how: [
+      "初始化时一次性预分配连续静态 BF16 显存槽 <code>[36, 1, 337, 8, 128]</code>（总计仅 42 MB）。",
+      "TRT VLM Prefill 输出直接写进前半槽 <code>[:, :, 0:286]</code>；动作专家 10 步去噪只原地覆写后半槽 <code>[:, :, 286:337]</code>，SDPA 直接以连续视图读 <code>0:337</code>"
+    ],
+    gain: [
+      "100% 数学等价，彻底消灭全部 <strong>720 次 KV <code>torch.cat</code></strong> 与 72 次 Graph 入口拷贝。",
+      "动作专家降至 <code>179.3 ms</code>（省 <code>-12.4 ms</code>），端到端逼近 250 ms 达标线（<code>266.90 ms / 3.75 FPS</code>）。"
+    ],
+    xrayKind: "s5_kvbuf",
+    xrayTitle: "静态 KV 缓冲池：前 286 槽只写一次，后 51 槽原地覆写（省 720 次 cat）",
+    xrayCaption: "把动态拼接改为固定地址分区写入，不仅消灭了 720 次冗余 HBM 拷贝，更为第 6 步 Triton mRoPE 核直接原地写 KV 打通了物理指针。"
+  },
+  {
+    id: 6, code: "S6", short: "合并 QKV+mRoPE",
+    title: "第 6 步：合并 QKV/Shared 权重 + 单核 mRoPE 原地写 KV（首次突破 4 FPS）",
+    mod: "expert", modLabel: "首次达标 >= 4 FPS", tagClass: "tag-expert",
+    targets: ["kv", "expert"],
+    e2e: 243.10, pure: 232.35, fps: 4.11, delta: "-23.8 ms",
+    weight: "7.68 GB", vram: "8.48 GB", cpu: "1.7% (单核 11.3%)", pwr: "47.7 W (11.6 J)",
+    kernels: "~24,000 (-7,000)", gt: "0.77° / 1.97°", cos: "0.99962", diffA800: "0.123° (无损)",
+    seg: { cpu: 10.75, vit: 27.00, vlm: 50.10, expert: 155.50 },
+    files: ["fast_thor_patch.py :: _triton_qkv_mrope_kvwrite_kernel", "fast_thor_patch.py :: _triton_silu_mul_kernel"],
+    pain: [
+      "1) 每层 <code>q_proj / k_proj / v_proj</code> 拆 3 次小 GEMM、Shared <code>gate / up</code> 拆 2 次小 GEMM，每帧白多出 <strong>1,080 次极小矩阵乘</strong>；",
+      "2) 原代码每层重算 <code>cos/sin</code>（360 次/帧），且对 Q/K 做切片、取反、<code>cat</code>、乘加共 ~15 个逐元素核（全帧超 <strong>6,000 个核</strong>）"
+    ],
+    how: [
+      "<strong>离线合并权重</strong>：把 Q/K/V 拼为单个 <code>[6144, 768]</code> 矩阵，Shared <code>gate/up</code> 拼为 <code>[1408, 768]</code> 并配融合核 <code>_triton_silu_mul_kernel</code>。",
+      "<strong>缓存 <code>cos/sin</code></strong>：后缀位置固定，每步只算 1 次（<code>360 -&gt; 10</code> 次/帧）。",
+      "<strong>三合一融合核 <code>_triton_qkv_mrope_kvwrite_kernel</code></strong>（单次仅 <code>12.5 us</code>）：直接从合并 QKV 缓冲读出 Q/K/V，在寄存器内算完 <code>mRoPE</code>，并<strong>直接将 K、V 原地写入静态 KV 缓冲 <code>286:337</code></strong>"
+    ],
+    gain: [
+      "单步直接减少约 <strong>7,000 个细碎核</strong>，动作专家从 <code>179.3 -&gt; 155.5 ms</code>（省 <code>-23.8 ms</code>）。",
+      "<strong>里程碑：端到端 243.10 ms（4.11 FPS），首次达到 &lt;= 250 ms（&gt;= 4.0 FPS）业务达标线</strong>"
+    ],
+    xrayKind: "s6_mrope",
+    xrayTitle: "三合一融合核：合并 QKV 矩阵 + 寄存器 mRoPE + 原地直写静态 KV 缓冲",
+    xrayCaption: "原来 Q/K/V 线性层 + RoPE 切片拼接 + KV 拷入需要 18 个核；融合后变成 1 次合并 GEMM + 1 个 12.5 us 的 Triton 核直写静态 KV 槽，减少 23.8 ms。"
+  },
+  {
+    id: 7, code: "S7", short: "AdaRMS 大合并",
+    title: "第 7 步：36 层 AdaRMS 投影大合并 (1,440 -> 10 次) + 2 个融合归一化核",
+    mod: "expert", modLabel: "AdaRMS 融合 (-1万核)", tagClass: "tag-expert",
+    targets: ["expert"],
+    e2e: 224.10, pure: 213.35, fps: 4.46, delta: "-19.0 ms",
+    weight: "7.68 GB", vram: "8.49 GB", cpu: "1.8% (单核 12.2%)", pwr: "50.3 W (11.3 J)",
+    kernels: "~14,000 (-10,000)", gt: "0.77° / 1.97°", cos: "0.99962", diffA800: "0.123° (无损)",
+    seg: { cpu: 10.75, vit: 27.00, vlm: 50.10, expert: 136.50 },
+    files: ["fast_thor_patch.py :: _triton_ada_rmsnorm_kernel", "fast_thor_patch.py :: _triton_add_ada_rmsnorm_kernel"],
+    pain: [
+      "1) 每层 2 个 <code>AdaRMSNorm</code> 各自跑 <code>gamma(cond)</code>、<code>beta(cond)</code> 两个 <code>M=1</code> 极小 GEMM（全帧 <strong>1,440 次</strong> 吃掉 <code>11.03 ms</code>），但同一步去噪内 36 层输入的 <code>cond</code> 向量完全一样",
+      "2) 每次归一化拆成 FP32 <code>pow/mean/rsqrt/mul/add/cast</code> 约 12 个小核 + 残差 <code>.clone()</code>，全帧累计发射 <strong>8,600+ 个核</strong>"
+    ],
+    how: [
+      "<strong>跨 36 层大合并 GEMM</strong>：离线把 36 层 x 4 个 <code>gamma/beta</code> 拼成一个大矩阵 <code>[110592, 768]</code>，每步去噪开头只算 <strong>1 次 GEMM</strong>（全帧 <strong>1,440 -&gt; 10 次</strong>，一次算出全部 36 层调制参数，省 4.7 ms）",
+      "<strong>2 个微秒级融合归一化核</strong>：写 <code>_triton_ada_rmsnorm_kernel</code> 与融合残差相加的 <code>_triton_add_ada_rmsnorm_kernel</code>（彻底移除 <code>.clone()</code>），全帧 720 次归一化合计仅 <strong>1.62 ms</strong>（单次 <code>2.2 us</code>）"
+    ],
+    gain: [
+      "单步暴力削减约 <strong>10,000 个小核</strong>。动作专家降至 <code>136.5 ms</code>（省 <code>-19.0 ms</code>），端到端跃升至 <code>224.10 ms (4.46 FPS)</code>。",
+      "零精度损失（余弦稳守 <code>0.99962</code>）。"
+    ],
+    xrayKind: "s7_adarms",
+    xrayTitle: "跨层大合并 + 残差归一化融合：1,440 次 M=1 碎 GEMM 压成 10 次",
+    xrayCaption: "同一步去噪的 36 层共享同一个时间步条件 cond：与其每层算 4 次 tiny GEMM，不如步首 1 次大矩阵乘全算完；配合 2.2 us 融合归一化核，一口气减少 1 万个 GPU 核"
+  },
+  {
+    id: 8, code: "S8", short: "ViT 静态图",
+    title: "第 8 步：修复 ViT 每帧 .max().item() 同步停顿 + FastViT 静态图",
+    mod: "vit", modLabel: "ViT 去同步 + 静态图", tagClass: "tag-vit",
+    targets: ["vit"],
+    e2e: 216.73, pure: 206.35, fps: 4.61, delta: "-7.4 ms (CPU回落6.8%)",
+    weight: "7.68 GB", vram: "8.49 GB", cpu: "1.2% (单核 6.8%)", pwr: "51.3 W (11.1 J)",
+    kernels: "13,249 核", gt: "0.77° / 1.97°", cos: "0.99962", diffA800: "0.123° (等价)",
+    seg: { cpu: 10.38, vit: 20.00, vlm: 50.10, expert: 136.50 },
+    files: ["fast_thor_patch.py :: FastViTEmbedPrefix"],
+    pain: [
+      "前 7 步加速后，仍跑 Python Eager 的 ViT 视觉塔把最忙单核 CPU 又拉回到了 <code>12.2%</code>。",
+      "Perfetto 抓出隐蔽真凶：原仓 <code>qwen3vl_in_vla.py:291</code> 因 <code>pos_embeds=None</code> 未写入缓存，每帧触发 <code>grid_thw[:, 1:].max().item()</code> 强行拉起 <code>cudaStreamSynchronize</code>，导致 ViT 阶段有 <strong>40.4%（14.57 ms）GPU 在纯空等</strong>（打包率仅 <code>59.6%</code>）"
+    ],
+    how: [
+      "初始化时针对固定 <code>256x256</code> 相机分辨率一次性预计算并缓存 <code>pos_embeds / cu_seqlens / max_seqlen</code>，推理传入 <code>grid_thw=None</code> 消除同步。",
+      "将 24 层 ViT + 4x Merger + 词嵌入组装整体录制进第 3 张静态图 <code>FastViTEmbedPrefix</code>，并在 CPU 侧按 <code>lang_masks</code> 缓存 <code>position_ids</code>。"
+    ],
+    gain: [
+      "ViT 耗时从 <code>27.0 -&gt; 20.0 ms</code>（省 <code>-7.4 ms</code>），ViT GPU 打包率从 <code>59.6%</code> 提升至 <strong>96.6%</strong>",
+      "最忙单核 CPU 从 <code>12.2%</code> 再次压回 <strong>6.8%</strong>，全模型视觉+语言+动作三段均进入静态 CUDA Graph 时代。"
+    ],
+    xrayKind: "s8_vit",
+    xrayTitle: "ViT 拔同步：一行 .max().item() 如何造成 40.4% GPU 空等？",
+    xrayCaption: "隐式 .item() 会让 GPU 停工等待 CPU 读回一个整数；预计算固定分辨率元数据并录进 FastViTEmbedPrefix 静态图后，ViT 打包率直冲 96.6%。"
+  },
+  {
+    id: 9, code: "S9", short: "融合 Router (主力)",
+    title: "第 9 步 (近无损全 FP8 主力)：Triton 融合 Router Top-4 + 自清零 Epilogue",
+    mod: "expert", modLabel: "全 FP8 近无损主力 (4.96 FPS)", tagClass: "tag-expert",
+    targets: ["expert"],
+    e2e: 201.46, pure: 191.11, fps: 4.96, delta: "-15.3 ms (-82.5% 核)",
+    weight: "7.68 GB", vram: "8.46 GB", cpu: "1.6% (单核 7.6%)", pwr: "52.9 W (10.7 J)",
+    kernels: "6,769 (-82.5%)", gt: "0.77° / 1.97°", cos: "0.99961", diffA800: "0.124° (前10步 0.05°)",
+    seg: { cpu: 10.35, vit: 20.00, vlm: 50.20, expert: 121.30 },
+    files: ["fast_thor_patch.py :: _router_multi_cta_kernel", "fast_thor_patch.py :: _epilogue_self_clean_kernel"],
+    pain: [
+      "第 8 步后 Perfetto 审计显示：每层 MoE 的路由选 Top-4 和尾处理清零仍分散为 <strong>18 个细碎核</strong>（FP32转型、gate线性层、sigmoid、加bias、bitonicSort、gather、归一化、缩放、2次清零、原子打包、加Shared、加残差等），360 层合计 <strong>6,480 核 / 18.6 ms</strong>"
+    ],
+    how: [
+      "<strong>18 核压 2 核（合计仅 3.38 ms）</strong>：",
+      "1) <code>_router_multi_cta_kernel[(4,)]</code>（<code>7.67 us</code>/次）：4 个 CTA 并行算 TF32 <code>[16, 32]</code> 分数，留在寄存器内完成 <code>sigmoid + bias</code>、<strong>4 轮寄存器 argmax 选 Top-4</strong>、归一化缩放并 <code>atomic_add</code> 写入专家队列；",
+      "2) <code>_epilogue_self_clean_kernel[(51,)]</code>（<code>1.71 us</code>/次）：完成 <code>hidden += (moe.bf16 + shared)</code>，同时顺手把 <code>moe_out_f32 / moe_counts</code> 写零供下一层直接复用",
+      "<strong>关键排坑</strong>：Blackwell <code>sm_110</code> 编译器会把无数据依赖的写零 <code>st.global(0.0)</code> 乱序提前到 <code>ld.global</code> 之前（曾导致余弦掉至 0.9898），在加载计算与写零间加 <code>tl.debug_barrier()</code> 后误差归零（<code>0.00000000</code>）"
+    ],
+    gain: [
+      "全帧核数从起点 <strong>38,656 压至 6,769（削减 82.5%）</strong>，专家内 <code>direct_copy</code> 压到几乎归零（<code>0.05 ms</code>）。",
+      "达成<strong>全 FP8 近无损主力态：201.46 ms / 4.96 FPS</strong>（纯模型 <code>191.11 ms</code>），6 步算子融合累计减少 <strong>155.5 ms</strong> 而几乎零掉点（余弦 <code>0.99961</code>，前 10 步仅差 <code>0.05°</code>）"
+    ],
+    xrayKind: "s9_router",
+    xrayTitle: "18 碎核合 2 核 + sm_110 编译器乱序写零 tl.debug_barrier() 排坑",
+    xrayCaption: "把排序、路由、打包、残差与清零全部收进 2 个微秒核，彻底清扫完动作专家里的非 GEMM 杂项；自清零前必须加 tl.debug_barrier() 锁住内存顺序。"
+  },
+  {
+    id: 10, code: "S10", short: "VLM NVFP4",
+    title: "第 10 步：VLM 主干切 TensorRT 4-bit NVFP4 引擎（破 5 FPS）",
+    mod: "lowbit", modLabel: "VLM 4-bit NVFP4", tagClass: "tag-lowbit",
+    targets: ["vlm"],
+    e2e: 197.70, pure: 187.29, fps: 5.06, delta: "-3.8 ms (引擎减半)",
+    weight: "6.18 GB (-1.5G)", vram: "6.96 GB", cpu: "1.9% (单核 7.9%)", pwr: "51.6 W (10.2 J)",
+    kernels: "6,910 核", gt: "0.77° / 1.97°", cos: "0.99776", diffA800: "0.298° (前10步 0.11°)",
+    seg: { cpu: 10.41, vit: 20.00, vlm: 46.44, expert: 121.40 },
+    files: ["engines/vlm_nvfp4.engine (合并 gate_up_proj 绕过 TRT #5012)"],
+    pain: [
+      "第 9 步完成后，整个系统已经没有明显的非矩阵乘气泡，进入纯硬件带宽与权重体积压缩战区：TRT FP8 VLM 引擎仍占 <code>3.54 GB</code>。",
+      "直接导出 TRT 10.16 NVFP4 会撞上与 π0.5 相同的 <code>#5012</code> Myelin 哈希串台 Bug，且量化 <code>v_proj</code> 会损伤 KV Cache 精度。"
+    ],
+    how: [
+      "离线合并 <code>gate_up_proj</code> 彻底绕开 TRT 10.16 <code>#5012</code> 哈希冲突，同时对敏感层 <code>v_proj</code> 保留 FP8 保护 KV 精度。",
+      "编译静态 <strong>TensorRT 10.16 4-bit NVFP4 引擎</strong>替换第 2 步 FP8 引擎。"
+    ],
+    gain: [
+      "VLM 引擎体积从 <code>3.54 -&gt; 2.04 GB</code>（省 1.50 GB），Prefill 从 <code>50.24 -&gt; 46.44 ms</code>。",
+      "整机首次突破 <strong>5.06 FPS（197.70 ms）</strong>，GT 双臂误差纹丝不动（<code>0.77° / 1.97°</code>），核心显存降至 7 GB（<code>6.96 GB</code>）。"
+    ],
+    xrayKind: "s2_vlm_trt",
+    xrayTitle: "VLM 4-bit 升级：合并 gate_up_proj 避开 #5012 + 保 v_proj FP8",
+    xrayCaption: "借鉴 π0.5 定位与修复经验离线合并 gate_up_proj，让 36 层 VLM 稳稳跑上 Blackwell 4-bit NVFP4 引擎，体积缩至 2.04 GB 且 GT 误差零退化。"
+  },
+  {
+    id: 11, code: "S11", short: "MoE 硬件 4-bit",
+    title: "第 11 步：36x32 路由 MoE 升 sm_110a 硬件解包 4-bit NVFP4 核（快于 3090）",
+    mod: "lowbit", modLabel: "sm_110a 硬件 4-bit MoE", tagClass: "tag-lowbit",
+    targets: ["expert"],
+    e2e: 180.35, pure: 169.82, fps: 5.54, delta: "-17.4 ms (胜 3090)",
+    weight: "5.53 GB (-0.65G)", vram: "6.31 GB", cpu: "1.5% (单核 7.2%)", pwr: "50.8 W (9.2 J)",
+    kernels: "6,769 核", gt: "0.78° / 1.98°", cos: "0.99633", diffA800: "0.376° (前10步 0.145°)",
+    seg: { cpu: 10.53, vit: 20.00, vlm: 46.44, expert: 103.58 },
+    files: ["robby_moe_nvfp4.py :: _moe_gu_nvfp4_fast_kernel", "robby_moe_nvfp4.py :: _moe_dn_nvfp4_fast_kernel"],
+    pain: [
+      "第 10 步后，360 层 FP8 MoE（<code>62.92 ms</code> = Gate+Up 40.91 + Down 22.01）占专家一半以上耗时，卡死在 <code>13.59 GB</code> 权重读取上。",
+      "但 Thor 上写 4-bit MoE 面临两堵硬件死墙：① Thor 只有 12 SM，普通位运算软件解包 1.36B 权重耗 <code>88.5 ms</code>（比 FP8 还慢）；② Blackwell <code>tcgen05</code> 硬件 FP4 指令要求 <code>M &gt;= 128</code>，而单专家平均只命中 <strong>6.4 个 token</strong>"
+    ],
+    how: [
+      "<strong>1) <code>sm_110a</code> 硬件解包 + Gate/Up 同字节连续打包</strong>：把同通道 Gate（低 4 位）与 Up（高 4 位）塞进同一 <code>uint8</code> 支持 128-bit <code>cp.async</code> 向量读，核内用单条 PTX <strong><code>cvt.rn.f16x2.e2m1x2</code></strong> 一步解成一对 FP16 寄存器",
+      "<strong>2) 分块 Group-64 缩放外提累加器</strong>：<code>acc += tl.dot(x_f16, q_f16) * s[None, :]</code>，彻底省掉 64x64 逐元素预乘与共享内存重排；且利用单专家命中 <code>&lt;= 51 &lt; 64</code> 将 M 维网格从 13 缩到 4",
+      "<strong>3) 离线最小二乘校准</strong>：对 1,152 个专家跑 14 档裁剪搜索 + 2 轮闭式最小二乘投影 <code>s* = &lt;w,q&gt;/||q||^2</code>。"
+    ],
+    gain: [
+      "360 层 MoE 从 <code>62.92 -&gt; 44.23 ms</code>（减少 <strong>18.7 ms</strong>），MoE 权重体积减半至 <code>0.72 GB</code>。",
+      "端到端压至 <strong>180.35 ms (5.54 FPS)</strong>，纯模型 <code>169.82 ms</code> —— <strong>50.8 W 的 Thor 正式快于 284 W 桌面 RTX 3090 INT8（182.2 ms）</strong>"
+    ],
+    xrayKind: "s11_nvfp4_moe",
+    xrayTitle: "破两堵硬件死墙：sm_110a 单指令 cvt.rn.f16x2.e2m1x2 + 分块缩放外提",
+    xrayCaption: "既绕开了 12 SM 软件解包慢至 88.5 ms 的坑，又绕开了 tcgen05 要求 M>=128 的硬约束：用单条硬件 PTX 指令解包 + 缩放外提累加器，实现小批量 MoE 4-bit 暴提速"
+  },
+  {
+    id: 12, code: "S12", short: "稠密 FP8 终态",
+    title: "第 12 步 (5.98 FPS 交付终态)：专家 5 组稠密层融合动态量化压原生 FP8",
+    mod: "lowbit", modLabel: "最终量产态 (5.98 FPS / 50W)", tagClass: "tag-lowbit",
+    targets: ["expert"],
+    e2e: 167.15, pure: 156.81, fps: 5.98, delta: "-13.2 ms (总提速 4.03x)",
+    weight: "5.11 GB (-60%)", vram: "5.29 GB", cpu: "1.8% (单核 7.6%)", pwr: "50.0 W (8.4 J)",
+    kernels: "打包率 99.54%", gt: "0.78° / 1.98°", cos: "0.99621", diffA800: "0.377° (前10步 0.145°)",
+    seg: { cpu: 10.34, vit: 20.00, vlm: 46.44, expert: 90.68 },
+    files: ["bench_thor_step11_12.py :: _triton_add_ada_rmsnorm_dual_kernel", "bench_thor_step11_12.py :: _triton_silu_mul_fp8_kernel"],
+    pain: [
+      "第 11 步后，专家剩余 5 组稠密线性层（<code>merged_qkv</code> 14.42 + <code>o_proj/shared_down</code> 11.73 + <code>36L AdaRMS</code> 6.34 + <code>shared_gu</code> 3.90 = <strong>36.39 ms</strong>）仍是 BF16，10 步要多读 <code>8.55 GB</code> 权重",
+      "若直接套通用动态 FP8 线性层，每层多起求极值 + 量化核（全帧暴增 ~2,900 个小核）会把带宽收益吃光。"
+    ],
+    how: [
+      "<strong>前序 Triton 核零额外核同步输出动态 FP8</strong>：扩展 <code>_triton_ada_rmsnorm_fp8</code>、<strong>双输出 <code>_triton_add_ada_rmsnorm_dual</code></strong>（一趟归一化同时写出 BF16 给 Router/MoE + 动态 FP8 给 Shared）和 <code>_triton_silu_mul_fp8</code>，直接在寄存器算行极值写出 <code>float8_e4m3fn + scale_a</code>",
+      "离线将 5 组权重转为逐通道 FP8 并释放原 BF16 模块（显存再降 1.02 GB），直接调用 Blackwell CUTLASS 3.x 原生 RowWise <code>torch._scaled_mm</code>（支持 <code>M=51/M=1</code> 融合 <code>bias</code> 直接输出 BF16）。"
+    ],
+    gain: [
+      "5 组稠密 GEMM 从 <code>36.39 -&gt; 21.84 ms</code>（净减少 <code>-13.2 ms</code>），动作专家最终压进 <strong>90.68 ms</strong>（打包率 <strong>99.54%</strong>）",
+      "<strong>最终交付战绩</strong>：端到端 <strong>167.15 ms (5.98 FPS)</strong> / 纯模型 <code>156.81 ms (6.38 FPS)</code>、权重 <strong>5.11 GB</strong>、显存 <strong>5.29 GB</strong>、整板功耗反降至 <strong>50.0 W</strong>（能效 3.16x），全面快于 3090 与云端 A800，且完成 <strong>60 分钟 21,414 帧满载压测零降频零泄漏</strong>"
+    ],
+    xrayKind: "s12_dense_fp8",
+    xrayTitle: "最终收官：双输出 Triton 归一化核零额外核直喂 CUTLASS 3.x FP8 _scaled_mm",
+    xrayCaption: "用单次 _triton_add_ada_rmsnorm_dual 核同时伺候 BF16 路（Router/NVFP4 MoE）和动态 FP8 路（Shared Expert），既零新增量化核又把最后 8.55 GB 权重读量减半。"
+  }
+];
+
+let currentIdx = 0;
+let activeFilter = "all";
+let playTimer = null;
+let anatomyTab = "s12";
+
+function getModColor(mod) {
+  return { sched: "#d97706", vit: "#0891b2", vlm: "#7c3aed", expert: "#2563eb", lowbit: "#059669", global: "#475569" }[mod] || "#2563eb";
+}
+
+function renderLadder() {
+  const host = document.getElementById("ladder-strip");
+  const maxMs = 680;
+  host.innerHTML = STEPS.map((s, idx) => {
+    const dim = activeFilter !== "all" && s.mod !== activeFilter;
+    const hCpu = Math.max(2, (s.seg.cpu / maxMs) * 82);
+    const hVit = Math.max(2, (s.seg.vit / maxMs) * 82);
+    const hVlm = Math.max(3, (s.seg.vlm / maxMs) * 82);
+    const hExp = Math.max(5, (s.seg.expert / maxMs) * 82);
+    return `
+      <button type="button" class="step-col ${idx === currentIdx ? "active" : ""} ${dim ? "dimmed" : ""}" data-idx="${idx}" title="${s.code}: ${s.title}">
+        <span class="step-ms">${s.e2e.toFixed(0)} ms</span>
+        <div class="bar-track">
+          <div class="target-line" title="250 ms (4.0 FPS) 达标线"></div>
+          <div class="bar-seg seg-expert" style="height:${hExp.toFixed(1)}px"></div>
+          <div class="bar-seg seg-vlm" style="height:${hVlm.toFixed(1)}px"></div>
+          <div class="bar-seg seg-vit" style="height:${hVit.toFixed(1)}px"></div>
+          <div class="bar-seg seg-cpu" style="height:${hCpu.toFixed(1)}px"></div>
+        </div>
+        <span class="step-code">${s.code}</span>
+        <span class="step-short">${s.short}</span>
+        <span class="step-dot" style="background:${getModColor(s.mod)}"></span>
+      </button>
+    `;
+  }).join("");
+  host.querySelectorAll(".step-col").forEach(btn => {
+    btn.addEventListener("click", () => {
+      stopAutoPlay();
+      selectStep(Number(btn.dataset.idx));
+    });
+  });
+}
+
+function renderArchSVG(s) {
+  const has = (k) => s.targets.includes(k);
+  const boxStyle = (key, color, soft) => has(key)
+    ? `fill="${soft}" stroke="${color}" stroke-width="2.8"`
+    : `fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"`;
+  const pulse = (key) => has(key) ? 'class="node-box hl-pulse"' : 'class="node-box"';
+
+  const statusNames = { input: "CPU 预处理", vit: "ViT 视觉塔", vlm: "36L VLM 主干", kv: "静态 KV 缓冲", expert: "10 步 MoE 动作专家" };
+  document.getElementById("arch-status").textContent =
+    `当前步骤 ${s.code} 聚焦模块：${s.targets.map(t => statusNames[t]).join(" + ")} ｜ 端到端 ${s.e2e.toFixed(2)} ms (${s.fps.toFixed(2)} FPS)`;
+
+  const vitState = s.id >= 8 ? "去同步 + FastViT 静态图 (96.6%)" : "BF16 Eager (.max().item() 空等)";
+  const vlmState = s.id >= 10 ? "TRT 10.16 NVFP4 (2.04 GB)" : s.id >= 2 ? "TRT 10.16 FP8 (3.54 GB · 711核)" : s.id >= 1 ? "PyTorch BF16 静态图 (7.27 GB)" : "PyTorch BF16 Eager (7.27 GB)";
+  const kvState = s.id >= 5 ? "预分配静态槽 (0 次 cat)" : "每步每层 torch.cat (720次拷贝)";
+  const attnState = s.id >= 6 ? "合并QKV + 单核mRoPE + cuDNN SDPA" : s.id >= 4 ? "cuDNN BF16 GQA SDPA (13.5ms)" : "手写 FP32 注意力 (85.1ms)";
+  const moeState = s.id >= 11 ? "sm_110a 硬件 4-bit NVFP4 (44.2ms)" : s.id >= 3 ? "融合 FP8 分组核 (62.9ms)" : "BF16 Eager (读 27.2 GB)";
+  const miscState = s.id >= 12 ? "双输出融合动态 FP8 + 原生 _scaled_mm"
+    : s.id >= 9 ? "融合 Router+自清零 (核数 -82.5%)"
+    : s.id >= 7 ? "36L AdaRMS 大合并 + 融合归一化"
+    : s.id >= 1 ? "静态 Graph (打包率 99.2%)"
+    : "37,008 碎核 (CPU 93.9%)";
+
+  const svg = `
+  <svg viewBox="0 0 1180 345" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+      </marker>
+    </defs>
+
+    <!-- Col 1: Input -->
+    <g class="arch-node" data-filter="sched">
+      <rect ${pulse("input")} x="12" y="34" width="144" height="266" rx="12" ${boxStyle("input", "#d97706", "#fffbeb")}/>
+      <text x="84" y="57" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">1. 多模态输入</text>
+      <rect x="24" y="72" width="120" height="52" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="84" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#0891b2">3路 RGB 相机</text>
+      <text x="84" y="110" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">3 x 256 x 256</text>
+
+      <rect x="24" y="136" width="120" height="48" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="84" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">语言指令 + 状态</text>
+      <text x="84" y="173" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">前缀 P=286</text>
+
+      <rect x="24" y="196" width="120" height="52" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="84" y="216" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">噪声动作序列</text>
+      <text x="84" y="233" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">后缀 T=51 tokens</text>
+
+      <rect x="34" y="262" width="100" height="22" rx="11" fill="#d97706"/>
+      <text x="84" y="277" text-anchor="middle" font-size="10.8" font-family="monospace" font-weight="700" fill="#fff">CPU ${s.seg.cpu.toFixed(1)} ms</text>
+    </g>
+
+    <path d="M 156 120 L 184 120" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <!-- Col 2: ViT Vision Tower -->
+    <g class="arch-node" data-filter="vit">
+      <rect ${pulse("vit")} x="186" y="34" width="194" height="266" rx="12" ${boxStyle("vit", "#0891b2", "#ecfeff")}/>
+      <text x="198" y="57" font-size="12.5" font-weight="800" fill="#0f172a">2. ViT 视觉塔</text>
+      <rect x="312" y="42" width="58" height="20" rx="10" fill="#0891b2"/>
+      <text x="341" y="56" text-anchor="middle" font-size="10.8" font-family="monospace" font-weight="700" fill="#fff">${s.seg.vit.toFixed(1)} ms</text>
+
+      <rect x="198" y="76" width="170" height="62" rx="7" fill="#fff" stroke="#a5f3fc"/>
+      <text x="283" y="95" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0e7490">24 层 ViT + 4x Merger</text>
+      <text x="283" y="112" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">0.42B 参数 (全 BF16)</text>
+      <text x="283" y="128" text-anchor="middle" font-size="10.2" fill="#64748b">+ 词嵌入组装 (0.39B)</text>
+
+      <rect x="198" y="150" width="170" height="66" rx="7" fill="${s.id>=8?'#ecfdf5':'#fef2f2'}" stroke="${s.id>=8?'#6ee7b7':'#fca5a5'}"/>
+      <text x="283" y="170" text-anchor="middle" font-size="11" font-weight="800" fill="${s.id>=8?'#047857':'#b91c1c'}">${s.id>=8?'已修复同步 + 静态图':'每帧 .max().item() 同步'}</text>
+      <text x="283" y="188" text-anchor="middle" font-size="10.2" fill="#334155">${s.id>=8?'预计算 256x256 pos_embeds':'GPU 空等 14.57 ms'}</text>
+      <text x="283" y="205" text-anchor="middle" font-size="10.2" font-family="monospace" fill="${s.id>=8?'#059669':'#dc2626'}" font-weight="700">${s.id>=8?'打包率 96.6%':'打包率仅 59.6%'}</text>
+
+      <text x="283" y="246" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#0891b2" font-weight="700">输出前缀 P = 286 tokens</text>
+      <text x="283" y="272" text-anchor="middle" font-size="10" fill="#64748b">${vitState}</text>
+    </g>
+
+    <path d="M 380 164 L 408 164" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <!-- Col 3: 36L VLM Backbone -->
+    <g class="arch-node" data-filter="vlm">
+      <rect ${pulse("vlm")} x="410" y="34" width="210" height="266" rx="12" ${boxStyle("vlm", "#7c3aed", "#f5f3ff")}/>
+      <text x="422" y="57" font-size="12.5" font-weight="800" fill="#0f172a">3. 36L VLM 主干</text>
+      <rect x="552" y="42" width="58" height="20" rx="10" fill="#7c3aed"/>
+      <text x="581" y="56" text-anchor="middle" font-size="10.8" font-family="monospace" font-weight="700" fill="#fff">${s.seg.vlm.toFixed(1)} ms</text>
+
+      <rect x="422" y="76" width="186" height="62" rx="7" fill="#fff" stroke="#ddd6fe"/>
+      <text x="515" y="96" text-anchor="middle" font-size="11.2" font-weight="700" fill="#5b21b6">Qwen3-VL-4B (36 层)</text>
+      <text x="515" y="114" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#475569">3.63B (占全网 58% 参数)</text>
+      <text x="515" y="130" text-anchor="middle" font-size="10.2" fill="#64748b">每帧仅 Prefill 1 次 (P=286)</text>
+
+      <rect x="422" y="150" width="186" height="72" rx="7" fill="${s.id>=2?'#f5f3ff':'#f8fafc'}" stroke="${s.id>=2?'#8b5cf6':'#cbd5e1'}"/>
+      <text x="515" y="170" text-anchor="middle" font-size="10.8" font-weight="800" fill="#5b21b6">当前运行引擎</text>
+      <text x="515" y="189" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="${s.id>=10?'#059669':'#7c3aed'}">${vlmState}</text>
+      <text x="515" y="209" text-anchor="middle" font-size="10" fill="#475569">${s.id>=10?'合并 gate_up 避 #5012 · v_proj FP8':s.id>=2?'ModelOpt calib_32 · 打包率 98.2%':'受限于 7.27 GB BF16 带宽'}</text>
+
+      <text x="515" y="252" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#5b21b6" font-weight="700">产出 36 层 KV (0:286)</text>
+      <text x="515" y="274" text-anchor="middle" font-size="10" fill="#64748b">供 10 步去噪反复复用</text>
+    </g>
+
+    <path d="M 620 164 L 644 164" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+    <!-- Col 4: Static KV Cache Bridge -->
+    <g class="arch-node" data-filter="expert">
+      <rect ${pulse("kv")} x="646" y="72" width="110" height="190" rx="10" ${boxStyle("kv", "#2563eb", "#eff6ff")}/>
+      <text x="701" y="96" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1d4ed8">4. KV 缓冲</text>
+      <rect x="656" y="108" width="90" height="46" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+      <text x="701" y="128" text-anchor="middle" font-size="10.2" font-weight="700" fill="#5b21b6">前缀 0:286</text>
+      <text x="701" y="144" text-anchor="middle" font-size="9.5" fill="#64748b">VLM 写入 1 次</text>
+
+      <rect x="656" y="160" width="90" height="46" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+      <text x="701" y="180" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1e40af">后缀 286:337</text>
+      <text x="701" y="196" text-anchor="middle" font-size="9.5" fill="#475569">${s.id>=5?'每步原地覆写':'每步 cat 拷贝'}</text>
+
+      <text x="701" y="226" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#334155">[36,1,337,8,128]</text>
+      <text x="701" y="246" text-anchor="middle" font-size="9.8" font-weight="700" fill="${s.id>=5?'#059669':'#dc2626'}">${s.id>=4?'42 MB BF16':'84 MB FP32'}</text>
+    </g>
+
+    <path d="M 756 164 L 782 164" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+    <!-- Col 5: 10-step MoE Action Expert -->
+    <g class="arch-node" data-filter="expert">
+      <rect ${pulse("expert")} x="784" y="18" width="382" height="308" rx="12" ${boxStyle("expert", s.id>=11?"#059669":"#2563eb", s.id>=11?"#ecfdf5":"#eff6ff")}/>
+      <text x="798" y="41" font-size="12.5" font-weight="800" fill="#0f172a">5. MoE 动作专家 (10 步 x 36 层 = 360 层)</text>
+      <rect x="1084" y="25" width="72" height="22" rx="11" fill="${s.id>=11?'#059669':'#2563eb'}"/>
+      <text x="1120" y="40" text-anchor="middle" font-size="11" font-family="monospace" font-weight="800" fill="#fff">${s.seg.expert.toFixed(1)} ms</text>
+
+      <!-- Sub-box 1: Attention & AdaRMS -->
+      <rect x="798" y="58" width="354" height="68" rx="8" fill="#fff" stroke="#bfdbfe"/>
+      <text x="810" y="77" font-size="11.2" font-weight="800" fill="#1e40af">① 稠密注意力 &amp; AdaRMS（每步 T=51 tokens）</text>
+      <text x="810" y="96" font-size="10.5" font-family="monospace" fill="#2563eb" font-weight="700">${attnState}</text>
+      <text x="810" y="114" font-size="10.2" fill="#475569">${s.id>=7?'36L AdaRMS [110592,768] 步首1次GEMM + 2.2us融合归一化':'每层 4 次 M=1 AdaRMS GEMM (1,440次/帧)'}</text>
+
+      <!-- Sub-box 2: Router + 32 MoE -->
+      <rect x="798" y="136" width="354" height="74" rx="8" fill="#fff" stroke="${s.id>=11?'#10b981':'#93c5fd'}" stroke-width="1.6"/>
+      <text x="810" y="155" font-size="11.2" font-weight="800" fill="${s.id>=11?'#047857':'#1d4ed8'}">② 36x32 稀疏路由 MoE（1.36B · Top-4 命中 99.9% 专家）</text>
+      <text x="810" y="175" font-size="10.8" font-family="monospace" font-weight="800" fill="${s.id>=11?'#059669':'#2563eb'}">${moeState}</text>
+      <text x="810" y="196" font-size="10.2" fill="#475569">${s.id>=9?'Router Top-4 + 原子打包 + 自清零 Epilogue (18核 -&gt; 2核)':'Router Top-4 分散为 18 个碎核 (6,480 核/帧)'}</text>
+
+      <!-- Sub-box 3: Shared + Dense FP8 -->
+      <rect x="798" y="220" width="354" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="810" y="240" font-size="11" font-weight="800" fill="#334155">③ Shared Expert + 专家稠密层（0.428B · 10步读 8.55 GB）</text>
+      <text x="810" y="261" font-size="10.6" font-family="monospace" font-weight="700" fill="${s.id>=12?'#059669':'#475569'}">${miscState}</text>
+
+      <!-- Footer -->
+      <rect x="798" y="286" width="354" height="30" rx="7" fill="${s.id>=6?'#ecfdf5':'#fef2f2'}" stroke="${s.id>=6?'#a7f3d0':'#fecaca'}"/>
+      <text x="975" y="305" text-anchor="middle" font-size="11" font-weight="800" fill="${s.id>=6?'#047857':'#b91c1c'}">输出 50 步双臂动作块 (h=50) · 当前 ${s.fps.toFixed(2)} FPS ${s.e2e<=250?'[已达标 >=4 FPS]':'[目标 <=250 ms]'}</text>
+    </g>
+  </svg>`;
+
+  const box = document.getElementById("arch-svg-container");
+  box.innerHTML = svg;
+  box.querySelectorAll(".arch-node").forEach(node => {
+    node.addEventListener("click", () => {
+      const f = node.getAttribute("data-filter");
+      if (f) applyFilter(f);
+    });
+  });
+}
+
+function renderDetail(s) {
+  document.getElementById("det-badge").textContent = s.code;
+  document.getElementById("det-hd-title").textContent = `${s.modLabel} · 第 ${currentIdx + 1} / ${STEPS.length} 阶段`;
+  document.getElementById("btn-prev").disabled = currentIdx === 0;
+  document.getElementById("btn-next").disabled = currentIdx === STEPS.length - 1;
+
+  document.getElementById("step-detail-body").innerHTML = `
+    <div class="step-header-meta">
+      <span class="tag ${s.tagClass}">${s.modLabel}</span>
+      ${s.files.map(f => `<span class="code-pill">${f}</span>`).join("")}
+    </div>
+    <h2 class="step-title">${s.title}</h2>
+    <div class="metrics-strip">
+      <div class="mini-stat">
+        <div class="lbl">端到端 / 纯模型</div>
+        <div class="val">${s.e2e.toFixed(2)} ms</div>
+        <div class="sub">${s.pure.toFixed(2)} ms · <strong>${s.fps.toFixed(2)} FPS</strong></div>
+      </div>
+      <div class="mini-stat">
+        <div class="lbl">本步省时 / 专家</div>
+        <div class="val delta-good">${s.delta}</div>
+        <div class="sub">专家: ${s.seg.expert.toFixed(1)} ms · ${s.kernels}</div>
+      </div>
+      <div class="mini-stat">
+        <div class="lbl">权重 / 显存 / 功耗</div>
+        <div class="val">${s.weight} / ${s.vram}</div>
+        <div class="sub">${s.pwr} · CPU ${s.cpu}</div>
+      </div>
+      <div class="mini-stat">
+        <div class="lbl">vs A800 / GT 误差</div>
+        <div class="val">${s.diffA800}</div>
+        <div class="sub">Cos ${s.cos} · GT ${s.gt}</div>
+      </div>
+    </div>
+
+    <div class="explain-box pain">
+      <div class="explain-hd">[ 痛点与 Perfetto 定位 ] 为什么这一步慢？</div>
+      <ul class="explain-list">${s.pain.map(x => `<li>${x}</li>`).join("")}</ul>
+    </div>
+    <div class="explain-box how">
+      <div class="explain-hd">[ 具体改造与融合做法 ] 改了什么 / 核内怎么算？</div>
+      <ul class="explain-list">${s.how.map(x => `<li>${x}</li>`).join("")}</ul>
+    </div>
+    <div class="explain-box gain">
+      <div class="explain-hd">[ 实测收益与 val_64 精度校验 ]</div>
+      <ul class="explain-list">${s.gain.map(x => `<li>${x}</li>`).join("")}</ul>
+    </div>
+  `;
+}
+
+function getXraySVG(kind) {
+  const defs = `<defs>
+    <marker id="xa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#64748b"/></marker>
+    <marker id="xar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#dc2626"/></marker>
+    <marker id="xag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#059669"/></marker>
+  </defs>`;
+
+  if (kind === "s0_eager" || kind === "s1_dualgraph") {
+    const isS1 = kind === "s1_dualgraph";
+    return `<svg viewBox="0 0 640 325" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">${isS1 ? 'S1 双静态 CUDA Graph：消灭 228.9 ms CPU 派发气泡' : 'S0 起点 X 光：38,656 个 7.87 us 碎核把 CPU 顶到 93.9%'}</text>
+
+      <!-- Eager -->
+      <rect x="16" y="38" width="608" height="114" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="60" font-size="12" font-weight="800" fill="#b91c1c">S0 Eager：ARM CPU 最忙单核 93.9% 累计发射 38,656 核 + 34,332 次 malloc</text>
+      <text x="28" y="82" font-size="11" fill="#475569">GPU 实际时间线（专家段 528.4 ms 中，仅 27% 在干活，228.9 ms 纯空转）：</text>
+      <rect x="28" y="92" width="584" height="32" rx="6" fill="#fff" stroke="#f87171"/>
+      <rect x="34" y="98" width="22" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="78" y="98" width="18" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="122" y="98" width="20" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="174" y="98" width="16" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="220" y="98" width="24" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="278" y="98" width="18" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="330" y="98" width="22" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="388" y="98" width="18" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="442" y="98" width="20" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="498" y="98" width="22" height="20" rx="3" fill="#3b82f6"/>
+      <rect x="554" y="98" width="20" height="20" rx="3" fill="#3b82f6"/>
+      <text x="320" y="142" text-anchor="middle" font-size="11" font-family="monospace" fill="#dc2626" font-weight="700">大片空白 = GPU 空等 Python 派发（228.9 ms 白白浪费）</text>
+
+      <!-- Dual Graph -->
+      <rect x="16" y="168" width="608" height="142" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="190" font-size="12" font-weight="800" fill="#047857">S1 双静态 CUDA Graph（VLM 图 + 10 步专家图）：单次 cudaGraphLaunch 整包提交</text>
+      <rect x="28" y="204" width="584" height="36" rx="6" fill="#d1fae5" stroke="#059669"/>
+      <rect x="34" y="210" width="38" height="24" rx="4" fill="#0891b2"/><text x="53" y="226" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="700">ViT</text>
+      <rect x="76" y="210" width="128" height="24" rx="4" fill="#7c3aed"/><text x="140" y="226" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">Graph 1: VLM (95.6ms)</text>
+      <rect x="208" y="210" width="296" height="24" rx="4" fill="#2563eb"/><text x="356" y="226" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">Graph 2: 10 步动作专家 (299.5 ms · 打包率 99.2%)</text>
+      <text x="556" y="226" text-anchor="middle" font-size="11" font-family="monospace" font-weight="800" fill="#059669">省 237.9 ms</text>
+
+      <text x="28" y="266" font-size="11.5" font-weight="700" fill="#065f46">• 最忙单核 CPU：93.9% -&gt; 7.3%（彻底解放 12 核 ARM 给真机 ROS2 / SLAM）</text>
+      <text x="28" y="288" font-size="11.5" fill="#334155">• 遗留问题：Graph 里 37,008 个碎核仍在逐一排队执行 -&gt; 靠 S4–S9 算子融合再削 82.5%</text>
+    </svg>`;
+  }
+
+  if (kind === "s2_vlm_trt") {
+    return `<svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">36 层 VLM 主干三段演进（P=286 静态 Prefill）</text>
+
+      <rect x="16" y="42" width="608" height="72" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="30" y="66" font-size="12" font-weight="800" fill="#b91c1c">S1：PyTorch BF16 Graph（7.27 GB 权重 · 95.6 ms）</text>
+      <rect x="30" y="78" width="460" height="22" rx="5" fill="#ef4444"/><text x="500" y="93" font-size="11.5" font-family="monospace" font-weight="700" fill="#991b1b">95.6 ms</text>
+
+      <rect x="16" y="126" width="608" height="78" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.6"/>
+      <text x="30" y="150" font-size="12" font-weight="800" fill="#5b21b6">S2：TensorRT 10.16 FP8 引擎（3.54 GB · Myelin 融为 711 核 · 50.1 ms）</text>
+      <rect x="30" y="162" width="241" height="22" rx="5" fill="#7c3aed"/><text x="281" y="177" font-size="11.5" font-family="monospace" font-weight="700" fill="#5b21b6">50.1 ms (-45.5 ms · 打包率 98.2%)</text>
+      <text x="30" y="196" font-size="10.5" fill="#64748b">ModelOpt calib_32 离线校准，精度几乎无损（vs A800 余弦 ~0.9996）</text>
+
+      <rect x="16" y="216" width="608" height="86" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="30" y="240" font-size="12" font-weight="800" fill="#047857">S10：TensorRT 10.16 4-bit NVFP4 引擎（2.04 GB · 46.4 ms）</text>
+      <rect x="30" y="252" width="223" height="22" rx="5" fill="#059669"/><text x="263" y="267" font-size="11.5" font-family="monospace" font-weight="800" fill="#047857">46.4 ms (体积再省 1.50 GB)</text>
+      <text x="30" y="291" font-size="11" fill="#065f46" font-weight="700">关键技巧：离线合并 gate_up_proj 绕过 TRT 10.16 #5012 哈希串台 Bug + 保留 v_proj 为 FP8 护 KV 精度</text>
+    </svg>`;
+  }
+
+  if (kind === "s3_moe_fp8") {
+    return `<svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S3：为什么 36x32 MoE 必须手写分组 Triton FP8 核？</text>
+
+      <rect x="16" y="40" width="608" height="102" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="62" font-size="12" font-weight="800" fill="#b91c1c">痛点：T=51 x Top-4 每步命中 99.9% 专家 -&gt; 10 步必须读 10 遍全套权重</text>
+      <text x="28" y="84" font-size="11.5" fill="#334155">• 原版 BF16：36 层 x 32 专家 = 2.72 GB，10 步去噪累计读取 <tspan font-weight="800" fill="#dc2626">27.2 GB</tspan> 权重，卡死在 242 GB/s 带宽墙</text>
+      <text x="28" y="106" font-size="11.5" fill="#334155">• 通用 torchao FP8/INT8：每层多出动态极值归约 + 中间读写，实测反慢至 <tspan font-family="monospace" font-weight="700" fill="#dc2626">500.8–738.4 ms</tspan>（负优化）</text>
+      <text x="28" y="128" font-size="11" font-family="monospace" fill="#dc2626">结论：必须在单核内把权重反量化 + Gate + Up + SiLU + 路由加权一锅端</text>
+
+      <rect x="16" y="158" width="608" height="142" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="180" font-size="12" font-weight="800" fill="#047857">S3 自写 robby_moe_quant.py（2 个分组融合 FP8 核，10 步读量 27.2 -&gt; 13.6 GB）</text>
+
+      <rect x="28" y="196" width="276" height="66" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+      <text x="166" y="216" text-anchor="middle" font-size="11.2" font-weight="800" fill="#065f46">核 1: _moe_gate_up_grouped_q_kernel</text>
+      <text x="166" y="234" text-anchor="middle" font-size="10.2" font-family="monospace" fill="#047857">读逐通道 FP8 权重 -&gt; 寄存器反量化</text>
+      <text x="166" y="252" text-anchor="middle" font-size="10.2" fill="#059669" font-weight="700">融合 Gate + Up + SiLU 一次写出</text>
+
+      <path d="M306 229 L336 229" stroke="#059669" stroke-width="2.4" marker-end="url(#xag)"/>
+
+      <rect x="340" y="196" width="270" height="66" rx="8" fill="#2563eb"/>
+      <text x="475" y="216" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">核 2: _moe_down_grouped_q_kernel</text>
+      <text x="475" y="234" text-anchor="middle" font-size="10.2" font-family="monospace" fill="#dbeafe">读 FP8 Down 权重 -&gt; 寄存器乘累加</text>
+      <text x="475" y="252" text-anchor="middle" font-size="10.2" fill="#fef08a" font-weight="700">直接乘路由权重 w_k 累加回输出</text>
+
+      <text x="28" y="286" font-size="11.5" font-weight="700" fill="#065f46">收益：动作专家 299.5 -&gt; 267.5 ms（-29.8 ms），权重 2.72 -&gt; 1.36 GB，前 10 步误差仅 0.05°</text>
+    </svg>`;
+  }
+
+  if (kind === "s4_sdpa") {
+    return `<svg viewBox="0 0 640 310" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S4 动作专家注意力替换（Q=51, KV=337, GQA 32:8 头）</text>
+
+      <rect x="16" y="38" width="608" height="118" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="59" font-size="12" font-weight="800" fill="#b91c1c">BEFORE (S3)：flex_attention 不支持矩形 KV -&gt; 回退手写 FP32 our_eager_attention (85.1 ms)</text>
+      <rect x="28" y="74" width="104" height="46" rx="6" fill="#fff" stroke="#f87171"/><text x="80" y="94" text-anchor="middle" font-size="10.5" font-weight="700">Q/K/V.float()</text><text x="80" y="110" text-anchor="middle" font-size="9.5" fill="#dc2626">全转 FP32</text>
+      <path d="M133 97 L153 97" stroke="#dc2626" stroke-width="1.8" marker-end="url(#xar)"/>
+      <rect x="155" y="74" width="120" height="46" rx="6" fill="#fee2e2" stroke="#dc2626"/><text x="215" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">einops.repeat</text><text x="215" y="110" text-anchor="middle" font-size="9.5" fill="#b91c1c">8头复制4份成32头</text>
+      <path d="M276 97 L296 97" stroke="#dc2626" stroke-width="1.8" marker-end="url(#xar)"/>
+      <rect x="298" y="74" width="144" height="46" rx="6" fill="#fee2e2" stroke="#dc2626"/><text x="370" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">FP32 Q@K^T + where</text><text x="370" y="110" text-anchor="middle" font-size="9.5" fill="#b91c1c">+ Softmax + P@V</text>
+      <path d="M443 97 L463 97" stroke="#dc2626" stroke-width="1.8" marker-end="url(#xar)"/>
+      <rect x="465" y="74" width="146" height="46" rx="6" fill="#fee2e2" stroke="#dc2626"/><text x="538" y="94" text-anchor="middle" font-size="10.5" font-weight="800" fill="#991b1b">上千次 copy</text><text x="538" y="110" text-anchor="middle" font-size="10" font-family="monospace" fill="#dc2626">KV 占 84 MB</text>
+      <text x="28" y="142" font-size="11" fill="#991b1b">单这一段手写 FP32 注意力就吞掉了动作专家近 1/3 的时间（~90 ms）</text>
+
+      <rect x="16" y="172" width="608" height="122" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="194" font-size="12" font-weight="800" fill="#047857">AFTER (S4)：全程 BF16 + Blackwell 原生 cuDNN SDPA (enable_gqa=True · 13.5 ms)</text>
+      <rect x="28" y="208" width="160" height="52" rx="7" fill="#fff" stroke="#34d399"/>
+      <text x="108" y="230" text-anchor="middle" font-size="11" font-weight="700">BF16 Q(32头) + KV(8头)</text>
+      <text x="108" y="248" text-anchor="middle" font-size="10" font-family="monospace" fill="#059669">零复制 KV 84-&gt;42 MB</text>
+      <path d="M189 234 L224 234" stroke="#059669" stroke-width="2.4" marker-end="url(#xag)"/>
+      <rect x="228" y="208" width="382" height="52" rx="7" fill="#059669"/>
+      <text x="419" y="230" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">cudnn_generated_sdpa (单核融 GQA + Mask + Softmax + AV)</text>
+      <text x="419" y="249" text-anchor="middle" font-size="11" font-family="monospace" fill="#fef08a" font-weight="700">85.1 ms -&gt; 13.5 ms (6.3x 提速) · 单步减少 -77.7 ms</text>
+      <text x="28" y="282" font-size="11" fill="#065f46" font-weight="700">核数直砍 4,670 个，无额外精度损失（vs A800 余弦 0.99961）。</text>
+    </svg>`;
+  }
+
+  if (kind === "s5_kvbuf") {
+    return `<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S5：静态预分配 KV 槽位 [36, 1, 337, 8, 128] 零拷贝设计</text>
+
+      <rect x="16" y="40" width="608" height="96" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="62" font-size="12" font-weight="800" fill="#b91c1c">BEFORE：10 步 x 36 层 x (K+V) = 720 次 torch.cat 重复搬运前 286 个不变前缀</text>
+      <rect x="28" y="76" width="210" height="44" rx="6" fill="#ede9fe" stroke="#8b5cf6"/><text x="133" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">past_kv (286 · 10步完全不变)</text>
+      <text x="256" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#dc2626">+</text>
+      <rect x="274" y="76" width="90" height="44" rx="6" fill="#dbeafe" stroke="#2563eb"/><text x="319" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">new (51)</text>
+      <path d="M366 98 L404 98" stroke="#dc2626" stroke-width="2" marker-end="url(#xar)"/>
+      <rect x="408" y="76" width="202" height="44" rx="6" fill="#fee2e2" stroke="#dc2626"/><text x="509" y="95" text-anchor="middle" font-size="11" font-weight="800" fill="#991b1b">新 malloc + 整块拷贝 337</text><text x="509" y="112" text-anchor="middle" font-size="10" font-family="monospace" fill="#dc2626">每帧白做 720 次 cat + 72 copy</text>
+
+      <rect x="16" y="152" width="608" height="132" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="174" font-size="12" font-weight="800" fill="#047857">AFTER (S5)：初始化固定 42 MB 静态槽，分区写入 + 连续只读视图</text>
+      <rect x="28" y="190" width="584" height="54" rx="8" fill="#fff" stroke="#059669" stroke-width="1.6"/>
+      <rect x="34" y="196" width="440" height="42" rx="5" fill="#ede9fe" stroke="#7c3aed"/>
+      <text x="254" y="215" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">槽位 [:, :, 0 : 286] — TRT VLM Prefill 每帧只写 1 次，10 步去噪纹丝不动</text>
+      <text x="254" y="231" text-anchor="middle" font-size="10" font-family="monospace" fill="#6d28d9">零 cat · 零入口 copy_</text>
+      <rect x="478" y="196" width="128" height="42" rx="5" fill="#d1fae5" stroke="#059669"/>
+      <text x="542" y="215" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">[286 : 337]</text>
+      <text x="542" y="231" text-anchor="middle" font-size="10" font-family="monospace" fill="#047857">每步原地覆写</text>
+      <text x="28" y="268" font-size="11.5" font-weight="700" fill="#065f46">100% 数学等价，直接减少 -12.4 ms，并为 S6 单核 mRoPE 原地直写铺路</text>
+    </svg>`;
+  }
+
+  if (kind === "s6_mrope") {
+    return `<svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S6：合并 QKV/Shared + 单核 _triton_qkv_mrope_kvwrite（砍 7,000 核）</text>
+
+      <rect x="16" y="38" width="608" height="104" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="60" font-size="12" font-weight="800" fill="#b91c1c">BEFORE (S5)：每层 3 次小 GEMM + 重算 cos/sin + 15 个 RoPE 碎核 = 18 核/层</text>
+      <text x="28" y="84" font-size="11.2" fill="#334155">• <tspan font-family="monospace" font-weight="700">q_proj / k_proj / v_proj</tspan> 分别发射 3 次小矩阵乘；Shared <tspan font-family="monospace" font-weight="700">gate / up</tspan> 分 2 次（多 1,080 次小 GEMM）</text>
+      <text x="28" y="106" font-size="11.2" fill="#334155">• 每层重算 <tspan font-family="monospace" font-weight="700">cos/sin</tspan>（360 次/帧）+ 对 Q/K 切片/取反/cat/乘加（全帧超 <tspan font-weight="800" fill="#dc2626">6,000 核</tspan>）</text>
+      <text x="28" y="128" font-size="11" font-family="monospace" fill="#dc2626">然后还要额外再拷贝一次 K/V 写进静态缓冲 286:337</text>
+
+      <rect x="16" y="158" width="608" height="142" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="180" font-size="12" font-weight="800" fill="#047857">AFTER (S6)：离线合并 1 次 GEMM + 1 个 12.5 us Triton 核原地写 KV</text>
+
+      <rect x="28" y="196" width="166" height="62" rx="7" fill="#2563eb"/>
+      <text x="111" y="218" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">合并 merged_qkv</text>
+      <text x="111" y="236" text-anchor="middle" font-size="10.2" font-family="monospace" fill="#dbeafe">[51, 768] x [768, 6144]</text>
+      <text x="111" y="251" text-anchor="middle" font-size="9.5" fill="#bfdbfe">3次小GEMM -&gt; 1次</text>
+
+      <path d="M196 227 L224 227" stroke="#059669" stroke-width="2.2" marker-end="url(#xag)"/>
+
+      <rect x="228" y="196" width="226" height="62" rx="7" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+      <text x="341" y="216" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">_triton_qkv_mrope_kvwrite</text>
+      <text x="341" y="234" text-anchor="middle" font-size="10" font-family="monospace" fill="#047857">复用缓存 cos/sin (360-&gt;10次)</text>
+      <text x="341" y="250" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">单次仅 12.5 us · 寄存器算完 mRoPE</text>
+
+      <path d="M456 214 L484 206" stroke="#059669" stroke-width="2" marker-end="url(#xag)"/>
+      <path d="M456 240 L484 248" stroke="#059669" stroke-width="2" marker-end="url(#xag)"/>
+
+      <rect x="488" y="192" width="124" height="30" rx="5" fill="#fff" stroke="#059669"/><text x="550" y="211" text-anchor="middle" font-size="10.2" font-weight="700" fill="#065f46">Q -&gt; cuDNN SDPA</text>
+      <rect x="488" y="230" width="124" height="30" rx="5" fill="#dbeafe" stroke="#2563eb"/><text x="550" y="249" text-anchor="middle" font-size="10.2" font-weight="700" fill="#1e40af">K,V 原地写 286:337</text>
+
+      <text x="28" y="284" font-size="11.5" font-weight="800" fill="#059669">同步合并 Shared gate/up ([1408, 768]) + silu_mul 核 -&gt; 减少 -23.8 ms，首次破 4.11 FPS 达标线</text>
+    </svg>`;
+  }
+
+  if (kind === "s7_adarms") {
+    return `<svg viewBox="0 0 640 315" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S7：36 层 AdaRMS 投影大合并 + 2 个 2.2 us 融合归一化核（砍 1 万核）</text>
+
+      <rect x="16" y="38" width="296" height="196" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+      <text x="30" y="61" font-size="12" font-weight="800" fill="#1d4ed8">① 跨 36 层投影大合并（省 4.7 ms）</text>
+      <rect x="30" y="76" width="268" height="58" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="42" y="95" font-size="11" font-weight="700" fill="#b91c1c">旧：每层 4 次 M=1 极小 GEMM</text>
+      <text x="42" y="112" font-size="10.2" font-family="monospace" fill="#dc2626">10步 x 36层 x 4 = 1,440 次 (11.03 ms)</text>
+      <text x="42" y="127" font-size="10" fill="#64748b">而同一步 36 层的输入 cond 完全相同</text>
+
+      <rect x="30" y="144" width="268" height="76" rx="7" fill="#dbeafe" stroke="#2563eb"/>
+      <text x="42" y="164" font-size="11" font-weight="800" fill="#1e40af">新：离线拼成大矩阵 [110592, 768]</text>
+      <text x="42" y="182" font-size="10.5" font-family="monospace" fill="#059669" font-weight="700">每步开头 1 次 GEMM (1,440 -&gt; 10 次)</text>
+      <text x="42" y="200" font-size="10.2" fill="#334155">步内直接按层切片取 gamma/beta</text>
+      <text x="42" y="214" font-size="10" fill="#1d4ed8">耗时直降至 6.34 ms (S12 转FP8后再减半)</text>
+
+      <rect x="328" y="38" width="296" height="196" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+      <text x="342" y="61" font-size="12" font-weight="800" fill="#047857">② 2 个融合归一化核（砍 8,600+ 核）</text>
+      <rect x="342" y="76" width="268" height="58" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="354" y="95" font-size="11" font-weight="700" fill="#b91c1c">旧：每次拆 12 碎核 + 残差 .clone()</text>
+      <text x="354" y="112" font-size="10.2" font-family="monospace" fill="#dc2626">pow / mean / rsqrt / mul / add / cast</text>
+      <text x="354" y="127" font-size="10" fill="#64748b">全帧 720 次归一化吃掉 8,600+ 个核</text>
+
+      <rect x="342" y="144" width="268" height="76" rx="7" fill="#d1fae5" stroke="#059669"/>
+      <text x="354" y="164" font-size="10.8" font-weight="800" fill="#065f46">_triton_ada_rmsnorm &amp; _add_ada_rmsnorm</text>
+      <text x="354" y="183" font-size="10.2" fill="#334155">融合残差加 + RMSNorm + Ada 调制，去 clone</text>
+      <text x="354" y="202" font-size="10.8" font-family="monospace" font-weight="800" fill="#059669">720 次总计仅 1.62 ms (单次 2.2 us)</text>
+
+      <rect x="16" y="248" width="608" height="52" rx="9" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="30" y="279" font-size="11.5" font-weight="800" fill="#0f172a">合计单步削减 ~10,000 个核，专家再降 -19.0 ms -&gt; 整机 224.10 ms (4.46 FPS)，完全无损</text>
+    </svg>`;
+  }
+
+  if (kind === "s8_vit") {
+    return `<svg viewBox="0 0 640 295" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S8：消除 ViT 隐式同步 .max().item() + 录制第 3 张静态图</text>
+
+      <rect x="16" y="40" width="608" height="106" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="62" font-size="12" font-weight="800" fill="#b91c1c">BEFORE：qwen3vl_in_vla.py:291 每帧执行 grid_thw[:, 1:].max().item()</text>
+      <rect x="28" y="76" width="120" height="36" rx="5" fill="#06b6d4"/><text x="88" y="98" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">ViT 前半段</text>
+      <rect x="152" y="76" width="230" height="36" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 3"/>
+      <text x="267" y="98" text-anchor="middle" font-size="11" font-weight="800" fill="#b91c1c">cudaStreamSynchronize 空等 14.57 ms</text>
+      <rect x="386" y="76" width="120" height="36" rx="5" fill="#06b6d4"/><text x="446" y="98" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="700">ViT 后半段</text>
+      <text x="562" y="98" text-anchor="middle" font-size="11" font-family="monospace" font-weight="700" fill="#dc2626">27.0 ms</text>
+      <text x="28" y="133" font-size="11" fill="#991b1b">GPU 打包率仅 59.6%，且 Python Eager 派发让最忙单核 CPU 升至 12.2%</text>
+
+      <rect x="16" y="162" width="608" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+      <text x="28" y="184" font-size="12" font-weight="800" fill="#0e7490">AFTER (S8)：预计算 256x256 静态元数据 + FastViTEmbedPrefix 静态 CUDA Graph</text>
+      <rect x="28" y="198" width="420" height="38" rx="6" fill="#0891b2"/>
+      <text x="238" y="221" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Graph 0: 24L ViT + 4x Merger + 词嵌入组装（零同步 · 打包率 96.6%）</text>
+      <text x="530" y="221" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#059669">20.0 ms (-7.4 ms)</text>
+      <text x="28" y="261" font-size="11.5" font-weight="700" fill="#0e7490">CPU 最忙单核从 12.2% 跌回 6.8%，全链路视觉/语言/专家三段全部进入静态图</text>
+    </svg>`;
+  }
+
+  if (kind === "s9_router") {
+    return `<svg viewBox="0 0 640 330" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S9：MoE 路由与尾处理 18 碎核 -&gt; 2 核 + sm_110 乱序排坑</text>
+
+      <rect x="16" y="38" width="608" height="84" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="59" font-size="12" font-weight="800" fill="#b91c1c">BEFORE (S8)：每层 18 个小核 x 360 层 = 6,480 核（白吞 18.6 ms）</text>
+      <text x="28" y="82" font-size="10.8" font-family="monospace" fill="#991b1b">cast(f32) -&gt; gate -&gt; sigmoid -&gt; +bias -&gt; bitonicSort -&gt; gather -&gt; norm -&gt; scale</text>
+      <text x="28" y="103" font-size="10.8" font-family="monospace" fill="#991b1b">-&gt; 2x zero_ -&gt; atomic_pack -&gt; [MoE GEMM] -&gt; cast(bf16) -&gt; +shared -&gt; +residual</text>
+
+      <rect x="16" y="138" width="608" height="178" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="160" font-size="12" font-weight="800" fill="#047857">AFTER (S9)：2 个微秒级 Triton 核吃掉全部 18 步（360 层总计仅 3.38 ms）</text>
+
+      <rect x="28" y="174" width="268" height="72" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+      <text x="162" y="194" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">核 1: _router_multi_cta_kernel[(4,)]</text>
+      <text x="162" y="212" text-anchor="middle" font-size="10" font-family="monospace" fill="#047857">TF32 [16,32] -&gt; sigmoid+bias -&gt; 4轮argmax</text>
+      <text x="162" y="229" text-anchor="middle" font-size="10" fill="#059669" font-weight="700">寄存器归一 + atomic_add 入队 (7.67 us)</text>
+
+      <path d="M298 210 L338 210" stroke="#059669" stroke-width="2" marker-end="url(#xag)"/>
+      <text x="318" y="201" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2563eb">MoE</text>
+
+      <rect x="342" y="174" width="270" height="72" rx="8" fill="#059669"/>
+      <text x="477" y="194" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">核 2: _epilogue_self_clean[(51,)]</text>
+      <text x="477" y="212" text-anchor="middle" font-size="10" font-family="monospace" fill="#d1fae5">hidden += moe.bf16 + shared (1.71 us)</text>
+      <text x="477" y="229" text-anchor="middle" font-size="10" font-weight="800" fill="#fef08a">tl.debug_barrier() 后自清零供下层复用</text>
+
+      <!-- Barrier bug fix callout -->
+      <rect x="28" y="256" width="584" height="48" rx="7" fill="#fffbeb" stroke="#f59e0b"/>
+      <text x="40" y="275" font-size="11" font-weight="800" fill="#92400e">真实硬件排坑：Blackwell sm_110 编译器曾将写零 st.global(0.0) 提前到读数据之前，导致余弦掉至 0.9898</text>
+      <text x="40" y="294" font-size="11" fill="#78350f">插入 <tspan font-family="monospace" font-weight="800">tl.debug_barrier()</tspan> 锁死访存顺序后，100 轮随机验证误差归零 (0.00000000)，余弦恢复 0.99961</text>
+    </svg>`;
+  }
+
+  if (kind === "s11_nvfp4_moe") {
+    return `<svg viewBox="0 0 640 335" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+      ${defs}
+      <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S11：破解 Thor 4-bit 小批量 MoE 两占满墙（62.92 -&gt; 44.23 ms）</text>
+
+      <!-- Two dead walls -->
+      <rect x="16" y="38" width="296" height="90" rx="9" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="28" y="59" font-size="11.5" font-weight="800" fill="#b91c1c">死墙 ①：软件位运算解包反慢</text>
+      <text x="28" y="79" font-size="10.5" fill="#475569">Thor 仅 12 SM，位运算解包 1.36B 权重</text>
+      <text x="28" y="96" font-size="10.5" fill="#475569">需 45 亿条 SIMT 指令 -&gt; 实测 88.5 ms</text>
+      <text x="28" y="114" font-size="10.5" font-weight="700" fill="#dc2626">比 FP8 (62.9 ms) 还慢 41%</text>
+
+      <rect x="328" y="38" width="296" height="90" rx="9" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="340" y="59" font-size="11.5" font-weight="800" fill="#b91c1c">死墙 ②：tcgen05 FP4 要求 M &gt;= 128</text>
+      <text x="340" y="79" font-size="10.5" fill="#475569">动作专家仅 T=51 tokens 分给 32 专家</text>
+      <text x="340" y="96" font-size="10.5" fill="#475569">单专家平均仅命中 <tspan font-weight="800" fill="#b91c1c">6.4 个 token</tspan></text>
+      <text x="340" y="114" font-size="10.5" font-weight="700" fill="#dc2626">无法直接调用硬件 FP4 tcgen05 GEMM</text>
+
+      <!-- Solution -->
+      <rect x="16" y="142" width="608" height="178" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+      <text x="28" y="164" font-size="12" font-weight="800" fill="#047857">优化方案（robby_moe_nvfp4.py）：硬件 PTX 单指令解包 + 缩放外提累加器</text>
+
+      <rect x="28" y="180" width="174" height="82" rx="7" fill="#fff" stroke="#10b981"/>
+      <text x="115" y="199" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">1. 同字节连续打包</text>
+      <text x="115" y="218" text-anchor="middle" font-size="10" font-family="monospace" fill="#334155">[low4: Gate | hi4: Up]</text>
+      <text x="115" y="236" text-anchor="middle" font-size="10" fill="#059669" font-weight="700">128-bit cp.async 加载</text>
+      <text x="115" y="253" text-anchor="middle" font-size="9.5" fill="#64748b">1.36 -&gt; 0.72 GB 减半</text>
+
+      <path d="M204 221 L226 221" stroke="#059669" stroke-width="2" marker-end="url(#xag)"/>
+
+      <rect x="230" y="180" width="182" height="82" rx="7" fill="#065f46"/>
+      <text x="321" y="200" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">2. sm_110a 硬件解包</text>
+      <text x="321" y="220" text-anchor="middle" font-size="10" font-family="monospace" fill="#a7f3d0">cvt.rn.f16x2.e2m1x2</text>
+      <text x="321" y="238" text-anchor="middle" font-size="10" fill="#ecfdf5">单指令拆出双 FP16</text>
+      <text x="321" y="254" text-anchor="middle" font-size="9.5" fill="#fef08a">消灭 45 亿条位运算</text>
+
+      <path d="M414 221 L436 221" stroke="#059669" stroke-width="2" marker-end="url(#xag)"/>
+
+      <rect x="440" y="180" width="172" height="82" rx="7" fill="#2563eb"/>
+      <text x="526" y="199" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">3. Group-64 缩放外提</text>
+      <text x="526" y="218" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#dbeafe">acc += dot(x, q) * s</text>
+      <text x="526" y="236" text-anchor="middle" font-size="10" fill="#fef08a" font-weight="700">免 64x64 预乘/重排</text>
+      <text x="526" y="253" text-anchor="middle" font-size="9.5" fill="#bfdbfe">M 网格 13 -&gt; 4</text>
+
+      <text x="28" y="290" font-size="11.2" font-weight="700" fill="#065f46">离线 14 档裁剪 + 2 轮最小二乘校准 -&gt; 360 层 MoE 62.92 -&gt; 44.23 ms，正式快于 RTX 3090</text>
+    </svg>`;
+  }
+
+  // s12_dense_fp8
+  return `<svg viewBox="0 0 640 325" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, sans-serif">
+    ${defs}
+    <text x="16" y="22" font-size="13" font-weight="800" fill="#0f172a">S12：零新增核。前序 Triton 双输出动态 FP8 直喂原生 _scaled_mm</text>
+
+    <rect x="16" y="38" width="608" height="82" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+    <text x="28" y="60" font-size="12" font-weight="800" fill="#b91c1c">痛点：剩余 5 组稠密层 (QKV / O / Shared / 36L AdaRMS) 仍为 BF16，10 步读 8.55 GB (36.39 ms)</text>
+    <text x="28" y="84" font-size="11.2" fill="#334155">如果走常规动态量化，每层多起极值归约 + FP8 转换核 -&gt; 全帧凭空暴增 <tspan font-weight="800" fill="#dc2626">~2,900 个小核</tspan> 抵消收益</text>
+    <text x="28" y="105" font-size="11" font-family="monospace" fill="#dc2626">破局：直接把逐行动态 FP8 量化合并至上游已有的 3 个 Triton 核尾部</text>
+
+    <rect x="16" y="136" width="608" height="174" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+    <text x="28" y="158" font-size="12" font-weight="800" fill="#047857">双输出融合核：一趟访存同时喂饱 BF16 支路（Router/MoE）与 FP8 支路（Shared）</text>
+
+    <rect x="28" y="176" width="234" height="82" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+    <text x="145" y="197" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">_triton_add_ada_rmsnorm_dual</text>
+    <text x="145" y="216" text-anchor="middle" font-size="10" fill="#334155">1) 残差相加 + RMSNorm + Ada 调制</text>
+    <text x="145" y="233" text-anchor="middle" font-size="10" font-family="monospace" fill="#047857">2) 寄存器内求行 max -&gt; scale_a[T,1]</text>
+    <text x="145" y="249" text-anchor="middle" font-size="10" font-weight="700" fill="#059669">同步写出 BF16 + float8_e4m3fn</text>
+
+    <path d="M264 202 L308 192" stroke="#2563eb" stroke-width="2" marker-end="url(#xa)"/>
+    <path d="M264 234 L308 244" stroke="#059669" stroke-width="2.4" marker-end="url(#xag)"/>
+
+    <rect x="312" y="174" width="300" height="36" rx="6" fill="#fff" stroke="#93c5fd"/>
+    <text x="462" y="196" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1e40af">BF16 输出 -&gt; Router Top-4 + 4-bit NVFP4 MoE</text>
+
+    <rect x="312" y="222" width="300" height="44" rx="6" fill="#2563eb"/>
+    <text x="462" y="241" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">FP8 + scale_a -&gt; CUTLASS 3.x _scaled_mm</text>
+    <text x="462" y="257" text-anchor="middle" font-size="10" font-family="monospace" fill="#fef08a">M=51/M=1 原生融合 bias 直接输出 BF16</text>
+
+    <text x="28" y="292" font-size="11.5" font-weight="800" fill="#065f46">5 组稠密 GEMM 36.39 -&gt; 21.84 ms（净减少 -13.2 ms）-&gt; 终态 167.15 ms (5.98 FPS) / 5.11 GB / 50.0 W</text>
+  </svg>`;
+}
+
+function renderXray(s) {
+  document.getElementById("xray-title").textContent = s.xrayTitle;
+  document.getElementById("xray-svg-container").innerHTML = getXraySVG(s.xrayKind);
+  document.getElementById("xray-caption").innerHTML = `<strong>原理速记：</strong>${s.xrayCaption}`;
+}
+
+function renderAnatomy() {
+  const host = document.getElementById("anatomy-panel");
+  if (anatomyTab === "s12") {
+    host.innerHTML = `
+      <div class="arch-wrap">
+        <svg viewBox="0 0 1160 285" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+          <defs>
+            <marker id="la" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#2563eb"/></marker>
+            <marker id="lg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9z" fill="#059669"/></marker>
+          </defs>
+          <text x="14" y="22" font-size="13" font-weight="800" fill="#0f172a">S12 最终形态：Action Expert 单层完整融合链路（36 层 x 10 步 = 360 层，稳态总计仅 90.68 ms · 打包率 99.54%）</text>
+
+          <!-- Row 1: Attention Half -->
+          <rect x="14" y="40" width="154" height="82" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="91" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">1. AdaRMS-&gt;FP8</text>
+          <text x="91" y="78" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#047857">_ada_rmsnorm_fp8</text>
+          <text x="91" y="95" text-anchor="middle" font-size="10" fill="#334155">复用步首 36L 投影</text>
+          <text x="91" y="111" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#059669">~2.6 us · 直接输出 FP8</text>
+
+          <path d="M168 81 L192 81" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="194" y="40" width="160" height="82" rx="9" fill="#2563eb"/>
+          <text x="274" y="61" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">2. merged_qkv FP8</text>
+          <text x="274" y="80" text-anchor="middle" font-size="10" font-family="monospace" fill="#dbeafe">_scaled_mm [51,768-&gt;6144]</text>
+          <text x="274" y="98" text-anchor="middle" font-size="10" fill="#fef08a" font-weight="700">360次+AdaRMS 仅 11.12 ms</text>
+          <text x="274" y="113" text-anchor="middle" font-size="9.5" fill="#bfdbfe">30.0 us/层</text>
+
+          <path d="M354 81 L378 81" stroke="#2563eb" stroke-width="2" marker-end="url(#la)"/>
+
+          <rect x="380" y="40" width="184" height="82" rx="9" fill="#ecfeff" stroke="#0891b2" stroke-width="1.6"/>
+          <text x="472" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="#0e7490">3. mRoPE + 原地写 KV</text>
+          <text x="472" y="78" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#0891b2">_qkv_mrope_kvwrite</text>
+          <text x="472" y="95" text-anchor="middle" font-size="10" fill="#334155">原地覆写静态槽 286:337</text>
+          <text x="472" y="111" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#059669">12.5 us/层 (总 4.51 ms)</text>
+
+          <path d="M564 81 L588 81" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="590" y="40" width="184" height="82" rx="9" fill="#059669"/>
+          <text x="682" y="60" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">4. cuDNN BF16 SDPA</text>
+          <text x="682" y="79" text-anchor="middle" font-size="10" font-family="monospace" fill="#d1fae5">Q=51 x KV=337 (GQA)</text>
+          <text x="682" y="97" text-anchor="middle" font-size="10.2" font-weight="700" fill="#fef08a">37.0 us/层 (总 13.32 ms)</text>
+          <text x="682" y="113" text-anchor="middle" font-size="9.5" fill="#ecfdf5">单核吃掉广播/Mask/AV</text>
+
+          <path d="M774 81 L798 81" stroke="#2563eb" stroke-width="2" marker-end="url(#la)"/>
+
+          <rect x="800" y="40" width="166" height="82" rx="9" fill="#2563eb"/>
+          <text x="883" y="61" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">5. o_proj FP8</text>
+          <text x="883" y="79" text-anchor="middle" font-size="10" font-family="monospace" fill="#dbeafe">行量化(2.6us)+_scaled_mm</text>
+          <text x="883" y="98" text-anchor="middle" font-size="10" fill="#fef08a" font-weight="700">10.6 us/层</text>
+          <text x="883" y="113" text-anchor="middle" font-size="9.5" fill="#bfdbfe">与 Shared Down 共 7.64ms</text>
+
+          <path d="M966 81 L990 81" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <!-- Dual output connector -->
+          <rect x="992" y="40" width="154" height="82" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+          <text x="1069" y="60" text-anchor="middle" font-size="10.8" font-weight="800" fill="#5b21b6">6. 双输出 Add+AdaRMS</text>
+          <text x="1069" y="78" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#6d28d9">_add_ada_rmsnorm_dual</text>
+          <text x="1069" y="96" text-anchor="middle" font-size="10" fill="#334155">同步输出 BF16 + FP8</text>
+          <text x="1069" y="112" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#7c3aed">残差加+归一化零克隆</text>
+
+          <!-- Turn down arrow -->
+          <path d="M1069 122 L1069 144 L96 144 L96 164" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#la)"/>
+
+          <!-- Row 2: MoE + Shared Parallel Half -->
+          <rect x="14" y="166" width="194" height="84" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="111" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">7. 融合 Router Top-4</text>
+          <text x="111" y="204" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#047857">_router_multi_cta (4 CTA)</text>
+          <text x="111" y="221" text-anchor="middle" font-size="10" fill="#334155">TF32 + 4轮argmax + 原子入队</text>
+          <text x="111" y="238" text-anchor="middle" font-size="10" font-family="monospace" fill="#059669" font-weight="700">7.68 us/层 (总 2.77 ms)</text>
+
+          <path d="M208 208 L234 208" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="236" y="166" width="234" height="84" rx="9" fill="#065f46"/>
+          <text x="353" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">8. MoE Gate+Up 4-bit NVFP4</text>
+          <text x="353" y="205" text-anchor="middle" font-size="10" font-family="monospace" fill="#a7f3d0">cvt.rn.f16x2.e2m1x2 + SiLU</text>
+          <text x="353" y="223" text-anchor="middle" font-size="10.2" font-weight="700" fill="#fef08a">79.8 us/层 · 总 28.72 ms (30.8%)</text>
+          <text x="353" y="240" text-anchor="middle" font-size="9.5" fill="#ecfdf5">Group-64 缩放外提累加器</text>
+
+          <path d="M470 208 L496 208" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="498" y="166" width="218" height="84" rx="9" fill="#047857"/>
+          <text x="607" y="186" text-anchor="middle" font-size="11.2" font-weight="800" fill="#fff">9. MoE Down 4-bit NVFP4</text>
+          <text x="607" y="205" text-anchor="middle" font-size="10" font-family="monospace" fill="#a7f3d0">_moe_dn_nvfp4_fast</text>
+          <text x="607" y="223" text-anchor="middle" font-size="10.2" font-weight="700" fill="#fef08a">42.9 us/层 · 总 15.46 ms (16.6%)</text>
+          <text x="607" y="240" text-anchor="middle" font-size="9.5" fill="#ecfdf5">乘路由权累加回 moe_out_f32</text>
+
+          <path d="M716 208 L742 208" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="744" y="166" width="188" height="84" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="838" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">10. Shared Expert FP8</text>
+          <text x="838" y="204" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#2563eb">gu(1408) + silu_fp8 + down</text>
+          <text x="838" y="222" text-anchor="middle" font-size="10" fill="#334155">吃第 6 步同步写出的 FP8</text>
+          <text x="838" y="239" text-anchor="middle" font-size="10" font-family="monospace" fill="#1d4ed8" font-weight="700">gu 3.08 ms + silu 0.73 ms</text>
+
+          <path d="M932 208 L958 208" stroke="#059669" stroke-width="2" marker-end="url(#lg)"/>
+
+          <rect x="960" y="166" width="186" height="84" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+          <text x="1053" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">11. 自清零 Epilogue</text>
+          <text x="1053" y="204" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#047857">_epilogue_self_clean</text>
+          <text x="1053" y="222" text-anchor="middle" font-size="10" fill="#334155">h += moe + shared</text>
+          <text x="1053" y="239" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#059669" font-weight="700">barrier 后写零 (1.71 us)</text>
+
+          <text x="14" y="274" font-size="11.5" fill="#475569">对照 S0（单层 100+ 碎核 / 1,468 us）：S12 将单层压至 ~11 个高密度融合核 / 252 us，360 层打包率高达 99.54%</text>
+        </svg>
+      </div>
+    `;
+  } else if (anatomyTab === "tbl") {
+    host.innerHTML = `
+      <div class="stage-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>步骤</th>
+              <th>改动模块</th>
+              <th>核心改动</th>
+              <th>ViT (ms)</th>
+              <th>VLM (ms)</th>
+              <th>专家 (ms)</th>
+              <th>端到端 (ms)</th>
+              <th>FPS</th>
+              <th>活跃权重</th>
+              <th>核心显存</th>
+              <th>CPU (最忙核)</th>
+              <th>整板功耗 / 能耗</th>
+              <th>vs A800 偏差</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${STEPS.map((s, idx) => `
+              <tr class="row-click ${idx === currentIdx ? "active-row" : ""}" data-idx="${idx}">
+                <td class="mono">${s.code}</td>
+                <td><span class="tag ${s.tagClass}">${s.modLabel}</span></td>
+                <td>${s.short}</td>
+                <td class="mono">${s.seg.vit.toFixed(1)}</td>
+                <td class="mono">${s.seg.vlm.toFixed(1)}</td>
+                <td class="mono">${s.seg.expert.toFixed(1)}</td>
+                <td class="mono"><strong>${s.e2e.toFixed(2)}</strong></td>
+                <td class="mono">${s.fps.toFixed(2)}</td>
+                <td class="mono">${s.weight}</td>
+                <td class="mono">${s.vram}</td>
+                <td class="mono">${s.cpu}</td>
+                <td class="mono">${s.pwr}</td>
+                <td class="mono">${s.diffA800}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+    host.querySelectorAll("tr.row-click").forEach(tr => {
+      tr.addEventListener("click", () => {
+        stopAutoPlay();
+        selectStep(Number(tr.dataset.idx));
+      });
+    });
+  } else if (anatomyTab === "soak") {
+    host.innerHTML = `
+      <div class="soak-grid">
+        <div class="soak-box">
+          <div class="k">60 分钟连续满载总帧数</div>
+          <div class="v" style="color:var(--green);">21,414 帧</div>
+          <div class="s">3,600.12 秒连续运行 · 0 NaN/Inf</div>
+        </div>
+        <div class="soak-box">
+          <div class="k">端到端均值 / p99 / 最大值</div>
+          <div class="v">166.23 / 168.37 ms</div>
+          <div class="s">最大 170.58 ms · <strong>0.0% 帧超 250 ms</strong> (6.016 FPS)</div>
+        </div>
+        <div class="soak-box">
+          <div class="k">GPU 频率锁定 &amp; 结温 Tj</div>
+          <div class="v" style="color:var(--blue);">100% @ 1530 MHz</div>
+          <div class="s">Tj 均值 77.7°C / 峰值 79.9°C（无降频 · 0 OC）</div>
+        </div>
+        <div class="soak-box">
+          <div class="k">整板功耗 / 内存零泄漏</div>
+          <div class="v">54.66 W / Δ0.00 MB</div>
+          <div class="s">RSS 8.30 -&gt; 8.38 GB · 12核 CPU 均值 1.55%</div>
+        </div>
+      </div>
+      <div class="stage-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>压测监控项</th>
+              <th>实测结果</th>
+              <th>工程意义（为什么可上真机量产）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>分段耗时均值</strong></td>
+              <td class="mono">CPU 9.63 / ViT 20.07 / VLM 46.28 / Expert 90.19 ms</td>
+              <td>纯模型稳态 156.60 ms (p99 157.4 ms / 6.386 FPS)，60 分钟漂移仅 -0.39%</td>
+            </tr>
+            <tr>
+              <td><strong>冷启动到就绪耗时</strong></td>
+              <td class="mono">总计 15.59 s（含 Graph 热身 5.60 s · 磁盘 5.11 GB）</td>
+              <td>离线量化引擎直接加载，开机 16 秒即可进入 6 FPS 实时控制</td>
+            </tr>
+            <tr>
+              <td><strong>热力学与风扇状态</strong></td>
+              <td class="mono">风扇 PWM 均值 46.5 / 峰值 49 (仅 19.2% 转速)</td>
+              <td>风扇只开了不到 20% 转速就将结温稳在 77.7°C，散热余量极大；停跑后快速回落至 68.1°C</td>
+            </tr>
+            <tr>
+              <td><strong>CPU 与系统余量</strong></td>
+              <td class="mono">12 核均值 1.55% (等效 0.19 核) · 进程 RSS 8.38 GB</td>
+              <td>超过 98% CPU 与 50+ GB 统一内存完全空闲留给机载 ROS2、激光雷达/视觉 SLAM 与底层运控</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else {
+    host.innerHTML = `
+      <div class="stage-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>对照路线（同台 Thor T4000 实测）</th>
+              <th>端到端 (ms)</th>
+              <th>FPS</th>
+              <th>权重体积</th>
+              <th>vs A800 余弦 / 偏差</th>
+              <th>工程实测结论</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="background:#ecfdf5;">
+              <td><strong>第 12 步主方案：NVFP4 / NVFP4 / FP8 稠密</strong></td>
+              <td class="mono"><strong>167.15</strong></td>
+              <td class="mono"><strong>5.98</strong></td>
+              <td class="mono"><strong>5.11 GB</strong></td>
+              <td class="mono">0.99621 / 0.377°</td>
+              <td><strong style="color:#059669;">综合最优（速度最快、体积最小、能耗最低 8.4 J）</strong></td>
+            </tr>
+            <tr>
+              <td><strong>第 9 步高保真备选：全 FP8 / BF16 稠密</strong></td>
+              <td class="mono">201.46</td>
+              <td class="mono">4.96</td>
+              <td class="mono">7.68 GB</td>
+              <td class="mono"><strong>0.99961 / 0.124°</strong></td>
+              <td>几乎无损（前 10 步仅差 0.05°），适合高精度敏感场景</td>
+            </tr>
+            <tr>
+              <td>NVFP4 底座 + INT8 稠密层 (<code>torch._int_mm</code>)</td>
+              <td class="mono">175.16</td>
+              <td class="mono">5.71</td>
+              <td class="mono">5.11 GB</td>
+              <td class="mono">0.99637 / 0.379°</td>
+              <td>比 FP8 稠密层慢 <strong>+8.0 ms</strong>（INT32 输出多一轮反量化读写且需补齐 64 行）</td>
+            </tr>
+            <tr>
+              <td>全 INT8 第 12 步（TRT INT8 VLM + INT8 MoE/稠密）</td>
+              <td class="mono">198.70</td>
+              <td class="mono">5.03</td>
+              <td class="mono">7.35 GB</td>
+              <td class="mono" style="color:#d97706;">0.99224 / 0.605°</td>
+              <td>TRT INT8 VLM <code>cos_V=0.78</code> 导致偏差为 FP8 的 5 倍，能耗高 27%，Blackwell 上无优势</td>
+            </tr>
+            <tr style="background:#eff6ff;">
+              <td><strong>后续无损再挖潜（冲击 ~145 ms / 6.9 FPS）</strong></td>
+              <td class="mono">预计 ~145</td>
+              <td class="mono">~6.9</td>
+              <td class="mono">5.11 GB</td>
+              <td class="mono">零额外掉点</td>
+              <td>① TRT VLM 换 FP16 bias 触发 FMHA_v2（预计 -10~12 ms）；② ViT 2D RoPE+LN 融合（预计 -8~11 ms）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+}
+
+function selectStep(idx) {
+  currentIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+  const s = STEPS[currentIdx];
+  renderLadder();
+  renderArchSVG(s);
+  renderDetail(s);
+  renderXray(s);
+  if (anatomyTab === "tbl") renderAnatomy();
+}
+
+function applyFilter(mod) {
+  activeFilter = mod;
+  document.querySelectorAll("#mod-filters .pill").forEach(p => {
+    p.classList.toggle("active", p.dataset.mod === mod);
+  });
+  if (mod !== "all" && STEPS[currentIdx].mod !== mod) {
+    const firstMatch = STEPS.findIndex(s => s.mod === mod);
+    if (firstMatch >= 0) currentIdx = firstMatch;
+  }
+  selectStep(currentIdx);
+}
+
+function stopAutoPlay() {
+  if (playTimer) {
+    clearInterval(playTimer);
+    playTimer = null;
+    const btn = document.getElementById("btn-play");
+    btn.classList.remove("btn-active");
+    btn.textContent = "自动演示 S0 -> S12";
+  }
+}
+
+document.getElementById("btn-play").addEventListener("click", () => {
+  if (playTimer) { stopAutoPlay(); return; }
+  applyFilter("all");
+  selectStep(0);
+  const btn = document.getElementById("btn-play");
+  btn.classList.add("btn-active");
+  btn.textContent = "停止演示 (播放中...)";
+  playTimer = setInterval(() => {
+    if (currentIdx >= STEPS.length - 1) { stopAutoPlay(); return; }
+    selectStep(currentIdx + 1);
+  }, 2400);
+});
+
+document.getElementById("btn-prev").addEventListener("click", () => { stopAutoPlay(); selectStep(currentIdx - 1); });
+document.getElementById("btn-next").addEventListener("click", () => { stopAutoPlay(); selectStep(currentIdx + 1); });
+
+document.querySelectorAll("#mod-filters .pill").forEach(btn => {
+  btn.addEventListener("click", () => { stopAutoPlay(); applyFilter(btn.dataset.mod); });
+});
+
+const tabMap = { "tab-exp-s12": "s12", "tab-exp-tbl": "tbl", "tab-exp-soak": "soak", "tab-exp-int8": "int8" };
+Object.entries(tabMap).forEach(([id, key]) => {
+  document.getElementById(id).addEventListener("click", (e) => {
+    anatomyTab = key;
+    document.querySelectorAll(".anatomy-tabs .pill").forEach(p => p.classList.remove("active"));
+    e.target.classList.add("active");
+    renderAnatomy();
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") { stopAutoPlay(); selectStep(currentIdx - 1); }
+  if (e.key === "ArrowRight") { stopAutoPlay(); selectStep(currentIdx + 1); }
+});
+
+selectStep(0);
+renderAnatomy();
+</script>
+</body>
+</html>

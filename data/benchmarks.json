@@ -2,7 +2,7 @@
   "meta": {
     "title": "Edge VLA 硬件协同与实测实验台",
     "subtitle": "Edge VLA Co-Design & Benchmark Lab",
-    "version": "v5.2-flux3-4090-measured",
+    "version": "v5.3-tone-calibrated",
     "updatedAt": "2026-12-28",
     "defaultTargetFps": 4.0,
     "unitsNote": "1 MAC = 2 FLOPs | 内存 1 GB = 1024^3 B (实测按报告口径标注) | 带宽 GB/s = 10^9 B/s"
@@ -857,7 +857,7 @@
           "baseWeightReadGB_bf16": 40.31,
           "baseAI_bf16": 2844.0,
           "scalesWith": "horizon_and_steps",
-          "bottleneck": "极端算力受限 (v4 原生 NVFP4 已达 258–289 TFLOPS / GPU 活跃度 99.4%)"
+          "bottleneck": "算力受限 (v4 原生 NVFP4 已达 258–289 TFLOPS / GPU 活跃度 99.4%)"
         }
       },
       "totalFlopsT": 117.35,
@@ -1309,12 +1309,12 @@
       "gpuUtilPeak": 95,
       "cpuUtilPct": 7.1,
       "cpuCoresUsed": 0.86,
-      "cpuNote": "0.86 / 12 核 (禁 Graph 飙升 10×)；最忙单核均值 64.5% (峰 84%)",
+      "cpuNote": "0.86 / 12 核 (禁 Graph 增加约 10×)；最忙单核均值 64.5% (峰 84%)",
       "powerW": 46.6,
       "tempC": 57.9,
       "status": "pass",
       "tag": "workaround",
-      "note": "精度彻底恢复；禁用 Graph 致 CPU 飙升 10×、GPU 掉至 68.6%",
+      "note": "精度彻底恢复；禁用 Graph 致 CPU 增加约 10×、GPU 掉至 68.6%",
       "cpuMaxCorePct": 64.5,
       "cpuPeakCorePct": 84,
       "denoiseSteps": 10
@@ -1349,7 +1349,7 @@
       "tempC": 59.6,
       "status": "pass",
       "tag": "best",
-      "note": "满血反超旧栈且精度超官方 T5000 (0.9946)",
+      "note": "满血快于旧栈且精度超官方 T5000 (0.9946)",
       "cpuMaxCorePct": 3.8,
       "cpuPeakCorePct": 44,
       "denoiseSteps": 10
@@ -1889,7 +1889,7 @@
       "tempC": 62.4,
       "status": "pass",
       "tag": "recommended_stable",
-      "note": "综合最稳真机首选：反超 A800 JAX，120帧最差余弦 0.9989",
+      "note": "综合最稳真机首选：快于 A800 JAX，120帧最差余弦 0.9989",
       "stages": {
         "cpu": 5.21,
         "vision": 9.92,
@@ -2314,7 +2314,7 @@
       "tempC": 62.0,
       "status": "pass",
       "tag": "baseline",
-      "note": "单靠 BF16 双图已反超云端 A800 双图 (237.3 ms)",
+      "note": "单靠 BF16 双图已快于云端 A800 双图 (237.3 ms)",
       "stages": {
         "cpu": 3.18,
         "vision": 19.78,
@@ -2415,7 +2415,7 @@
       "engine": "TorchAO",
       "quant": "INT8",
       "cudaGraph": true,
-      "scope": "val_64 反面教材对照",
+      "scope": "val_64 负优化对照对照",
       "totalMs": 361.61,
       "modelMs": 358.34,
       "fps": 2.77,
@@ -2550,7 +2550,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 12.75,
       "memPeakGB": 27.91,
-      "memNote": "RSS 27.91 GB (alloc 12.14)",
+      "memNote": "RSS 27.91 GB (alloc 12.14)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 61.6,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 8.4,
@@ -2595,7 +2595,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 12.75,
       "memPeakGB": 22.39,
-      "memNote": "RSS 22.39 GB (alloc 12.21)",
+      "memNote": "RSS 22.39 GB (alloc 12.21)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 90.2,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.0,
@@ -2640,7 +2640,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 12.75,
       "memPeakGB": 29.21,
-      "memNote": "RSS 29.21 GB (alloc 12.21)",
+      "memNote": "RSS 29.21 GB (alloc 12.21)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 88.0,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.1,
@@ -2670,7 +2670,7 @@
       "engine": "TorchAO",
       "quant": "INT8",
       "cudaGraph": true,
-      "scope": "val_64 反面教材对照",
+      "scope": "val_64 负优化对照对照",
       "totalMs": 738.39,
       "modelMs": 727.51,
       "fps": 1.35,
@@ -2682,7 +2682,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 6.93,
       "memPeakGB": 24.91,
-      "memNote": "RSS 24.91 GB (alloc 6.78)",
+      "memNote": "RSS 24.91 GB (alloc 6.78)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 97.4,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.1,
@@ -2712,7 +2712,7 @@
       "engine": "TorchAO",
       "quant": "FP8",
       "cudaGraph": true,
-      "scope": "val_64 反面教材对照",
+      "scope": "val_64 负优化对照对照",
       "totalMs": 500.78,
       "modelMs": 489.64,
       "fps": 2.0,
@@ -2724,7 +2724,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 6.9,
       "memPeakGB": 24.29,
-      "memNote": "RSS 24.29 GB (alloc 6.78)",
+      "memNote": "RSS 24.29 GB (alloc 6.78)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 93.0,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 2.5,
@@ -2766,7 +2766,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 24.13,
-      "memNote": "RSS 24.13 GB (PyTorch alloc 4.16)",
+      "memNote": "RSS 24.13 GB (PyTorch alloc 4.16)（开发期在线脚本，未做离线导出）",
       "gpuUtil": 84.9,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.4,
@@ -2811,7 +2811,7 @@
       "gt50Deg": 1.96,
       "sizeGB": 6.18,
       "memPeakGB": 17.15,
-      "memNote": "RSS 17.15 GB (全方案最低, alloc 4.16)",
+      "memNote": "RSS 17.15 GB（开发期在线脚本，alloc 4.16 GB）",
       "gpuUtil": 88.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.3,
@@ -2853,7 +2853,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 24.0,
-      "memNote": "GPU显存 7.92 GB / RSS 24.00 GB",
+      "memNote": "GPU显存 7.92 GB / RSS 24.00 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 91.6,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
@@ -2897,7 +2897,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 24.44,
-      "memNote": "GPU显存 8.48 GB / RSS 24.44 GB",
+      "memNote": "GPU显存 8.48 GB / RSS 24.44 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 96.4,
       "gpuUtilPeak": 97,
       "cpuUtilPct": 1.7,
@@ -2941,13 +2941,13 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 24.61,
-      "memNote": "GPU显存 8.49 GB / RSS 24.61 GB",
+      "memNote": "GPU显存 8.49 GB / RSS 24.61 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 94.7,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.2,
       "cpuCoresUsed": 0.14,
       "cpuMaxCorePct": 6.8,
-      "cpuNote": "均值 1.2% (最忙单核骤降至 6.8%)",
+      "cpuNote": "均值 1.2% (最忙单核降至 6.8%)",
       "powerW": 51.3,
       "powerGpuW": 24.9,
       "tempC": 64.5,
@@ -2984,8 +2984,8 @@
       "gt10Deg": 0.77,
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
-      "memPeakGB": 24.19,
-      "memNote": "GPU显存 8.46 GB / RSS 24.19 GB",
+      "memPeakGB": 10.72,
+      "memNote": "GPU显存 7.86 GB (4.32+3.54) / 离线部署 RSS 10.72 GB，HWM 11.98 GB（旧在线脚本 RSS 24.19 / 峰 28.91 GB）",
       "gpuUtil": 85.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.6,
@@ -3029,7 +3029,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 6.18,
       "memPeakGB": 22.64,
-      "memNote": "GPU显存 6.96 GB / RSS 22.64 GB",
+      "memNote": "GPU显存 6.96 GB / RSS 22.64 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 92.7,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.9,
@@ -3061,7 +3061,7 @@
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8+NVFP4",
       "cudaGraph": true,
-      "scope": "val_64 (反超桌面 RTX 3090)",
+      "scope": "val_64 (快于桌面 RTX 3090)",
       "totalMs": 180.35,
       "modelMs": 169.82,
       "fps": 5.54,
@@ -3073,7 +3073,7 @@
       "gt50Deg": 1.98,
       "sizeGB": 5.53,
       "memPeakGB": 22.3,
-      "memNote": "GPU显存 6.31 GB / RSS 22.30 GB",
+      "memNote": "GPU显存 6.31 GB / RSS 22.30 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 82.2,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
@@ -3085,7 +3085,7 @@
       "tempC": 66.5,
       "status": "pass",
       "tag": "opt_step",
-      "note": "自写 cvt.rn.f16x2.e2m1x2 4-bit MoE 核省 17.4ms，纯模型 169.8ms 反超 3090",
+      "note": "自写 cvt.rn.f16x2.e2m1x2 4-bit MoE 核省 17.4ms，纯模型 169.8ms 快于 3090",
       "stages": {
         "cpu": 10.53,
         "vision": 20.0,
@@ -3105,7 +3105,7 @@
       "engine": "Hybrid TRT+Triton",
       "quant": "FP8+NVFP4",
       "cudaGraph": true,
-      "scope": "val_64 (12步最终版 · 反超 A800 & 3090)",
+      "scope": "val_64 (12步最终版 · 快于 A800 & 3090)",
       "totalMs": 167.15,
       "modelMs": 156.81,
       "fps": 5.98,
@@ -3116,8 +3116,8 @@
       "gt10Deg": 0.78,
       "gt50Deg": 1.98,
       "sizeGB": 5.11,
-      "memPeakGB": 22.01,
-      "memNote": "GPU核心显存 5.29 GB / RSS 22.01 GB",
+      "memPeakGB": 8.38,
+      "memNote": "GPU核心显存 5.28 GB (3.24+2.04) / 离线部署 RSS 8.38 GB，HWM 8.39 GB（旧在线脚本 RSS 22.01 / 峰 28.91 GB，-71%）",
       "gpuUtil": 93.6,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.8,
@@ -3129,7 +3129,7 @@
       "tempC": 63.8,
       "status": "pass",
       "tag": "best",
-      "note": "端侧最终满血版：5.98 FPS (4.03×)、5.11 GB 权重、50W、8.4 J/帧，反超 A800 与 3090",
+      "note": "端侧最终满血版：5.98 FPS (4.03×)、5.11 GB 权重、50W、8.4 J/帧，快于 A800 与 3090",
       "stages": {
         "cpu": 10.34,
         "vision": 20.0,
@@ -3161,7 +3161,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 9.03,
       "memPeakGB": 25.39,
-      "memNote": "GPU显存 9.38 GB / RSS 25.39 GB",
+      "memNote": "GPU显存 9.38 GB / RSS 25.39 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 90.2,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.1,
@@ -3210,7 +3210,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 23.97,
-      "memNote": "GPU显存 7.88 GB / RSS 23.97 GB",
+      "memNote": "GPU显存 7.88 GB / RSS 23.97 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 85.2,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
@@ -3254,7 +3254,7 @@
       "gt50Deg": 1.97,
       "sizeGB": 7.68,
       "memPeakGB": 24.46,
-      "memNote": "GPU显存 8.49 GB / RSS 24.46 GB",
+      "memNote": "GPU显存 8.49 GB / RSS 24.46 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 90.0,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.8,
@@ -3298,7 +3298,7 @@
       "gt50Deg": 1.95,
       "sizeGB": 7.78,
       "memPeakGB": 24.16,
-      "memNote": "GPU显存 8.11 GB (4.47+3.64) / RSS 24.16 GB",
+      "memNote": "GPU显存 8.11 GB (4.47+3.64) / RSS 24.16 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 94.0,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.8,
@@ -3342,7 +3342,7 @@
       "gt50Deg": 1.95,
       "sizeGB": 7.78,
       "memPeakGB": 24.14,
-      "memNote": "GPU显存 8.03 GB (4.38+3.64) / RSS 24.14 GB",
+      "memNote": "GPU显存 8.03 GB (4.38+3.64) / RSS 24.14 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 93.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.7,
@@ -3386,7 +3386,7 @@
       "gt50Deg": 1.95,
       "sizeGB": 7.78,
       "memPeakGB": 24.51,
-      "memNote": "GPU显存 8.57 GB (4.93+3.64) / RSS 24.51 GB",
+      "memNote": "GPU显存 8.57 GB (4.93+3.64) / RSS 24.51 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 94.9,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.2,
@@ -3430,7 +3430,7 @@
       "gt50Deg": 1.95,
       "sizeGB": 7.78,
       "memPeakGB": 24.3,
-      "memNote": "GPU显存 8.56 GB (4.92+3.64) / RSS 24.30 GB",
+      "memNote": "GPU显存 8.56 GB (4.92+3.64) / RSS 24.30 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 93.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.4,
@@ -3474,7 +3474,7 @@
       "gt50Deg": 1.95,
       "sizeGB": 7.35,
       "memPeakGB": 24.03,
-      "memNote": "GPU显存 7.54 GB (3.89+3.64) / RSS 24.03 GB",
+      "memNote": "GPU显存 7.54 GB (3.89+3.64) / RSS 24.03 GB（开发期在线脚本，未做离线导出）",
       "gpuUtil": 81.7,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.4,
@@ -3518,7 +3518,7 @@
       "gt50Deg": 1.98,
       "sizeGB": 5.11,
       "memPeakGB": 9.18,
-      "memNote": "GPU显存 5.29 GB (3.25+2.04) / RSS 9.18 GB",
+      "memNote": "GPU显存 5.29 GB (3.25+2.04) / RSS 9.18 GB（离线权重直载）",
       "gpuUtil": 88.5,
       "gpuUtilPeak": 98,
       "cpuUtilPct": 1.5,
@@ -3577,7 +3577,7 @@
       "tempC": 76.2,
       "status": "fail",
       "tag": "antipattern",
-      "note": "反面教材：照搬 4090 的 TorchAO FP8 在 Thor 上拆散打包 in_proj 且动态量化开销大，反而比原版 BF16 慢 823 ms",
+      "note": "负优化对照：照搬 4090 的 TorchAO FP8 在 Thor 上拆散打包 in_proj 且动态量化开销大，反而比原版 BF16 慢 823 ms",
       "stages": {
         "cpu": 4.45,
         "vision": 92.34,
@@ -3964,7 +3964,7 @@
       "tempC": 68.1,
       "status": "fail",
       "tag": "anti",
-      "note": "直接开原生 torch.compile 需 188s 冷编译，且因未注册 custom_op 把 Video VAE 拖崩到 1,485 ms，整机反比 Eager 更慢",
+      "note": "直接开原生 torch.compile 需 188s 冷编译，且因未注册 custom_op 把 Video VAE 退化至 1,485 ms，整机反比 Eager 更慢",
       "stages": {
         "cpu": 4.4,
         "vision": 1484.8,
@@ -4205,7 +4205,7 @@
       "tempC": 83.2,
       "status": "fail",
       "tag": "opt_step",
-      "note": "比 TE FP8 v2 (1,424.6 ms) 快 129.4 ms！FP8 GEMM 实测达 175.4 TFLOPS (58.5% 峰值)，单帧核数 13,766 → 6,550",
+      "note": "比 TE FP8 v2 (1,424.6 ms) 快 129.4 ms。FP8 GEMM 实测达 175.4 TFLOPS (58.5% 峰值)，单帧核数 13,766 → 6,550",
       "stages": {
         "cpu": 4.6,
         "vision": 92.3,
@@ -4496,7 +4496,7 @@
       "tempC": 82.0,
       "status": "fail",
       "tag": "step_endpoint",
-      "note": "不重训提速甜点：831 ms (1.20 FPS) 反超 4090 生产版 (845 ms) 与同事 3090 2步 (920 ms)；GT 1.26° / Cos 0.99929（需真机复核 JPEG 扰动 0.266 rad）",
+      "note": "不重训均衡档：831 ms (1.20 FPS) 快于 4090 生产版 (849 ms) 与同事 3090 2步 (920 ms)；GT 1.26° / Cos 0.99929（需真机复核 JPEG 扰动 0.266 rad）",
       "stages": {
         "cpu": 4.48,
         "vision": 92.32,
@@ -4593,7 +4593,7 @@
       "tempC": 72.5,
       "status": "fail",
       "tag": "ablation",
-      "note": "证明去掉 8 帧未来视频后 DiT 仅需 125 ms，但未重训精度崩塌 (GT 6.86° / 夹爪 10×)，需算法蒸馏",
+      "note": "证明去掉 8 帧未来视频后 DiT 仅需 125 ms，但未重训精度显著下降 (GT 6.86° / 夹爪 10×)，需算法蒸馏",
       "stages": {
         "cpu": 4.48,
         "vision": 92.06,
@@ -4901,7 +4901,7 @@
       "powerW": 320.0,
       "status": "fail",
       "tag": "best_desktop",
-      "note": "同事 3090 2步 INT8 (0.92 s)；Thor v3 全栈 FP8 2步 (0.674 s) 反超 27%，且已快于同事 Thor 1步 (0.78 s)",
+      "note": "同事 3090 2步 INT8 (0.92 s)；Thor v3 全栈 FP8 2步 (0.674 s) 快于 27%，且已快于同事 Thor 1步 (0.78 s)",
       "denoiseSteps": 2,
       "shortLabel": "3090(同事) · INT8 (2步)",
       "isHistory": false,
@@ -5117,7 +5117,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "v3 混精 NVFP4+FP8 · 1 步 (359 ms · 追平反超 3090)",
+      "scheme": "v3 混精 NVFP4+FP8 · 1 步 (359 ms · 追平快于 3090)",
       "engine": "PyTorch+TE+Triton",
       "quant": "FP8+NVFP4",
       "prec": {
@@ -5153,7 +5153,7 @@
       },
       "status": "warn",
       "tag": "step_endpoint",
-      "note": "修复首次录图 g.replay() 后复测：363.4–375.7 ms (2.66–2.75 FPS / 66.5 W)，较同事 Thor 1 步快 2.17× 并追平/反超 3090 1 步 (365 ms / 350 W)；GT 1.52° / Cos 0.99776 / JPEG 扰动仅 0.0523 rad (3.00°)",
+      "note": "修复首次录图 g.replay() 后复测：363.4–375.7 ms (2.66–2.75 FPS / 66.5 W)，较同事 Thor 1 步快 2.17× 并追平/快于 3090 1 步 (365 ms / 350 W)；GT 1.52° / Cos 0.99776 / JPEG 扰动仅 0.0523 rad (3.00°)",
       "shortLabel": "Thor · v3 混精 (1步)",
       "isHistory": false,
       "sourceTag": "thor_measured"
@@ -5290,7 +5290,7 @@
       },
       "status": "warn",
       "tag": "measured",
-      "note": "4 步全 53 块 4-bit 稳态 1,017.5 ms (0.98 FPS)，比混精仅快 40 ms 但 GT 退化到 2.02°、最差单关节跳变飙至 21.0° (混精仅 14.9°)，印证混精帕累托最优",
+      "note": "4 步全 53 块 4-bit 稳态 1,017.5 ms (0.98 FPS)，比混精仅快 40 ms 但 GT 退化到 2.02°、最差单关节跳变升至 21.0° (混精仅 14.9°)，印证混精帕累托最优",
       "shortLabel": "Thor · 全 DiT NVFP4+RHT",
       "isHistory": false,
       "sourceTag": "thor_measured"
@@ -5404,7 +5404,7 @@
       "tempC": null,
       "status": "warn",
       "tag": "best_desktop",
-      "note": "同事 RTX 3090 1 步最优 (0.365s / 350W)；我方 Thor v3 混精 1 步实测纯模型 359.1 ms (66.5W) 已正面反超 3090",
+      "note": "同事 RTX 3090 1 步最优 (0.365s / 350W)；我方 Thor v3 混精 1 步实测纯模型 359.1 ms (66.5W) 已正面快于 3090",
       "shortLabel": "3090(同事) · INT8 常驻 (1步)",
       "isHistory": false,
       "sourceTag": "colleague"
@@ -5874,7 +5874,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "v4 第 15a 步 (4 步最优甜点): SmoothQuant NVFP4 (in+mlp) + 敏感块保 FP8 + 零拷贝 FP8 注意力",
+      "scheme": "v4 第 15a 步 (4 步均衡配置): SmoothQuant NVFP4 (in+mlp) + 敏感块保 FP8 + 零拷贝 FP8 注意力",
       "engine": "PyTorch+Triton",
       "quant": "NVFP4+FP8",
       "prec": {
@@ -5956,7 +5956,7 @@
       },
       "status": "recommended",
       "tag": "v4-4step",
-      "note": "全 53 块 DiT 无跳块 4 步极限：纯模型 847.9 ms（冷态 821 ms / 1.179 FPS），以 76.8 W 追平 450 W RTX 4090 README（845 ms）！显存压至 11.16 GB（较 BF16 -55.7%），GT 1.75° / 最大关节差 7.09°（较 TE 全 4-bit 的 20.98° 压低 3 倍）",
+      "note": "全 53 块 DiT 无跳块 4 步极限：纯模型 847.9 ms（冷态 821 ms / 1.179 FPS），以 76.8 W 追平 338 W RTX 4090 官方生产版（实测 849 ms）。显存压至 11.16 GB（较 BF16 -55.7%），GT 1.75° / 最大关节差 7.09°（较 TE 全 4-bit 的 20.98° 压低 3 倍）",
       "shortLabel": "v4 S15b 全块4bit极限",
       "isHistory": false,
       "sourceTag": "thor_measured"
@@ -5966,7 +5966,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "v4 第 16 步 (4 步 DBCache 破壁): v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (4 步)",
+      "scheme": "v4 第 16 步 (4 步 DBCache 步间缓存): v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (4 步)",
       "engine": "PyTorch+Triton",
       "quant": "NVFP4+FP8",
       "prec": {
@@ -6002,7 +6002,7 @@
       },
       "status": "recommended",
       "tag": "v4-4step",
-      "note": "CUDA Graph 化 4 步 DBCache（Step 2 复用 Step 1 中间 26 块残差，Step 0/1/3 全算）：纯模型 726.7 ms / 1.376 FPS（较 BF16 Eager 快 5.35x），以 78 W 反超 450 W RTX 4090 README（845 ms）114 ms、反超 3090 2.31x！且 GT 1.56° / vs BF16 0.67°",
+      "note": "CUDA Graph 化 4 步 DBCache（Step 2 复用 Step 1 中间 26 块残差，Step 0/1/3 全算）：纯模型 726.7 ms / 1.376 FPS（较 BF16 Eager 快 5.35x），以 78 W 快于 338 W RTX 4090 官方生产版（实测 849 ms）114 ms、快于 3090 2.31x。且 GT 1.56° / vs BF16 0.67°",
       "shortLabel": "v4 S16 DBCache 731ms",
       "isHistory": false,
       "sourceTag": "thor_measured"
@@ -6012,7 +6012,7 @@
       "modelId": "flux3_action",
       "hwId": "thor_t4000",
       "platformLabel": "Thor T4000 (JP 7.2.2)",
-      "scheme": "v4 第 16 步 (4 步全场最快纪录): 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (4 步)",
+      "scheme": "v4 第 16 步 (4 步最优延迟配置): 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (4 步)",
       "engine": "PyTorch+Triton",
       "quant": "NVFP4+FP8",
       "prec": {
@@ -6048,7 +6048,7 @@
       },
       "status": "recommended",
       "tag": "v4-4step",
-      "note": "4 步全场最快纪录：全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + 双静态图 DBCache [F,F,C,F]，端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS，较 BF16 Eager 提速 5.69×)，反超 450 W RTX 4090 README (845 ms) 19%、反超 3090 2.47×；显存仅 11.20 GB，GT 1.63° / vs BF16 0.85° / 最大差 7.29° / JPEG 0.069 rad",
+      "note": "4 步最优延迟配置：全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + 双静态图 DBCache [F,F,C,F]，端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS，较 BF16 Eager 提速 5.69×)，快于 450 W RTX 4090 实测生产版 (849 ms) 19%、快于 3090 2.47×；显存仅 11.20 GB，GT 1.63° / vs BF16 0.85° / 最大差 7.29° / JPEG 0.069 rad",
       "shortLabel": "v4 全块DBCache 688ms",
       "isHistory": false,
       "sourceTag": "thor_measured"
@@ -6334,7 +6334,7 @@
       "modelId": "flux3_action",
       "hwId": "rtx_3090",
       "platformLabel": "RTX 3090 (24G)",
-      "scheme": "亲测 v4 同款破壁: 融合 Triton v3 INT8 + 双静态图 DBCache [F,F,C,F] (4 步)",
+      "scheme": "亲测 v4 同款 DBCache: 融合 Triton v3 INT8 + 双静态图 DBCache [F,F,C,F] (4 步)",
       "engine": "PyTorch+Triton",
       "quant": "INT8",
       "prec": {
@@ -6533,7 +6533,7 @@
       "saveMs": 316,
       "remainMs": 357.0,
       "fps": 2.8,
-      "detail": "消除派发气泡，最忙单核骤降至 7.3–9.0%"
+      "detail": "消除派发气泡，最忙单核降至 7.3–9.0%"
     },
     {
       "step": "第4–9步",
@@ -6549,7 +6549,7 @@
       "saveMs": 34,
       "remainMs": 167.2,
       "fps": 5.98,
-      "detail": "sm_110a 4-bit MoE + 原生 FP8 稠密层，反超 A800 & 3090"
+      "detail": "sm_110a 4-bit MoE + 原生 FP8 稠密层，快于 A800 & 3090"
     },
     {
       "step": "待做无损",
@@ -7258,7 +7258,7 @@
           "archAblation": false
         },
         {
-          "name": "甜点 · v3 全栈 FP8 (2 步去噪 · 保 8 帧)",
+          "name": "均衡档 · v3 全栈 FP8 (2 步去噪 · 保 8 帧)",
           "cfg": "2步 · 8帧",
           "totalMs": 672.4,
           "gtRad": 0.0223,
@@ -7270,7 +7270,7 @@
           "cosMean": 0.99925,
           "cosMin": 0.998,
           "jpegMaxRad": 0.0706,
-          "verdict": "近无损 2 步甜点 (668 ms / JPEG 仅 4.0°)",
+          "verdict": "近无损 2 步均衡档 (668 ms / JPEG 仅 4.0°)",
           "tone": "pass",
           "highlight": true,
           "steps": 2,
@@ -7346,7 +7346,7 @@
           "cosMean": 0.93718,
           "cosMin": 0.85158,
           "jpegMaxRad": 0.0239,
-          "verdict": "精度崩塌(须重训)",
+          "verdict": "精度明显下降(须重训)",
           "tone": "fail",
           "highlight": false,
           "steps": 4,
@@ -7407,7 +7407,7 @@
           "verdict": "最快 4 步 (0.98 FPS)，但最差单关节跳变 21.0°"
         },
         {
-          "name": "甜点 · v3 混精 NVFP4+FP8 (2 步去噪 · 保 8 帧)",
+          "name": "均衡档 · v3 混精 NVFP4+FP8 (2 步去噪 · 保 8 帧)",
           "cfg": "2步 · 8帧",
           "steps": 2,
           "archAblation": false,
@@ -7444,7 +7444,7 @@
           "verdict": "394 ms (2.51 FPS / JPEG 仅 3.6°)，建议闭环复核"
         },
         {
-          "name": "探底 · v3 混精 NVFP4+FP8 (1 步 · 反超 3090)",
+          "name": "探底 · v3 混精 NVFP4+FP8 (1 步 · 快于 3090)",
           "cfg": "1步 · 8帧",
           "steps": 1,
           "archAblation": false,
@@ -7589,7 +7589,7 @@
           "verdict": "近无损全 FP8 极限：最大单关节仅 2.57°"
         },
         {
-          "name": "v4 SmoothQuant NVFP4 + 敏感块保 FP8 (4 步无跳块甜点)",
+          "name": "v4 SmoothQuant NVFP4 + 敏感块保 FP8 (4 步无跳块均衡档)",
           "cfg": "4步 · 8帧",
           "steps": 4,
           "archAblation": false,
@@ -7643,10 +7643,10 @@
           "jpegMaxRad": 0.113,
           "highlight": true,
           "tone": "pass",
-          "verdict": "反超 4090 114 ms 且 GT 1.56° / vs BF16 0.67°"
+          "verdict": "快于 4090 114 ms 且 GT 1.56° / vs BF16 0.67°"
         },
         {
-          "name": "v4 全块 Smooth-NVFP4 + DBCache [F,F,C,F] (4 步全场最快)",
+          "name": "v4 全块 Smooth-NVFP4 + DBCache [F,F,C,F] (4 步最优延迟)",
           "cfg": "4步 · 8帧",
           "steps": 4,
           "archAblation": false,
@@ -7662,7 +7662,7 @@
           "jpegMaxRad": 0.069,
           "highlight": true,
           "tone": "pass",
-          "verdict": "4 步最快 687.5 ms (1.46 FPS)，反超 4090 19%"
+          "verdict": "4 步最快 687.5 ms (1.46 FPS)，快于 4090 19%"
         },
         {
           "name": "移植 Nunchaku SVDQuant (r=32) 全 53 块 NVFP4",
@@ -7801,8 +7801,8 @@
       "findings": [
         {
           "tone": "pass",
-          "title": "v4 原生 sm_110a SmoothQuant NVFP4 + 双静态图 DBCache 破壁：687.5–731.1 ms 反超 4090 且 GT 仅 1.56°–1.63°",
-          "body": "彻底移除 TransformerEngine 改手写 sm_110a PTX 原生 F.scaled_mm NVFP4 + 离线 SmoothQuant：无跳块全块 852 ms 追平 450W 4090（最大差从旧 TE 的 21.0° 压低 3× 至 7.09°），敏感块保 FP8 884 ms 最大差仅 5.38°；叠加双图 DBCache [F,F,C,F] 后，敏感块版达 731.1 ms（GT 1.56° / vs BF16 0.67°）、全块版达 687.5 ms（1.46 FPS / 11.20 GB / GT 1.63° / JPEG 0.069 rad），反超 450W 4090 19%。"
+          "title": "v4 原生 sm_110a SmoothQuant NVFP4 + 双静态图 DBCache 步间缓存：687.5–731.1 ms 快于 4090 且 GT 仅 1.56°–1.63°",
+          "body": "彻底移除 TransformerEngine 改手写 sm_110a PTX 原生 F.scaled_mm NVFP4 + 离线 SmoothQuant：无跳块全块 852 ms 追平 338W 4090 生产版（最大差从旧 TE 的 21.0° 压低 3× 至 7.09°），敏感块保 FP8 884 ms 最大差仅 5.38°；叠加双图 DBCache [F,F,C,F] 后，敏感块版达 731.1 ms（GT 1.56° / vs BF16 0.67°）、全块版达 687.5 ms（1.46 FPS / 11.20 GB / GT 1.63° / JPEG 0.069 rad），快于 338W 4090 生产版 19%。"
         },
         {
           "tone": "info",
@@ -7816,7 +7816,7 @@
         },
         {
           "tone": "info",
-          "title": "结构消融定论：直接截断未来视频帧 (8→0 帧) 误差飙至 6.86°，端侧冲 5 FPS 必须算法重训纯动作",
+          "title": "结构消融定论：直接截断未来视频帧 (8→0 帧) 误差升至 6.86°，端侧达到 5 FPS 必须算法重训纯动作",
           "body": "保 8 帧减步数（2 步 594–672 ms / JPEG 0.056–0.071 rad）鲁棒性正常，但直接截断 vpred 8→0 帧会破坏联合扩散分布导致夹爪放大 10×；硬件已证实纯动作框架 DiT 仅 62–125 ms，叠加 v4 上游 VAE(36.5ms)+Qwen(49.1ms) 后整机可达 150–210 ms (5–6 FPS)。"
         }
       ]
@@ -8176,7 +8176,7 @@
       "source": "估算",
       "difficulty": "★☆☆☆☆ (0.5–2天)",
       "verdict": "pass",
-      "conclusion": "单卡性能天花板",
+      "conclusion": "单卡性能上限",
       "denseFp16": null,
       "denseFp16Text": "未标",
       "denseFp8": 594,
@@ -8316,7 +8316,7 @@
       "source": "估算",
       "difficulty": "★★★☆☆ (2–5周)",
       "verdict": "pass",
-      "conclusion": "国产机房天花板",
+      "conclusion": "国产机房算力上限",
       "denseFp16": 300,
       "denseFp16Text": "280–320T",
       "denseFp8": null,
@@ -8499,10 +8499,10 @@
   "engineeringFindings": [
     {
       "id": "flux3_v4_4step_trt_verdict",
-      "badge": "4步 688ms 反超4090",
+      "badge": "4步 688ms 快于4090",
       "tone": "pass",
-      "title": "FLUX3-action v4 4 步极限破壁：3,913 → 852 ms (无跳块) → 687.5 ms (DBCache 反超 4090 19%)",
-      "summary": "针对 4 步去噪基准消灭全部 49.2 ms 上游空转（全链路 13 静态 CUDA Graph，Perfetto GPU 活跃度 99.1%–99.4%），并手写 Blackwell sm_110a PTX 原生 F.scaled_mm NVFP4 (258–289 TFLOPS) + SmoothQuant 离线平滑 + 零拷贝 cuDNN 9.22 FP8 FMHA：全 FP8 压至 1,124 ms (最大关节差仅 2.57°)，无跳块 Smooth-NVFP4 达 884 ms (甜点 GT 1.65°) / 852 ms (全块追平亲测 338W 4090 生产版 849 ms，11.16 GB)，叠双静态图 DBCache [F,F,C,F] 达 731.1 ms (敏感块 FP8, GT 1.56°) 与 687.5 ms (全块 1.46 FPS, 11.20 GB, GT 1.63°，以 77 W 反超亲测 338 W 4090 生产版 19%，距亲测 393 W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×)。",
+      "title": "FLUX3-action v4 4 步深度优化：3,913 → 852 ms (无跳块) → 687.5 ms (DBCache 快于 4090 19%)",
+      "summary": "针对 4 步去噪基准消灭全部 49.2 ms 上游空转（全链路 13 静态 CUDA Graph，Perfetto GPU 活跃度 99.1%–99.4%），并手写 Blackwell sm_110a PTX 原生 F.scaled_mm NVFP4 (258–289 TFLOPS) + SmoothQuant 离线平滑 + 零拷贝 cuDNN 9.22 FP8 FMHA：全 FP8 压至 1,124 ms (最大关节差仅 2.57°)，无跳块 Smooth-NVFP4 达 884 ms (均衡档 GT 1.65°) / 852 ms (全块追平亲测 338W 4090 生产版 849 ms，11.16 GB)，叠双静态图 DBCache [F,F,C,F] 达 731.1 ms (敏感块 FP8, GT 1.56°) 与 687.5 ms (全块 1.46 FPS, 11.20 GB, GT 1.63°，以 77 W 快于亲测 338 W 4090 生产版 19%，距亲测 393 W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×)。",
       "links": [],
       "models": [
         "flux3_action"
@@ -8529,10 +8529,10 @@
       ]
     },
     {
-      "badge": "12步 4.03× 反超3090",
+      "badge": "12步 4.03× 快于3090",
       "tone": "pass",
       "title": "LingBot 6B 端侧 12 步实测攻克：673 → 167.2 ms (5.98 FPS)",
-      "summary": "通过 Perfetto 定位 37,008 个细碎核与 ViT 同步停顿，历经 6 步无损融合（201.5 ms / 4.96 FPS，核数 -82.5%）+ sm_110a 硬件解包 4-bit NVFP4 MoE + 融合动态 FP8 稠密层，50W Thor 端到端压至 167.15 ms (5.98 FPS / 5.11 GB / 8.4 J/帧)，反超云端 A800 (227 ms) 与桌面 RTX 3090 (179 ms)。",
+      "summary": "通过 Perfetto 定位 37,008 个细碎核与 ViT 同步停顿，历经 6 步无损融合（201.5 ms / 4.96 FPS，核数 -82.5%）+ sm_110a 硬件解包 4-bit NVFP4 MoE + 融合动态 FP8 稠密层，50W Thor 端到端压至 167.15 ms (5.98 FPS / 5.11 GB / 8.4 J/帧)，快于云端 A800 (227 ms) 与桌面 RTX 3090 (179 ms)。",
       "links": [],
       "models": [
         "lingbot_vla_v2"
@@ -8564,17 +8564,17 @@
       "badge": "同引擎 77W 胜 345W",
       "tone": "pass",
       "title": "自有 RTX 3090 补测闭环：同跑 v4 融合引擎下，77W Thor 仍比 345W 3090 快 10%（能效高 5×）",
-      "summary": "在自有 RTX 3090 (24 GB, sm_86) 上跑通 5 组同口径全常驻 INT8 实测（torch._int_mm NK_t 达 225–253 TOPS，显存压至 13.79 GB 零卸载）：我方 v4 融合 INT8 把 3090 4 步从同事基线 1,690 ms 暴压至 940.7 ms (GT 1.60° / 最大差 2.74° / 344 W)、叠 DBCache 达 758.5 ms (348 W)、2 步 496.7 ms (2.01 FPS)、1 步 279.8 ms (3.57 FPS)，快过同机复现的 TorchAO INT8 (1,189.6 ms / 16.57 GB)。但在 4 步标准口径下，77 W 车载 Thor T4000 原生 NVFP4 (无跳块 852.1 ms / DBCache 687.5 ms) 依然以不到 1/4 的功耗快过顶满 345 W TDP 墙的 RTX 3090 约 10%，实证能效高 4.9–5.0×。",
+      "summary": "在自有 RTX 3090 (24 GB, sm_86) 上跑通 5 组同口径全常驻 INT8 实测（torch._int_mm NK_t 达 225–253 TOPS，显存压至 13.79 GB 零卸载）：我方 v4 融合 INT8 把 3090 4 步从同事基线 1,690 ms 压至 940.7 ms (GT 1.60° / 最大差 2.74° / 344 W)、叠 DBCache 达 758.5 ms (348 W)、2 步 496.7 ms (2.01 FPS)、1 步 279.8 ms (3.57 FPS)，快过同机复现的 TorchAO INT8 (1,189.6 ms / 16.57 GB)。但在 4 步标准口径下，77 W 车载 Thor T4000 原生 NVFP4 (无跳块 852.1 ms / DBCache 687.5 ms) 依然以不到 1/4 的功耗快过顶满 345 W TDP 墙的 RTX 3090 约 10%，实证能效高 4.9–5.0×。",
       "links": [],
       "models": [
         "flux3_action"
       ]
     },
     {
-      "badge": "端侧 CPU 两级骤降",
+      "badge": "端侧 CPU 两阶段下降",
       "tone": "info",
       "title": "最忙单核 CPU 93.9% → 7.3% → 6.8%，释放 >98% 给 ROS2/SLAM",
-      "summary": "Perfetto + tegrastats 200ms 采样揭示端侧 CPU 两大瓶颈：① 第 1 步双静态 CUDA Graph 将最忙单核从 93.9% 骤降至 7.3%；② 第 8 步消除 ViT 每帧 .max().item() 隐式同步并录静态图后，最忙单核从 12.2% 再降至 6.8%–7.6%（全核均值仅 1.2%–1.8%），为机载 SLAM 与运控留足余量。",
+      "summary": "Perfetto + tegrastats 200ms 采样揭示端侧 CPU 两大瓶颈：① 第 1 步双静态 CUDA Graph 将最忙单核从 93.9% 降至 7.3%；② 第 8 步消除 ViT 每帧 .max().item() 隐式同步并录静态图后，最忙单核从 12.2% 再降至 6.8%–7.6%（全核均值仅 1.2%–1.8%），为机载 SLAM 与运控留足余量。",
       "links": [],
       "models": [
         "lingbot_vla_v2"
@@ -8624,7 +8624,8 @@
       "method": "原始 BF16 Eager 基线（权重 12.75 GB）",
       "moduleDelta": "视 26.9 + 主 99.2 + 专 528.4",
       "vsA800Note": "0.034° (跨芯片底噪)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 1,
@@ -8657,7 +8658,8 @@
       "method": "利用固定序列形状 (P=286, T=51) 捕获双静态图，单次 cudaGraphLaunch 重放",
       "moduleDelta": "专 528.4 → 299.5；主 99.2 → 95.6",
       "vsA800Note": "0.034° (无损)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 2,
@@ -8690,7 +8692,8 @@
       "method": "ModelOpt 32 样本离线校准编译为静态 TRT FP8 引擎，36 层合并为 711 个核",
       "moduleDelta": "主 95.6 → 50.1",
       "vsA800Note": "~0.08° (VLM FP8)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 3,
@@ -8723,7 +8726,8 @@
       "method": "编写分组 Triton FP8 核，寄存器内反量化并融合 Gate+Up+SiLU+路由加权",
       "moduleDelta": "专 299.5 → 267.5",
       "vsA800Note": "0.119° (前10步 0.05°)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 4,
@@ -8756,7 +8760,8 @@
       "method": "全程保留 BF16（KV 减半），改用原生 cuDNN BF16 SDPA (enable_gqa=True)",
       "moduleDelta": "专 267.5 → 191.5",
       "vsA800Note": "0.123° (无额外损失)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 5,
@@ -8789,7 +8794,8 @@
       "method": "预分配静态 KV 缓冲，TRT 写 0:286，动作专家原地更新末尾 286:337",
       "moduleDelta": "专 191.5 → 179.3",
       "vsA800Note": "0.123° (数学等价)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 6,
@@ -8822,7 +8828,8 @@
       "method": "离线拼接 QKV 与 Shared 权重；每步仅算 1 次 cos/sin；Triton 单核完成 mRoPE 并写 KV",
       "moduleDelta": "专 179.3 → 155.5",
       "vsA800Note": "0.123° (无额外损失)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 7,
@@ -8855,7 +8862,8 @@
       "method": "36 层投影拼成单个大矩阵 (1,440→10 次)；2 个 Triton 核融合残差与 AdaRMSNorm",
       "moduleDelta": "专 155.5 → 136.5",
       "vsA800Note": "0.123° (无额外损失)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 8,
@@ -8888,7 +8896,8 @@
       "method": "预计算固定 256×256 位置编码消除同步，将 24 层 ViT+Merger 录进静态图",
       "moduleDelta": "视 27.0 → 20.0",
       "vsA800Note": "0.123° (数学等价)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 9,
@@ -8905,9 +8914,9 @@
       "vsA800Deg": 0.124,
       "gt50Deg": 1.97,
       "weightGB": 7.68,
-      "gpuVramGB": 8.46,
-      "rssGB": 24.19,
-      "hwmGB": 28.91,
+      "gpuVramGB": 7.86,
+      "rssGB": 10.72,
+      "hwmGB": 11.98,
       "cpuAvgPct": 1.6,
       "cpuMaxCorePct": 7.6,
       "gpuUtil": 85.5,
@@ -8921,7 +8930,8 @@
       "method": "合为 2 个 Triton 核：多 CTA TF32 寄存器 Top-4 打包 + 带屏障自清零残差核",
       "moduleDelta": "专 136.5 → 121.3",
       "vsA800Note": "0.124° (前10步 0.05°)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "离线部署包实测（旧在线脚本 RSS 24.19 / HWM 28.91 GB，峰值 -59%）"
     },
     {
       "idx": 10,
@@ -8954,7 +8964,8 @@
       "method": "换用 TRT 4-bit NVFP4 引擎（合并 gate_up 避 #5012、v_proj 保 FP8，2.04 GB）",
       "moduleDelta": "主 50.2 → 46.4 (总重 6.18G)",
       "vsA800Note": "0.298° (前10步 0.11°)",
-      "gt10Deg": 0.77
+      "gt10Deg": 0.77,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 11,
@@ -8987,7 +8998,8 @@
       "method": "手写 sm_110a 指令 cvt.rn.f16x2.e2m1x2 硬件解包 4-bit + 分块缩放外提 + 最小二乘校准",
       "moduleDelta": "专 121.4 → 103.6 (总重 5.53G)",
       "vsA800Note": "0.376° (前10步 0.145°)",
-      "gt10Deg": 0.78
+      "gt10Deg": 0.78,
+      "rssNote": "开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重，释放后 glibc 留存）"
     },
     {
       "idx": 12,
@@ -9004,9 +9016,9 @@
       "vsA800Deg": 0.377,
       "gt50Deg": 1.98,
       "weightGB": 5.11,
-      "gpuVramGB": 5.29,
-      "rssGB": 22.01,
-      "hwmGB": 28.91,
+      "gpuVramGB": 5.28,
+      "rssGB": 8.38,
+      "hwmGB": 8.39,
       "cpuAvgPct": 1.8,
       "cpuMaxCorePct": 7.6,
       "gpuUtil": 93.6,
@@ -9020,7 +9032,8 @@
       "method": "前序 AdaRMS/SiLU Triton 核同步写出逐行动态 FP8 + 调用原生 Blackwell _scaled_mm",
       "moduleDelta": "专 103.6 → 90.7 (总重 5.11G)",
       "vsA800Note": "0.377° (前10步 0.145°)",
-      "gt10Deg": 0.78
+      "gt10Deg": 0.78,
+      "rssNote": "离线部署包 + 60min 压测实测（旧在线脚本 RSS 22.01 / HWM 28.91 GB，峰值 -71%）"
     }
   ],
   "lingbotStep12Ops": [
@@ -9800,7 +9813,7 @@
       "module": "全局裁剪",
       "title": "删除推理未用的 VAE Decoder、Qwen lm_head 与 32–35 层",
       "problem": "CoT 只取 Qwen [4..32] 层，第 32–35 层 (0.40B)、lm_head 与 VAE Decoder (0.61B) 白占显存与算力",
-      "method": "加载后直接裁剪死模块并截断 lm.layers[:32]，活跃参数 12.71B → 11.58B，显存立省 1.95 GB",
+      "method": "加载后直接裁剪死模块并截断 lm.layers[:32]，活跃参数 12.71B → 11.58B，显存减少 1.95 GB",
       "schemeTag": "BF16 / BF16 / BF16",
       "moduleDelta": "文 102.8 → 96.8；显存 25.2 → 23.3G",
       "vaeMs": 92.4,
@@ -9962,7 +9975,7 @@
       "group": "fp8",
       "module": "Video VAE",
       "title": "Video VAE triton_na2d 降 num_warps=1 + custom_op + compile",
-      "problem": "VAE 92.3 ms 中 na2d 占 34.2 ms (warp=2 空转)、LN/elementwise 占 43 ms；直接 compile 会崩至 1.48 s",
+      "problem": "VAE 92.3 ms 中 na2d 占 34.2 ms (warp=2 空转)、LN/elementwise 占 43 ms；直接 compile 会增至 1.48 s",
       "method": "na2d 改为 num_warps=1 (2.21× 至 15.5 ms) 并注册 flux::na2d custom_op，对编码器开 reduce-overhead 编译",
       "schemeTag": "BF16(编译) / BF16 / Fused-FP8",
       "moduleDelta": "VAE 92.3 → 37.8 (2.44×)",
@@ -10129,7 +10142,7 @@
       "problem": "TE NVFP4 仅 219T 且自带 0.21 ms 量化税与 2.6 GB 冗余显存",
       "method": "Triton 内嵌 PTX cvt.rn.satfinite.e2m1x2.f32 直出 SWIZZLE_32_4_4 喂原生 F.scaled_mm (258-289T) + 3-Clip MSE 权重搜寻",
       "schemeTag": "原生 NVFP4 + FP8Attn · 4步",
-      "moduleDelta": "DiT 1,012.4 → 810.2 ms (热稳态破 1 秒！显存 11.53G)",
+      "moduleDelta": "DiT 1,012.4 → 810.2 ms (热稳态降至 1 秒以内，显存 11.53G)",
       "vaeMs": 36.6,
       "textMs": 49.4,
       "ditMs": 827.8,
@@ -10152,7 +10165,7 @@
       "group": "v4",
       "module": "SmoothQuant 4bit",
       "title": "SmoothQuant 离线平滑 mlp_out 原生 NVFP4（无跳块追平 4090）",
-      "problem": "SwiGLU 激活离群通道导致直接 4-bit mlp_out 精度崩塌（旧 TE 全 4-bit 最大关节差 20.98°）",
+      "problem": "SwiGLU 激活离群通道导致直接 4-bit mlp_out 精度显著下降（旧 TE 全 4-bit 最大关节差 20.98°）",
       "method": "离线按通道平滑权重 + SwiGLU 寄存器零开销反缩放 + attn_out 零拷贝 FP8；敏感块保 FP8 884 ms (GT 1.65°)，全块 852 ms (纯模 848 ms 追平 4090)",
       "schemeTag": "SmoothQuant NVFP4 · 4步无跳块",
       "moduleDelta": "DiT 810.2 → 741.1 ms (显存 11.16G，最大关节差压至 7.09°)",
@@ -10173,14 +10186,14 @@
       "highlight": true
     },
     {
-      "step": "第 15 步 (v4 破壁)",
+      "step": "第 15 步 (v4 优化)",
       "shortStep": "第15步",
       "shortLabel": "DBCache",
       "group": "v4",
       "module": "静态图 DBCache",
-      "title": "4 步极限破壁：CUDA Graph 化 DBCache [F,F,C,F] 反超 4090",
-      "problem": "仓库自带 cache_dit 需关闭 CUDA Graph 且退回 Eager；探索不降 4 步轨迹下的终极速度",
-      "method": "在 v4 静态图内双图捕获（Full 图写 delta_mid + Skip 图在 Step 2 复用中间 26 块残差）；纯模型 726.7 ms 反超 亲测 338W 4090 生产版 (849 ms) 118 ms 且 GT 达 1.56°",
+      "title": "4 步深度优化：CUDA Graph 化 DBCache [F,F,C,F] 快于 4090",
+      "problem": "仓库自带 cache_dit 需关闭 CUDA Graph 且退回 Eager；探索不降 4 步轨迹下的最低延迟",
+      "method": "在 v4 静态图内双图捕获（Full 图写 delta_mid + Skip 图在 Step 2 复用中间 26 块残差）；纯模型 726.7 ms 快于 亲测 338W 4090 生产版 (849 ms) 118 ms 且 GT 达 1.56°",
       "schemeTag": "Smooth-NVFP4 + DBCache · 4步",
       "moduleDelta": "DiT 772.3 → 619.2 ms (-153.1 ms，4步 5.35× 提速)",
       "vaeMs": 36.6,
@@ -10205,9 +10218,9 @@
       "shortLabel": "688ms",
       "group": "v4",
       "module": "全块 DBCache",
-      "title": "4 步全场最快纪录：全 53 块 Smooth-NVFP4 + 双静态图 DBCache [F,F,C,F]",
+      "title": "4 步最优延迟配置：全 53 块 Smooth-NVFP4 + 双静态图 DBCache [F,F,C,F]",
       "problem": "第 15 步敏感块保 FP8 为 731.1 ms，探索全 53 块 4-bit 叠加步间残差复用的 4 步极限",
-      "method": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差；端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS, 5.69×)，反超 亲测 338W 4090 生产版 (849 ms) 19%，显存仅 11.20 GB",
+      "method": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差；端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS, 5.69×)，快于 亲测 338W 4090 生产版 (849 ms) 19%，显存仅 11.20 GB",
       "schemeTag": "全块Smooth-NVFP4 + DBCache · 4步",
       "moduleDelta": "DiT 637.3 → 594.0 (-43.3 ms，4步 5.69× 提速)",
       "vaeMs": 36.5,
@@ -10227,14 +10240,14 @@
       "highlight": true
     },
     {
-      "step": "★ 2步甜点",
+      "step": "★ 2步均衡",
       "shortStep": "2步",
       "shortLabel": "678ms",
       "group": "step",
       "module": "去噪步数",
-      "title": "不重训最强甜点：第 9 步全栈 FP8 v3 + 2 步去噪（保完整 8 帧）",
+      "title": "不重训均衡配置：第 9 步全栈 FP8 v3 + 2 步去噪（保完整 8 帧）",
       "problem": "4 步 117.4T 算力受 Thor 75–85W 物理墙限制；探索免重训如何破 1.4 FPS",
-      "method": "保持 8 帧视频，将步数 4→2；纯模型 673.8 ms (1.48 FPS) 反超 3090 2步且快于同事 Thor 1步，GT 1.30°",
+      "method": "保持 8 帧视频，将步数 4→2；纯模型 673.8 ms (1.48 FPS) 快于 3090 2步且快于同事 Thor 1步，GT 1.30°",
       "schemeTag": "全栈 FP8 v3 · 2步 · 8帧",
       "moduleDelta": "DiT 1,080.9 → 539.1 (纯模 673.8)",
       "vaeMs": 37.7,
@@ -10262,7 +10275,7 @@
       "colleagueThor": "2,410 ms (FP8) / 复现 TorchAO INT8 2,188 ms",
       "ourThorFp8": "1,120 ms (0.89 FPS · v4 全栈 FP8+FP8Attn；v3 为 1,220 ms)",
       "ourThorNvfp4": "848–880 ms (1.14–1.18 FPS · 无跳块追平 4090 生产版) / 727 ms (敏感 DBCache) / 683 ms (1.46 FPS · 全块 DBCache 胜 4090 生产版 19%，距 4090 极限版 652 ms 仅 +4.8%)",
-      "speedupVsColleagueThor": "2.15× (v4 FP8) / 2.84× (无跳块) / 3.53× (全块 DBCache · 反超 4090 19%)",
+      "speedupVsColleagueThor": "2.15× (v4 FP8) / 2.84× (无跳块) / 3.53× (全块 DBCache · 快于 4090 19%)",
       "accNote": "v4 全帧 99.1%–99.4% GPU 活跃度（零 Eager）：无跳块 848 ms（76.8W 追平亲测 338W 4090 生产版 846 ms，GT 1.75°），敏感块保 FP8 880 ms（GT 1.65° / 最大差 5.38°），叠双图 DBCache 达 727 ms（GT 1.56°）与 683 ms（1.46 FPS / 11.20 GB / GT 1.63° / JPEG 0.069 rad，仅慢亲测 393W 4090 极限版 652 ms 约 4.8% 且省电 5×）；同机实测全面领先 TRT 10.16、SGLang 1.0.1 (2,067 ms) 与 Nunchaku SVDQuant (1,089 ms)"
     },
     {
@@ -10337,7 +10350,7 @@
       "elem": 14.5,
       "copy": 5.9,
       "na2d": 15.5,
-      "note": "核数 −69.4%！原生 nvjet FP8 直出 BF16，比融合 INT8 快 288 ms 且更准"
+      "note": "核数 −69.4%。原生 nvjet FP8 直出 BF16，比融合 INT8 快 288 ms 且更准"
     },
     {
       "label": "第 10 步 · 混精",
@@ -10470,7 +10483,7 @@
       "verdict": "全栈 FP8 近无损主力 (13.54 GB · 4,218 核)"
     },
     {
-      "label": "v3 全栈 FP8 · 2步 / 8帧 (近无损甜点)",
+      "label": "v3 全栈 FP8 · 2步 / 8帧 (近无损均衡档)",
       "series": "steps",
       "fps": 1.487,
       "totalMs": 672.4,
@@ -10614,7 +10627,7 @@
       "verdict": "纯模型 589 ms，2.16× 快于同事 Thor 2 步、1.56× 快于同事 3090 2 步"
     },
     {
-      "label": "v3 混精 NVFP4+FP8 · 1步 / 8帧 (反超 3090)",
+      "label": "v3 混精 NVFP4+FP8 · 1步 / 8帧 (快于 3090)",
       "series": "nvfp4",
       "fps": 2.752,
       "totalMs": 363.4,
@@ -10627,7 +10640,7 @@
       "cos": 0.99776,
       "tagLabel": "v3混精·1步(2.75FPS)",
       "labelDy": -10,
-      "verdict": "纯模型 359 ms 追平/反超 3090 (365 ms)，修复 g.replay() 后 JPEG 仅 0.052 rad，建议闭环复核"
+      "verdict": "纯模型 359 ms 追平/快于 3090 (365 ms)，修复 g.replay() 后 JPEG 仅 0.052 rad，建议闭环复核"
     }
   ],
   "flux3FusionCompare": [
@@ -10671,7 +10684,7 @@
       "fps": 0.211,
       "vs3090": "慢 2.80× (负优化 -21%)",
       "vs4090": "慢 5.60× / 7.12×",
-      "note": "TorchAO Eager 拆开打包 in_proj 且动态量化堵死 242 GB/s 窄带宽"
+      "note": "TorchAO Eager 拆开打包 in_proj 且动态量化占满 242 GB/s 窄带宽"
     },
     {
       "steps": 4,
@@ -10750,7 +10763,7 @@
       "group": "desktop_fused",
       "platform": "RTX 3090 (亲测)",
       "source": "3090 亲测",
-      "scheme": "亲测 v4 同款破壁：融合 Triton v3 INT8 + 双图 DBCache [F,F,C,F]（348 W）",
+      "scheme": "亲测 v4 同款 DBCache：融合 Triton v3 INT8 + 双图 DBCache [F,F,C,F]（348 W）",
       "framework": "PyTorch+Triton + 双静态图 DBCache",
       "totalMs": 758.5,
       "modelMs": 755.9,
@@ -10773,7 +10786,7 @@
       "vs3090": "快同事 3090 1.99× / 慢于 3090 v4+DB 12%",
       "vs4090": "1.00× (官方生产基线)",
       "highlight": false,
-      "note": "RTX 4090 单卡 实机亲测（带宽 918.2 GB/s）：338.3 W (峰 369 W) / 峰显存 22.82 GiB / GT 1.47° / JPEG 0.114 rad；已被 77 W Thor v4 DBCache (687.5 ms) 反超 19%"
+      "note": "RTX 4090 单卡 实机亲测（带宽 918.2 GB/s）：338.3 W (峰 369 W) / 峰显存 22.82 GiB / GT 1.47° / JPEG 0.114 rad；已被 77 W Thor v4 DBCache (687.5 ms) 快于 19%"
     },
     {
       "steps": 4,
@@ -10800,7 +10813,7 @@
       "totalMs": 1224.2,
       "modelMs": 1219.7,
       "fps": 0.817,
-      "vs3090": "反超 3090 1.39× (冷 1.48×)",
+      "vs3090": "快于 3090 1.39× (冷 1.48×)",
       "vs4090": "仅慢于 4090 生产版 1.44×",
       "highlight": true,
       "note": "冷态 1,148 ms；较不融合 TorchAO INT8 快 1.79×、较同事 Thor 快 1.98×，仅占 13.54 GB"
@@ -10815,10 +10828,10 @@
       "totalMs": 1060.0,
       "modelMs": 1055.3,
       "fps": 0.943,
-      "vs3090": "反超 3090 1.60× (冷 1.71×)",
+      "vs3090": "快于 3090 1.60× (冷 1.71×)",
       "vs4090": "仅慢于 4090 生产版 1.25×",
       "highlight": true,
-      "note": "冷态 993 ms 破 1 秒！较不融合 TorchAO INT8 快 2.07×，功耗仅 ~80 W（4090 的 ~1/5）"
+      "note": "冷态 993 ms 破 1 秒。较不融合 TorchAO INT8 快 2.07×，功耗仅 ~80 W（4090 的 ~1/5）"
     },
     {
       "steps": 4,
@@ -10840,7 +10853,7 @@
       "group": "thor_fused",
       "platform": "Thor T4000 (亲测)",
       "source": "Thor 亲测",
-      "scheme": "v4 SmoothQuant 原生 NVFP4 + 敏感块 FP8 + 零拷贝 FP8 注意力（4 步最优甜点）",
+      "scheme": "v4 SmoothQuant 原生 NVFP4 + 敏感块 FP8 + 零拷贝 FP8 注意力（4 步均衡配置）",
       "framework": "PyTorch+Triton (sm_110a PTX) + 13 Graph",
       "totalMs": 883.9,
       "modelMs": 879.6,
@@ -10870,13 +10883,13 @@
       "group": "thor_fused",
       "platform": "Thor T4000 (亲测)",
       "source": "Thor 亲测",
-      "scheme": "v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]（4 步反超 4090）",
+      "scheme": "v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]（4 步快于 4090）",
       "framework": "PyTorch+Triton + 双静态图 DBCache",
       "totalMs": 731.1,
       "modelMs": 726.7,
       "fps": 1.368,
       "vs3090": "快 3090 2.33x (78W vs 350W)",
-      "vs4090": "78W 反超 338W 4090生产版 118 ms (+16%)",
+      "vs4090": "78W 快于 338W 4090生产版 118 ms (+16%)",
       "highlight": true,
       "note": "Step 2 复用 Step 1 中间 26 块残差（Step 0/1/3 全算），4 步端到端 731.1 ms（5.35x 提速）且 GT 达 1.56° / vs BF16 0.67°"
     },
@@ -10900,15 +10913,15 @@
       "group": "thor_fused",
       "platform": "Thor T4000 (亲测)",
       "source": "Thor 亲测",
-      "scheme": "v4 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]（4 步全场最快 687.5 ms）",
+      "scheme": "v4 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]（4 步最优延迟 687.5 ms）",
       "framework": "PyTorch+Triton + 双静态图 DBCache",
       "totalMs": 687.5,
       "modelMs": 683.3,
       "fps": 1.455,
       "vs3090": "快 3090 2.47× (77W vs 350W)",
-      "vs4090": "77W 反超 338W 4090生产版 19% (683 vs 845ms)",
+      "vs4090": "77W 快于 338W 4090生产版 19% (683 vs 845ms)",
       "highlight": true,
-      "note": "4 步全场最快纪录（5.69× 提速）：活跃显存 11.20 GB，8 窗 GT 1.63° / vs BF16 0.85° / 最大差 7.29° / JPEG 0.069 rad"
+      "note": "4 步最优延迟配置（5.69× 提速）：活跃显存 11.20 GB，8 窗 GT 1.63° / vs BF16 0.85° / 最大差 7.29° / JPEG 0.069 rad"
     },
     {
       "steps": 4,
@@ -10988,12 +11001,12 @@
       "group": "thor_fused",
       "platform": "Thor T4000 (亲测)",
       "source": "Thor 亲测",
-      "scheme": "量化 + 全套融合：v3 全栈 FP8（2 步近无损甜点）",
+      "scheme": "量化 + 全套融合：v3 全栈 FP8（2 步近无损均衡档）",
       "framework": "PyTorch+Triton + Graph",
       "totalMs": 672.4,
       "modelMs": 668.1,
       "fps": 1.487,
-      "vs3090": "反超 3090 1.38×",
+      "vs3090": "快于 3090 1.38×",
       "vs4090": "快于 4090 4 步生产版",
       "highlight": true,
       "note": "GT 1.28° / Cos 0.99925 / JPEG 仅 0.071 rad；比同事 Thor 1 步 (780 ms) 还快"
@@ -11008,7 +11021,7 @@
       "totalMs": 593.7,
       "modelMs": 589.2,
       "fps": 1.684,
-      "vs3090": "反超 3090 1.56×",
+      "vs3090": "快于 3090 1.56×",
       "vs4090": "快于 4090 4 步极限版",
       "highlight": true,
       "note": "GT 1.50° / Cos 0.99911 / JPEG 仅 0.056 rad；较不融合 TorchAO INT8 快 2.01×"
@@ -11054,7 +11067,7 @@
       "vs3090": "快同事 3090 1.32× (3.57 FPS)",
       "vs4090": "—",
       "highlight": true,
-      "note": "自有 3090 实测 13.78 GB / 346 W / GT 1.28° / JPEG 0.063 rad；1 步端到端冲至 3.57 FPS"
+      "note": "自有 3090 实测 13.78 GB / 346 W / GT 1.28° / JPEG 0.063 rad；1 步端到端达到 3.57 FPS"
     },
     {
       "steps": 1,
@@ -11080,7 +11093,7 @@
       "totalMs": 363.4,
       "modelMs": 359.1,
       "fps": 2.752,
-      "vs3090": "追平/反超 3090 (66.5W vs 350W)",
+      "vs3090": "追平/快于 3090 (66.5W vs 350W)",
       "vs4090": "—",
       "highlight": true,
       "note": "GT 1.52° / JPEG 仅 0.052 rad，较不融合快 1.90×，建议真机闭环复核轨迹平滑度"
@@ -11341,7 +11354,7 @@
       "gtGrip": 0.0185,
       "jpegRad": 0.07,
       "tone": "pass",
-      "verdict": "近无损全 FP8 终极形态：较 v3 快 100 ms，最大关节差仅 2.57°"
+      "verdict": "近无损全 FP8 最终形态：较 v3 快 100 ms，最大关节差仅 2.57°"
     },
     {
       "name": "v4 SmoothQuant 原生 NVFP4 + 敏感块 FP8 + FP8Attn",
@@ -11383,7 +11396,7 @@
       "gtGrip": 0.0291,
       "jpegRad": 0.07,
       "tone": "pass",
-      "verdict": "无跳块 4 步速度/显存双冠军：76.8W 追平 338W 4090 生产版(849ms)，显存压至 11.16 GB"
+      "verdict": "无跳块 4 步速度/显存双优配置：76.8W 追平 338W 4090 生产版(849ms)，显存压至 11.16 GB"
     },
     {
       "name": "v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]",
@@ -11404,7 +11417,7 @@
       "gtGrip": 0.0282,
       "jpegRad": 0.113,
       "tone": "pass",
-      "verdict": "4 步终极破壁：78W 反超 338W 4090 生产版(849ms) 118 ms，且 GT 1.56° / vs BF16 0.67°"
+      "verdict": "4 步最优延迟配置：78W 快于 338W 4090 生产版(849ms) 118 ms，且 GT 1.56° / vs BF16 0.67°"
     },
     {
       "name": "社区框架：SGLang 1.0.1 全 159 层 Rowwise FP8r + Graph",
@@ -11471,8 +11484,8 @@
       "verdict": "4-bit 长尾最稳 (4.97°)，但慢于 v4 DBCache 164–207ms"
     },
     {
-      "name": "v4 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (全场最快)",
-      "plainDesc": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差（4 步全场最快纪录）",
+      "name": "v4 全 53 块 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F] (最优延迟)",
+      "plainDesc": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差（4 步最优延迟配置）",
       "framework": "PyTorch+Triton + 双静态图 DBCache",
       "quantSplit": "全块 Smooth-NVFP4 + 步间缓存(1/4)",
       "totalMs": 687.5,
@@ -11490,7 +11503,7 @@
       "jpegRad": 0.069,
       "highlight": true,
       "tone": "pass",
-      "verdict": "4 步全场最快 687.5 ms (1.46 FPS)：反超 338W 4090 生产版(849ms) 19% 且仅 11.2 GB"
+      "verdict": "4 步最优延迟 687.5 ms (1.46 FPS)：快于 338W 4090 生产版(849ms) 19% 且仅 11.2 GB"
     }
   ]
 }

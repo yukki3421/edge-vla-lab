@@ -1695,8 +1695,8 @@
       ${cpuKpiHtml}
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">Thor 最低常驻内存 / GPU 显存 (${an.model.shortName})</span><span class="src-pill src-measured">真机实测</span></div>
-        <span class="kpi-value" style="color:var(--chart-c1)">${state.modelId === 'lingbot_vla_v2' ? '5.29 GB 显存' : (thorBest ? fmt(thorBest.memPeakGB, 2) + ' GB' : '—')}</span>
-        <span class="kpi-sub">${state.modelId === 'lingbot_vla_v2' ? '第12步 PyTorch 3.25 + TRT 2.04 GB (64G 剩 ~30 GiB 可用)' : (memSavedPct ? `相对 BF16 压缩 ${fmt(memSavedPct, 0)}% (${esc(thorBest.scheme)})` : '统一内存 59 GiB 可用')}</span>
+        <span class="kpi-value" style="color:var(--chart-c1)">${state.modelId === 'lingbot_vla_v2' ? '5.28 GB 显存' : (thorBest ? fmt(thorBest.memPeakGB, 2) + ' GB' : '—')}</span>
+        <span class="kpi-sub">${state.modelId === 'lingbot_vla_v2' ? '离线部署 RSS 8.38 GB (峰 8.39 GB，较在线脚本 -71%；64G 实测剩 ~43 GB)' : (memSavedPct ? `相对 BF16 压缩 ${fmt(memSavedPct, 0)}% (${esc(thorBest.scheme)})` : '统一内存 59 GiB 可用')}</span>
       </div>
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">全场最高能效比 / 单帧能耗</span><span class="src-pill src-measured">真机实测</span></div>
@@ -1737,7 +1737,7 @@
               <td class="num"><b>${fmt(s.fps, 2)}</b></td>
               <td class="num">${fmt(s.weightGB, 2)} GB</td>
               <td class="num">${fmt(s.gpuVramGB, 2)} GB</td>
-              <td class="num">${fmt(s.rssGB, 2)} <span style="color:var(--text-muted)">(${fmt(s.hwmGB, 1)})</span></td>
+              <td class="num" title="${esc(s.rssNote || '')}">${fmt(s.rssGB, 2)} <span style="color:var(--text-muted)">(${fmt(s.hwmGB, 1)})</span>${(s.idx === 9 || s.idx === 12) ? ' <span style="font-size:0.68rem;color:var(--color-pass);font-weight:700;">离线</span>' : ''}</td>
               <td class="num">${fmt(s.cpuAvgPct, 1)}%</td>
               <td class="num ${s.cpuMaxCorePct > 50 ? 'cell-over' : (s.cpuMaxCorePct > 10 ? 'cell-warn' : 'cell-good')}"><b>${fmt(s.cpuMaxCorePct, 1)}%</b></td>
               <td class="num">${fmt(s.gpuUtil, 1)}%</td>

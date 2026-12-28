@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>端侧具身模型 (VLA / WAM) Thor T4000 性能评测与深度优化汇报</title>
+  <style>
+    :root {
+      --bg: #eef2f8;
+      --slide-bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #dce4f0;
+      --border-strong: #c4d0e2;
+      --text: #0f172a;
+      --text-2: #334155;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-bd: #bfdbfe;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-bd: #a7f3d0;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --violet-bd: #ddd6fe;
+      --cyan: #0891b2;
+      --cyan-soft: #ecfeff;
+      --cyan-bd: #a5f3fc;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-bd: #fde68a;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-bd: #fecaca;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, "SFMono-Regular", monospace;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* App Shell */
+    .deck-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top thin bar */
+    .deck-top {
+      height: 46px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .deck-top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .logo-chip {
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1d4ed8, #0891b2);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+    .deck-top-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .tbtn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-2);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .tbtn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+    .tbtn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    /* Stage */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 12px 20px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Slide Card */
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1320px;
+      margin: auto 0;
+      background: var(--slide-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 34px rgba(15, 23, 42, 0.08);
+      padding: 20px 28px 18px;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+    .slide.active { display: flex; }
+
+    /* Slide header */
+    .s-hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 11px;
+      border-bottom: 2px solid #edf2f9;
+      flex-shrink: 0;
+    }
+    .s-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .s-kicker .pill-k {
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-bd);
+      border-radius: 999px;
+      padding: 1px 9px;
+    }
+    .s-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .s-sub {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .s-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .jump-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-bd);
+      border-radius: 8px;
+      padding: 5px 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.14s;
+    }
+    .jump-link:hover { background: var(--blue); color: #fff; }
+
+    /* Body layouts */
+    .s-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-2-wide { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr); gap: 14px; }
+    .tbl-compact th, .tbl-compact td { padding: 5.5px 8px; font-size: 11.7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+    /* Cards & Boxes */
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .box-white {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .box-blue { background: var(--blue-soft); border: 1px solid var(--blue-bd); border-radius: 12px; padding: 13px 15px; }
+    .box-green { background: var(--green-soft); border: 1px solid var(--green-bd); border-radius: 12px; padding: 13px 15px; }
+    .box-violet { background: var(--violet-soft); border: 1px solid var(--violet-bd); border-radius: 12px; padding: 13px 15px; }
+    .box-amber { background: var(--amber-soft); border: 1px solid var(--amber-bd); border-radius: 12px; padding: 13px 15px; }
+    .box-red { background: var(--red-soft); border: 1px solid var(--red-bd); border-radius: 12px; padding: 13px 15px; }
+
+    .box-h {
+      margin: 0 0 7px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .metric-big {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .metric-mid {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    .lbl-sm { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .txt-sm { font-size: 12.5px; color: var(--text-2); }
+    .txt-xs { font-size: 11.5px; color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .b-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-bd); }
+    .b-green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-bd); }
+    .b-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid var(--violet-bd); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-bd); }
+    .b-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-bd); }
+    .b-gray { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12.6px;
+      color: var(--text-2);
+    }
+    ul.clean li { margin-bottom: 5px; }
+    ul.clean li:last-child { margin-bottom: 0; }
+    code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      padding: 0.5px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+    th, td { padding: 7.5px 10px; border-bottom: 1px solid #edf2f7; text-align: left; }
+    tr:last-child td { border-bottom: none; }
+    th { background: #f8fafc; color: var(--text-2); font-weight: 700; white-space: nowrap; }
+    td.mono { font-family: var(--mono); white-space: nowrap; }
+    tr.hl-green { background: #ecfdf5; }
+    tr.hl-blue { background: #eff6ff; }
+    tr.hl-red { background: #fef2f2; }
+
+    /* SVG frame */
+    .svg-box {
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      overflow-x: auto;
+    }
+    .svg-box svg { display: block; width: 100%; height: auto; }
+
+    /* Cover hero banner */
+    .cover-hero {
+      background: linear-gradient(125deg, #0f172a 0%, #1e3a8a 58%, #0e7490 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cover-hero .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #7dd3fc;
+      letter-spacing: 0.06em;
+    }
+    .cover-hero h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+    }
+    .cover-hero p {
+      margin: 0;
+      font-size: 14px;
+      color: #e2e8f0;
+      max-width: 960px;
+    }
+    .cover-meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+    .cover-meta span {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    /* Takeaway ribbon at slide bottom */
+    .takeaway-bar {
+      margin-top: auto;
+      padding: 9px 14px;
+      background: #f1f5f9;
+      border-left: 4px solid var(--blue);
+      border-radius: 0 9px 9px 0;
+      font-size: 12.6px;
+      color: var(--text);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    .takeaway-bar.green { background: var(--green-soft); border-left-color: var(--green); color: #065f46; }
+
+    /* Speaker Notes Drawer */
+    .notes-bar {
+      display: none;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-top: 2px solid #334155;
+      padding: 10px 22px;
+      font-size: 13px;
+      line-height: 1.55;
+      flex-shrink: 0;
+      max-height: 128px;
+      overflow-y: auto;
+    }
+    .notes-bar.open { display: block; }
+    .notes-bar .nhd {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+
+    /* Bottom Controls */
+    .deck-foot {
+      height: 48px;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 30;
+    }
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .dot-btn {
+      border: 1px solid var(--border-strong);
+      background: #f8fafc;
+      color: var(--text-2);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .dot-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .dot-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .nav-btns { display: flex; align-items: center; gap: 8px; }
+    .progress-track {
+      position: fixed;
+      top: 46px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #e2e8f0;
+      z-index: 35;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #059669);
+      transition: width 0.25s ease;
+    }
+
+    /* Grid Overview Modal */
+    .grid-overlay {
+      display: none;
+      position: fixed;
+      inset: 46px 0 48px 0;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      padding: 24px 32px;
+      overflow-y: auto;
+    }
+    .grid-overlay.open { display: block; }
+    .ov-grid {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .ov-card {
+      background: #ffffff;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ov-card:hover { border-color: #60a5fa; transform: translateY(-2px); }
+    .ov-card.current { border-color: #2563eb; background: #eff6ff; }
+    .ov-num { font-family: var(--mono); font-size: 11.5px; font-weight: 800; color: var(--blue); }
+    .ov-title { margin-top: 4px; font-size: 14px; font-weight: 800; color: var(--text); }
+    .ov-desc { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+    /* Hover Technical Tooltip */
+    .tip {
+      border-bottom: 1.5px dashed #3b82f6;
+      cursor: help;
+      border-radius: 3px;
+      padding: 0 1px;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .tip:hover {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .floating-tip {
+      position: fixed;
+      z-index: 999;
+      max-width: 460px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 13px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.30);
+      font-size: 12.2px;
+      line-height: 1.58;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .floating-tip.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .floating-tip .ft-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+    .floating-tip .ft-body {
+      white-space: pre-line;
+      color: #e2e8f0;
+    }
+
+    @media screen and (max-width: 980px) {
+      .grid-2, .grid-2-wide, .grid-3, .grid-4, .ov-grid { grid-template-columns: 1fr; }
+      .slide { padding: 16px; max-height: none; }
+    }
+
+    /* Print / Save PDF support */
+    @page {
+      size: 1440px 840px;
+      margin: 0;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        overflow: visible;
+        height: auto;
+        width: 1440px;
+        background: #ffffff;
+        margin: 0;
+        padding: 0;
+      }
+      .deck-top, .deck-foot, .notes-bar, .progress-track, .grid-overlay, .floating-tip, .s-links {
+        display: none !important;
+      }
+      .tip {
+        border-bottom: none;
+        padding: 0;
+      }
+      .deck-shell, .stage {
+        display: block;
+        height: auto;
+        width: 1440px;
+        padding: 0;
+        margin: 0;
+        overflow: visible;
+        counter-reset: slide-num;
+      }
+      .grid-2 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px; }
+      .grid-2-wide { display: grid !important; grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr) !important; gap: 14px; }
+      .grid-3 { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px; }
+      .grid-4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px; }
+      .tbl-wrap, .svg-box { overflow: visible !important; }
+      .slide {
+        display: flex !important;
+        width: 1440px;
+        max-width: 1440px;
+        height: 840px;
+        max-height: 840px;
+        padding: 24px 40px 30px;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: #ffffff;
+        overflow: hidden;
+        break-after: page;
+        page-break-after: always;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        counter-increment: slide-num;
+      }
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .slide::after {
+        content: "P" counter(slide-num) " / 10";
+        position: absolute;
+        right: 40px;
+        bottom: 9px;
+        font-family: var(--mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+      }
+      .takeaway-bar {
+        margin-top: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="deck-shell">
+  <!-- Top Bar -->
+  <header class="deck-top">
+    <div class="deck-top-left">
+      <span class="logo-chip">THOR T4000</span>
+      <span class="deck-top-title">端侧具身策略模型 (VLA / WAM) Thor T4000 性能评测与优化汇报（π0.5 · LingBot V2 · FLUX3）</span>
+    </div>
+    <div class="deck-top-actions">
+      <button id="btn-notes" class="tbtn" type="button" title="快捷键 N">口播提词 (N)</button>
+      <button id="btn-grid" class="tbtn" type="button" title="快捷键 G">全景目录 (G)</button>
+      <button id="btn-full" class="tbtn" type="button" title="快捷键 F">全屏演示 (F)</button>
+      <button id="btn-print" class="tbtn" type="button">打印 / 存 PDF</button>
+      <a class="tbtn" href="index.html" target="_blank">打开实测实验台</a>
+    </div>
+  </header>
+
+  <div class="progress-track"><div id="progress-fill" class="progress-fill" style="width:10%"></div></div>
+
+  <!-- Main Stage -->
+  <main class="stage">
+
+    <!-- ==================== SLIDE 1: COVER & EXEC SUMMARY ==================== -->
+    <section class="slide active" data-title="总览与核心结论" data-desc="核心结论：硬件选型定案、量产评估、FLUX3 性能与物理边界" data-notes="各位老师好，今天汇报我们在 Jetson Thor T4000 上对两款 VLA（π0.5、LingBot-VLA-V2）和一款 WAM 世界-动作模型（FLUX3-action）做的性能分析、算子优化与跨平台实测。先说三个核心结论：第一，端侧芯片选型已明确，Thor T4000 64G 满足当前需求，Orin NX 实测低于 1 FPS 不满足；第二，π0.5（14.5 到 15.7 FPS）和 LingBot（6.0 FPS，完成 60 分钟 2.1 万帧连续压测无降频）已具备真机部署条件；第三，12.7B 的 FLUX3-action 经过 16 项优化后，4 步延迟从 3,913 ms 降至 687.5 ms，77 W 下同引擎快于 348 W RTX 3090 约 10%，且快于实测 338 W RTX 4090 官方生产版（849 ms）19%，功耗约为 4090 极限版（655 ms / 393 W）的五分之一。如果要进一步提升到 5 FPS，需要算法侧减少推理后丢弃的未来视频帧。">
+      <div class="cover-hero">
+        <div class="eyebrow">EMBODIED AI (VLA / WAM) DEPLOYMENT &amp; CO-DESIGN REVIEW · 2026-12-28</div>
+        <h1>Jetson AGX Thor T4000 端侧具身模型 (VLA / WAM) 评测与优化汇报</h1>
+        <p>围绕两款 <strong>VLA</strong>（<strong>π0.5 3.2B</strong>、<strong>LingBot-VLA-V2 6.25B MoE</strong>）与一款 <strong>WAM 世界-动作模型</strong>（<strong>FLUX3-action CoT 12.71B DiT</strong>），完成芯片选型、算子融合、低比特量化、四框架横评与长稳压测闭环。</p>
+        <div class="cover-meta">
+          <span>平台: Jetson Thor T4000 (Blackwell sm_110a · 64GB · 242 GB/s)</span>
+          <span>软件栈: JetPack 7.2.2 · PyTorch 2.12 · TensorRT 10.16 · Triton 3.7</span>
+          <span>对照卡: 云端 A800 · 桌面 RTX 3090 (亲测) · RTX 4090 (亲测) · Orin NX 16G</span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="box-blue">
+          <div class="box-h">结论 1｜端侧芯片选型定案 <span class="badge b-blue">选型闭环</span></div>
+          <div class="metric-mid" style="color:var(--blue); margin-bottom:6px;">Thor T4000 唯一达标</div>
+          <ul class="clean">
+            <li><strong>64 GB 统一内存</strong>可让 12.7B FLUX3 全权重留在 GPU 显存免来回卸载；<strong>50–80 W</strong> 功耗下，LingBot 与 FLUX3 (4步) 推理快于 RTX 3090，π0.5 双臂与 LingBot 快于云端 A800。</li>
+            <li><strong>Orin NX 16G</strong> 即使做成零 PyTorch 4 段 TRT INT8 仍仅 <code>0.86–0.95 FPS</code>（实测淘汰）。</li>
+            <li><strong>香橙派 20T</strong> 算力/带宽低于 Orin，建模淘汰不投入移植。</li>
+          </ul>
+        </div>
+
+        <div class="box-green">
+          <div class="box-h">结论 2｜π0.5 与 LingBot 具备真机部署条件 <span class="badge b-green">可上真机</span></div>
+          <div class="metric-mid" style="color:var(--green); margin-bottom:6px;">π0.5 15.7 FPS · LingBot 6.0 FPS</div>
+          <ul class="clean">
+            <li><strong>π0.5</strong>：纯 TRT 10.16 并修复 <code>#5012</code> 溢出问题，58 W 下推理速度<strong>快于 274 W A800</strong>（<code>68.8 vs 91.1 ms</code>）。</li>
+            <li><strong>LingBot V2</strong>：12 项优化减少 82.5% 小核，50 W 下推理速度<strong>快于 RTX 3090 与 A800</strong>，CPU 释放 <strong>&gt;98%</strong>。</li>
+            <li>已完成 <strong>60 分钟 21,414 帧满载压测</strong>：全程维持满频 1530 MHz、0 帧超 250 ms、显存无泄漏。</li>
+          </ul>
+        </div>
+
+        <div class="box-violet">
+          <div class="box-h">结论 3｜FLUX3 延迟降至 687.5 ms <span class="badge b-violet">5.69x 提速</span></div>
+          <div class="metric-mid" style="color:var(--violet); margin-bottom:6px;">687.5 ms (1.46 FPS) · 仅 77 W</div>
+          <ul class="clean">
+            <li>单帧算量 117.35T（LingBot 的 <strong>36 倍</strong>），4 步由 <code>3,913 ms -&gt; 687.5 ms</code>（无跳块 <code>852.1 ms</code>）。</li>
+            <li>同机四框架实测<strong>优于 TRT / SGLang / Nunchaku</strong>；同引擎快于 348W 3090 10%，快于实测 338W 4090 生产版 19%（距 393W 极限版 +5%）。</li>
+            <li>边界明确：进一步提至 5 FPS 需算法侧去掉推理后丢弃的 8 帧未来视频重训。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="takeaway-bar">汇报结构：P2 Thor T4000 硬件规格 -&gt; P3 Roofline 瓶颈分析 -&gt; P4 三模型汇总对比 -&gt; P5 π0.5 -&gt; P6–P7 LingBot 优化与长稳压测 -&gt; P8–P9 FLUX3 优化与跨框架/跨卡对比 -&gt; P10 后续计划</div>
+    </section>
+
+    <!-- ==================== SLIDE 2: THOR T4000 HARDWARE SPECS ==================== -->
+    <section class="slide" data-title="Thor T4000 硬件规格对比" data-desc="Blackwell sm_110a 核心参数、各精度算力、带宽与多平台底座对标" data-notes="先对齐一下 Jetson Thor T4000 的硬件规格。它基于 Blackwell sm_110a 架构，配有 12 个 SM、1,536 个 CUDA 核和 64 个第五代 Tensor Core，满频 1,530 MHz；CPU 为 12 核 Arm Neoverse-V3AE。有三个参数对后面的优化路径起决定作用：第一，它原生支持 FP8 300T 和 NVFP4 600T 稠密算力，而 RTX 3090 与 A800 没有原生 FP8/FP4；第二，64 GB LPDDR5X 统一内存（可用约 59 GB）支持 12.7B 模型全权重常驻，避免 PCIe 卸载；第三，实测内存带宽为 242 GB/s（理论 273 GB/s，达成率 88.7%），约为 RTX 3090 实测（785 GB/s）的 1/3.2、RTX 4090 实测（918.2 GB/s）的 1/3.8，这意味着端侧必须重视访存和算子融合。下方 7 平台对照表也解释了 16G Orin NX（15T FP16、74.9 GB/s）为何无法满足要求。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">01 / HARDWARE PLATFORM</span> NVIDIA JETSON AGX THOR T4000 (64GB) FULL SPECIFICATIONS</div>
+          <h2 class="s-title">Thor T4000 硬件参数与多平台底座对比（算力 · 带宽 · 内存 · 功耗）</h2>
+          <p class="s-sub">同口径稠密算力（Dense TFLOPS）与实测 D2D 带宽对照 · 说明 70 W Thor T4000 的硬件优势与带宽约束</p>
+        </div>
+        <div class="s-links">
+          <a class="jump-link" href="index.html" target="_blank">查看完整硬件对比库</a>
+        </div>
+      </div>
+
+      <div class="s-body" style="gap:10px;">
+        <!-- 4 Thor T4000 Deep Spec Cards -->
+        <div class="grid-4">
+          <div class="box-blue" style="padding:10px 12px;">
+            <div class="lbl-sm">GPU 架构与计算单元</div>
+            <div class="metric-mid" style="color:var(--blue); margin:2px 0 4px;">Blackwell sm_110a</div>
+            <ul class="clean" style="font-size:11.5px; line-height:1.45;">
+              <li><strong>12 SM</strong> · 1,536 核 · <strong>64 第五代 TC</strong></li>
+              <li>锁频 <code>1,530 MHz</code> · 原生 <code>tcgen05</code></li>
+              <li>原生：BF16 / FP8 / INT8 / <strong>NVFP4</strong></li>
+            </ul>
+          </div>
+
+          <div class="box-green" style="padding:10px 12px;">
+            <div class="lbl-sm">AI 算力（稠密 Dense / 稀疏）</div>
+            <div class="metric-mid" style="color:var(--green); margin:2px 0 4px;">300T FP8 · 600T FP4</div>
+            <ul class="clean" style="font-size:11.5px; line-height:1.45;">
+              <li><strong>NVFP4</strong>: <code>600T</code>（官标稀疏 <code>1,200T</code>）</li>
+              <li><strong>FP8 / INT8</strong>: <code>300T</code>（实测 175–289T）</li>
+              <li><strong>BF16 / FP16</strong>: <code>150T</code>（实测 <code>88.7T</code>）</li>
+            </ul>
+          </div>
+
+          <div class="box-violet" style="padding:10px 12px;">
+            <div class="lbl-sm">统一内存与实测带宽</div>
+            <div class="metric-mid" style="color:var(--violet); margin:2px 0 4px;">64 GB · 242 GB/s</div>
+            <ul class="clean" style="font-size:11.5px; line-height:1.45;">
+              <li><strong>64G LPDDR5X 统一内存</strong> (可用 ~59G)</li>
+              <li>理论 <code>273 GB/s</code> · 实测 <strong>242 GB/s</strong></li>
+              <li>带宽达成率 <code>88.7%</code>（4090 实测的 1/3.8）</li>
+            </ul>
+          </div>
+
+          <div class="box" style="padding:10px 12px;">
+            <div class="lbl-sm">CPU / 功耗 / 软件栈 / 成本</div>
+            <div class="metric-mid" style="color:var(--text); margin:2px 0 4px;">12核 V3AE · 40–70 W</div>
+            <ul class="clean" style="font-size:11.5px; line-height:1.45;">
+              <li><strong>12 核 Arm Neoverse-V3AE</strong> (2.6GHz)</li>
+              <li><code>40–70 W</code> (MAXN ~80W) · <code>¥2.0–2.2万</code></li>
+              <li><code>JP 7.2.2</code> · CUDA 13.2 · TRT 10.16</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 7-Platform Hardware Comparison Table -->
+        <div class="tbl-wrap tbl-compact">
+          <table>
+            <thead>
+              <tr>
+                <th>硬件平台</th>
+                <th>形态</th>
+                <th>GPU / NPU 核心规格</th>
+                <th>CPU</th>
+                <th>内存 / 显存</th>
+                <th>带宽 (理论 / 实测)</th>
+                <th>BF16/FP16</th>
+                <th>FP8 / INT8</th>
+                <th>NVFP4</th>
+                <th>功耗 TDP</th>
+                <th>选型结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="hl-green">
+                <td style="white-space:nowrap;"><strong>Thor T4000 (64G)</strong></td>
+                <td>端侧</td>
+                <td style="white-space:nowrap;">Blackwell sm_110a (1536核/64TC)</td>
+                <td style="white-space:nowrap;">12核 V3AE</td>
+                <td class="mono"><strong>64G LPDDR5X</strong></td>
+                <td class="mono">273 / <strong>242 GB/s</strong></td>
+                <td class="mono">150 T</td>
+                <td class="mono"><strong>300T / 300T</strong></td>
+                <td class="mono" style="color:var(--green);"><strong>600 T</strong></td>
+                <td class="mono"><strong>40–70 W</strong></td>
+                <td><span class="badge b-green">本体首选</span></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;">Thor T5000 (128G)</td>
+                <td>端侧</td>
+                <td style="white-space:nowrap;">Blackwell (2560核)</td>
+                <td style="white-space:nowrap;">14核 V3AE</td>
+                <td class="mono">128G LPDDR5X</td>
+                <td class="mono">273 GB/s</td>
+                <td class="mono">259 T</td>
+                <td class="mono">517T / 517T</td>
+                <td class="mono">1,035 T</td>
+                <td class="mono">40–130 W</td>
+                <td><span class="badge b-gray">高配升级位</span></td>
+              </tr>
+              <tr class="hl-red">
+                <td style="white-space:nowrap;"><strong>Orin NX (16G)</strong></td>
+                <td>端侧</td>
+                <td style="white-space:nowrap;">Ampere sm_87 (1024核/32TC)</td>
+                <td style="white-space:nowrap;">8核 A78AE</td>
+                <td class="mono">16G LPDDR5</td>
+                <td class="mono">102 / <strong>74.9 GB/s</strong></td>
+                <td class="mono">15 T</td>
+                <td class="mono">无FP8 / 30.1T</td>
+                <td class="mono">不支持</td>
+                <td class="mono">10–25 W</td>
+                <td><span class="badge b-red">实测淘汰</span></td>
+              </tr>
+              <tr class="hl-red">
+                <td style="white-space:nowrap;"><strong>OrangePi 20T</strong></td>
+                <td>端侧</td>
+                <td style="white-space:nowrap;">昇腾 310B1 (1 AI Core)</td>
+                <td style="white-space:nowrap;">4核 Arm</td>
+                <td class="mono">24G LPDDR4X</td>
+                <td class="mono">~51.2 GB/s</td>
+                <td class="mono">10T (无BF16)</td>
+                <td class="mono">无FP8 / 20T</td>
+                <td class="mono">不支持</td>
+                <td class="mono">15–20 W</td>
+                <td><span class="badge b-amber">建模淘汰</span></td>
+              </tr>
+              <tr class="hl-blue">
+                <td style="white-space:nowrap;"><strong>RTX 3090 (24G)</strong></td>
+                <td>桌面显卡</td>
+                <td style="white-space:nowrap;">Ampere GA102 (10496核/328TC)</td>
+                <td style="white-space:nowrap;">20核 x86</td>
+                <td class="mono">24G GDDR6X</td>
+                <td class="mono">936 / <strong>785 GB/s</strong></td>
+                <td class="mono">71 T</td>
+                <td class="mono">无FP8 / 284T</td>
+                <td class="mono">不支持</td>
+                <td class="mono">350 W</td>
+                <td><span class="badge b-blue">实机亲测</span></td>
+              </tr>
+              <tr class="hl-blue">
+                <td style="white-space:nowrap;"><strong>RTX 4090 (24G)</strong></td>
+                <td>桌面显卡</td>
+                <td style="white-space:nowrap;">Ada AD102 (16384核/512TC)</td>
+                <td style="white-space:nowrap;">x86 宿主</td>
+                <td class="mono">24G GDDR6X</td>
+                <td class="mono">1,008 / <strong>918.2 GB/s</strong></td>
+                <td class="mono">165 T</td>
+                <td class="mono">330T / 330T</td>
+                <td class="mono">不支持</td>
+                <td class="mono">450 W</td>
+                <td><span class="badge b-blue">实机亲测</span></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;">云端 A800 (80G)</td>
+                <td>云端</td>
+                <td style="white-space:nowrap;">Ampere GA100 SXM4</td>
+                <td style="white-space:nowrap;">14核配额</td>
+                <td class="mono">80G HBM2e</td>
+                <td class="mono">2,039 GB/s</td>
+                <td class="mono">312 T</td>
+                <td class="mono">无FP8 / 624T</td>
+                <td class="mono">不支持</td>
+                <td class="mono">400 W</td>
+                <td><span class="badge b-gray">云端基准</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="takeaway-bar">关键洞察：Thor T4000 在 40–70 W 下提供 <strong>64G 统一内存 + 原生 300T FP8 / 600T NVFP4</strong>（RTX 3090 与 A800 均无原生 FP8/NVFP4）；但实测带宽仅 <strong>242 GB/s</strong>（为 3090 实测的 1/3.2、4090 实测 918.2 GB/s 的 1/3.8），决定了端侧必须深度算子融合。</div>
+    </section>
+
+    <!-- ==================== SLIDE 3: FIRST PRINCIPLES / ROOFLINE ==================== -->
+    <section class="slide" data-title="瓶颈分析：计算量与耗时拆解" data-desc="VLA 与 WAM：三款模型的 Roofline 落点、单帧算量与主要耗时模块" data-notes="这一页从模型计算量和访存量出发，说明为什么三个模型采用三套不同的推理引擎。首先区分模型类别：π0.5 和 LingBot 是标准 VLA，FLUX3 是同时生成未来视频和动作的 WAM 世界-动作模型。上方 Roofline 图中，左侧斜坡代表访存带宽受限，右侧平顶代表算力受限。对照下方三张统一口径的拆解卡（均按 VLM、视觉、动作生成三段对齐）：π0.5 总算量 5.0T，算量 VLM 79%、ViT 13%、专家 8%，耗时 VLM 41%、ViT 11%、专家 48%，结构规整直接走纯 TRT 10.16；LingBot 总算量只有 3.26T，算量 VLM 65%、ViT 16%、专家 19%，但优化前耗时倒挂为 VLM 15%、ViT 4%、动作专家独占 81%（528 ms，算术强度仅 17.6 FLOPs/Byte 且有 3.7 万小核），因此 VLM 走 TRT、动作专家手写 Triton；FLUX3 总算量 117.35T，无论算量（97.7%）还是优化前耗时（95.0%）都高度集中在 4 步 DiT 上，算术强度约 2,400，属于算力受限，需要原生 4-bit 算力与 DBCache。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">02 / FIRST PRINCIPLES</span> ROOFLINE BOTTLENECK · FLOPs &amp; MODULE BREAKDOWN</div>
+          <h2 class="s-title">瓶颈分析：三款模型 (2 VLA + 1 WAM) 的算量分布、耗时模块与引擎选型</h2>
+          <p class="s-sub">实测内存带宽 242.0 GB/s（仅为 4090 实测 918.2 GB/s 的 1/3.8）× Blackwell 300T FP8 / 600T NVFP4 → 按“算量 vs 耗时瓶颈”定制三套引擎</p>
+        </div>
+      </div>
+
+      <div class="s-body" style="gap:10px;">
+        <div class="svg-box" style="padding:8px 10px;">
+          <svg viewBox="0 0 1180 222" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+            <defs>
+              <marker id="rf-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Left: Thor Profile -->
+            <rect x="10" y="10" width="266" height="200" rx="12" fill="#0f172a"/>
+            <text x="28" y="36" font-size="13.5" font-weight="800" fill="#ffffff">Thor T4000 物理画像</text>
+            <text x="28" y="56" font-size="11.2" font-family="monospace" fill="#7dd3fc">Blackwell sm_110a · 12 SM · 12 CPU</text>
+            <rect x="26" y="70" width="234" height="36" rx="7" fill="rgba(5,150,105,0.25)" stroke="#34d399"/>
+            <text x="38" y="92" font-size="11.5" font-weight="700" fill="#a7f3d0">强算力: FP8 300T / NVFP4 600T</text>
+            <rect x="26" y="114" width="234" height="36" rx="7" fill="rgba(37,99,235,0.28)" stroke="#60a5fa"/>
+            <text x="38" y="136" font-size="11.5" font-weight="700" fill="#bfdbfe">大内存: 64 GB 统一内存免卸载</text>
+            <rect x="26" y="158" width="234" height="36" rx="7" fill="rgba(220,38,38,0.28)" stroke="#f87171"/>
+            <text x="38" y="180" font-size="11.5" font-weight="700" fill="#fecaca">窄带宽: 实测 242 GB/s (4090 的 1/3.8)</text>
+
+            <!-- Right: Roofline chart -->
+            <rect x="294" y="10" width="876" height="200" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="314" y="32" font-size="13" font-weight="800" fill="#0f172a">三款具身模型（2 VLA + 1 WAM）在 Thor T4000 上的 Roofline 瓶颈落点</text>
+
+            <!-- Axes with arrows & explicit labels -->
+            <line x1="350" y1="178" x2="1148" y2="178" stroke="#64748b" stroke-width="1.6" marker-end="url(#rf-arr)"/>
+            <line x1="350" y1="178" x2="350" y2="48" stroke="#64748b" stroke-width="1.6" marker-end="url(#rf-arr)"/>
+            <text x="323" y="116" text-anchor="middle" font-size="11" font-weight="700" fill="#334155" transform="rotate(-90 323 116)">有效算力上限 (TFLOPS)</text>
+            <text x="1148" y="198" text-anchor="end" font-size="11" font-weight="700" fill="#334155">算术强度 (FLOPs / Byte) -&gt;</text>
+
+            <!-- Roofline ceiling -->
+            <path d="M 350 178 L 740 68 L 1134 68" fill="none" stroke="#2563eb" stroke-width="2.8"/>
+            <line x1="740" y1="68" x2="740" y2="178" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/>
+            <text x="518" y="96" font-size="11.2" font-weight="700" fill="#dc2626" transform="rotate(-15.8 518 96)">访存带宽受限斜坡 (242 GB/s)</text>
+            <text x="865" y="57" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1d4ed8">Tensor Core 算力上限 (FP8 / NVFP4)</text>
+            <text x="740" y="198" text-anchor="middle" font-size="10.8" font-family="monospace" fill="#64748b">脊点 Ridge Point (~549-1240)</text>
+
+            <!-- Point 1: LingBot -->
+            <circle cx="464" cy="146" r="10" fill="#059669" stroke="#ffffff" stroke-width="2.5"/>
+            <rect x="356" y="102" width="214" height="34" rx="6" fill="#ecfdf5" stroke="#059669"/>
+            <text x="463" y="117" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">LingBot V2 [VLA] · 3.26T</text>
+            <text x="463" y="131" text-anchor="middle" font-size="10" fill="#047857">全帧 74 / 专家仅 17.6 FLOPs/B</text>
+
+            <!-- Point 2: pi0.5 -->
+            <circle cx="632" cy="99" r="10" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+            <rect x="576" y="118" width="160" height="44" rx="6" fill="#eff6ff" stroke="#2563eb"/>
+            <text x="656" y="135" text-anchor="middle" font-size="11" font-weight="800" fill="#1e40af">π0.5 [VLA] · 5.00T</text>
+            <text x="656" y="152" text-anchor="middle" font-size="10" fill="#1d4ed8">算术强度 368 · 规整稠密</text>
+
+            <!-- Point 3: FLUX3 -->
+            <circle cx="1055" cy="68" r="11" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+            <rect x="824" y="92" width="326" height="70" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+            <text x="987" y="112" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">FLUX3-action CoT [WAM] · 算量 117.35T (36x)</text>
+            <text x="987" y="131" text-anchor="middle" font-size="10.5" fill="#4c1d95">算术强度 ~2,400 &gt;&gt; 549 · 算力受限</text>
+            <text x="987" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c3aed">97.7% 算量在 4 步 DiT (87% 为丢弃的未来视频)</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="box" style="padding:11px 13px;">
+            <div class="box-h" style="margin-bottom:5px;">π0.5 [VLA · 3.2B] <span class="badge b-blue">5.00 TFLOPs</span></div>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>计算量分布</strong>：<strong>VLM 79%</strong> (3.95T) · ViT 13% (0.66T) · 动作专家 8% (0.39T)。</li>
+              <li><strong>耗时分布</strong>（<span class="tip" data-tip-title="π0.5 三段实测耗时口径" data-tip="按双臂 h=50 TRT gateup FP8+NVFP4 非图三段实测总和 76.5 ms 计：&#10;• VLM (Gemma-2B)：31.0 ms (41%)&#10;• ViT (SigLIP 3路)：8.5 ms (11%)&#10;• 10步动作专家：37.0 ms (48%，重读权重 8.6 GB)&#10;开启整图 CUDA Graph 后纯模型 63.6 ms（端到端 68.8 ms）。">轻度倒挂 · TRT后</span>）：VLM <strong>41%</strong> (<code>31ms</code>) · ViT <strong>11%</strong> (<code>8.5ms</code>) · <strong>动作专家 48%</strong> (<code>37ms</code>，读 8.6GB)。</li>
+              <li><strong>对策</strong>：结构规整无稀疏路由 → <strong>纯 TRT 10.16 整图</strong>一步到位（Graph 后 63.6ms）。</li>
+            </ul>
+          </div>
+          <div class="box" style="padding:11px 13px;">
+            <div class="box-h" style="margin-bottom:5px;">LingBot V2 [VLA · 6.25B] <span class="badge b-green">3.26 TFLOPs</span></div>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>计算量分布</strong>：VLM 65% (2.10T) · ViT 16% (0.53T) · 动作专家 <strong>19%</strong> (0.63T)。</li>
+              <li><strong>耗时分布</strong>（<span class="tip" data-tip-title="LingBot 优化前 vs 优化后三段占比" data-tip="优化前 S0 BF16 Eager (纯 GPU 三段 654.5 ms)：&#10;• VLM：99.2 ms (15%) · ViT：26.9 ms (4%) · 动作专家：528.4 ms (81%，占 81% 访存 35.7 GB、算术强度 17.6 FLOPs/B，含 3.7 万小核)&#10;&#10;优化后 S12 满血 (纯 GPU 三段 157.1 ms)：&#10;• VLM：46.4 ms (30%) · ViT：20.0 ms (13%) · 动作专家：90.7 ms (58%)">倒挂 · 优化前</span>）：VLM <strong>15%</strong> (<code>99ms</code>) · ViT <strong>4%</strong> (<code>27ms</code>) · <strong>动作专家 81%</strong> (<code>528ms</code>，<span class="tip" data-tip-title="动作专家算术强度 17.6 FLOPs/Byte" data-tip="计算方式：0.63 TFLOPs ÷ 35.7 GB = 17.6 FLOPs/Byte。&#10;含义：每从内存搬运 1 字节数据，只做 17.6 次运算；而 Thor T4000 需要每搬 1 字节做 549–1,240 次运算才能跑满算力，因此动作专家严重受限于内存带宽。"><code>17.6 FLOPs/B</code></span> + 3.7万小核)。</li>
+              <li><strong>对策</strong>：VLM 交 <strong>TRT</strong> + 专家手写 <strong>Triton 4-bit/FP8</strong> + 三静态图（优化后 30% / 13% / 58%）。</li>
+            </ul>
+          </div>
+          <div class="box" style="padding:11px 13px;">
+            <div class="box-h" style="margin-bottom:5px;">FLUX3-action [WAM · 12.7B] <span class="badge b-violet">117.35 TFLOPs</span></div>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>计算量分布</strong>：Qwen(VLM) 1.6% (1.91T) · VAE(视觉) 0.7% (0.80T) · <strong>4步 DiT 97.7%</strong> (114.6T)。</li>
+              <li><strong>耗时分布</strong>（<span class="tip" data-tip-title="FLUX3 优化前 vs 优化后三段占比" data-tip="口径：DiT 含步前准备 (dit_prep) + 4步去噪主循环 (dit_step)，对应算量 114.64T (0.43T + 114.21T)。&#10;&#10;优化前 S0 BF16 Eager (纯 GPU 三段 3,892 ms)：&#10;• Qwen (VLM)：102.8 ms (2.6%) · VAE (视觉)：92.1 ms (2.4%) · 4步 DiT：3,697.3 ms (95.0%)&#10;&#10;优化后 S16 DBCache (纯 GPU 三段 680 ms)：&#10;• Qwen (VLM)：49.2 ms (7.2%) · VAE (视觉)：36.5 ms (5.4%) · 4步 DiT：594.0 ms (87.4%)">一致 · 优化前</span>）：Qwen <strong>2.6%</strong> (<code>103ms</code>) · VAE <strong>2.4%</strong> (<code>92ms</code>) · <strong>4步 DiT 95.0%</strong> (<code>3,697ms</code>)。</li>
+              <li><strong>对策</strong>：<strong>13 静态图 + 寄存器 PTX NVFP4 + 零拷贝 FP8 Attn + DBCache</strong>（优化后 7.2% / 5.4% / 87.4%）。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-bar">优化原则：在 242 GB/s 带宽约束下，先明确算量与耗时的主要瓶颈模块，再按需做算子融合减少调度与访存，最后将低比特量化合并到计算内核中。</div>
+    </section>
+
+    <!-- ==================== SLIDE 3: MASTER SCORECARD ==================== -->
+    <section class="slide" data-title="三模型性能汇总" data-desc="Thor T4000 优化前后对比 + 跨平台（A800 / 3090 / 4090 / Orin）实测汇总" data-notes="这一页汇总了三个模型在 Thor T4000 上优化前后的延迟、显存、功耗、CPU 占用、离线精度以及跨平台位置。在 50 到 78 W 功耗下，π0.5 双臂和 LingBot 推理速度快于云端 A800，LingBot 和 FLUX3 4 步快于桌面 RTX 3090；FLUX3 4 步在 77 W 下比实测 338 W 的 RTX 4090 官方生产版（849 ms）快 19%，距 393 W、显存占用 23.0 GiB 的 4090 极限版（655 ms）差 32.5 ms。精度方面，三款模型的余弦相似度和 GT 误差均保持在可用范围内。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">03 / MASTER SCORECARD</span> ALL THREE EMBODIED MODELS (2 VLA + 1 WAM) ON JETSON THOR T4000</div>
+          <h2 class="s-title">三模型实测汇总：50–78 W 下 π0.5 双臂/LingBot 快于 A800，LingBot/FLUX3(4步) 快于 RTX 3090</h2>
+          <p class="s-sub">同口径端到端热稳态延迟、精度保真度、系统资源占用与跨平台位置一览</p>
+        </div>
+        <div class="s-links">
+          <a class="jump-link" href="index.html" target="_blank">打开交互总表 (129 组实测)</a>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型 / 任务</th>
+                <th>推理引擎 (最优档)</th>
+                <th>Thor 起点 BF16</th>
+                <th>Thor 优化终态 (纯模型)</th>
+                <th>提速</th>
+                <th>内存 / 显存</th>
+                <th>功耗 / CPU 占核</th>
+                <th>离线精度校验</th>
+                <th>跨平台位置（同口径）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>π0.5 · LIBERO</strong><br><span class="txt-xs">3.2B · h=10 · 10步</span></td>
+                <td><span class="badge b-blue">纯 TRT 10.16</span><br><span class="txt-xs tip" data-tip-title="π0.5 LIBERO 模块量化分工" data-tip="• 视觉塔 (SigLIP ViT)：FP8（保护视觉特征）&#10;• VLM 主干 (PaliGemma)：NVFP4（合并 gateup_proj 修复 #5012）&#10;• 动作专家 (300M 10步去噪)：FP8（保护动作连续精度）">FP8+NVFP4 (gateup)</span></td>
+                <td class="mono">158.3 ms<br><span class="txt-xs">6.32 FPS</span></td>
+                <td class="mono"><strong>63.5 ms</strong> (58.6)<br><strong style="color:var(--green);">15.74 FPS</strong></td>
+                <td class="mono" style="color:var(--green);"><strong>2.49x</strong></td>
+                <td class="mono">RSS 4.04 GB<br><span class="txt-xs">省 81%</span></td>
+                <td class="mono">57.5 W<br><span class="txt-xs">0.09 / 12 核</span></td>
+                <td class="mono">Cos <strong>0.99938</strong><br><span class="txt-xs">MAE 0.014</span></td>
+                <td>逼近 282W 3090 (57.7ms)<br><strong>胜 Orin NX 16.6x</strong></td>
+              </tr>
+              <tr>
+                <td><strong>π0.5 · 双臂操作</strong><br><span class="txt-xs">3.2B · h=50 · 10步</span></td>
+                <td><span class="badge b-blue">纯 TRT 10.16</span><br><span class="txt-xs tip" data-tip-title="π0.5 双臂模块量化分工" data-tip="• NVFP4 档 (68.8ms)：ViT FP8 / VLM 主干 NVFP4 / 动作专家 FP8&#10;• 纯 FP8 备选档 (83.8ms)：ViT / VLM / 动作专家全 FP8（余弦 0.9996）">FP8+NVFP4 / 纯FP8</span></td>
+                <td class="mono">167.1 ms<br><span class="txt-xs">5.98 FPS</span></td>
+                <td class="mono"><strong>68.8 ms</strong> (63.6)<br><strong style="color:var(--green);">14.53 FPS</strong></td>
+                <td class="mono" style="color:var(--green);"><strong>2.43x</strong></td>
+                <td class="mono">RSS 4.41 GB<br><span class="txt-xs">省 76%</span></td>
+                <td class="mono">58.1 W<br><span class="txt-xs">0.10 / 12 核</span></td>
+                <td class="mono">Cos 0.9988<br><span class="txt-xs">夹爪 97.44%</span></td>
+                <td><strong>胜 274W A800 JAX 32%</strong><br>(91.1 ms) · 胜 Orin 17x</td>
+              </tr>
+              <tr class="hl-green">
+                <td><strong>LingBot-VLA-V2</strong><br><span class="txt-xs">6.25B MoE · h=50</span></td>
+                <td><span class="badge b-green">Hybrid TRT+Triton</span><br><span class="txt-xs tip" data-tip-title="LingBot-VLA-V2 精确量化分工（总重 5.11 GB）" data-tip="• 第 1 段 NVFP4：VLM 主干 (3.63B TRT 引擎，仅 v_proj 保 FP8 护 KV)&#10;• 第 2 段 NVFP4：动作专家 36×32 稀疏路由 MoE (1.36B Triton 4-bit 硬件解包)&#10;• 第 3 段 FP8：动作专家 5 组稠密层 (QKV / O_proj / Shared / 36L AdaRMS)&#10;• 保持 BF16/FP32 不量化：ViT 视觉塔、Router 打分、cuDNN 注意力、归一化与 KV 缓存">NVFP4/NVFP4/FP8</span></td>
+                <td class="mono">673.3 ms<br><span class="txt-xs">1.49 FPS</span></td>
+                <td class="mono"><strong>167.2 ms</strong> (156.8)<br><strong style="color:var(--green);">5.98 FPS</strong></td>
+                <td class="mono" style="color:var(--green);"><strong>4.03x</strong></td>
+                <td class="mono">显存 5.28 GB<br><span class="txt-xs tip" data-tip-title="LingBot-VLA-V2 离线部署内存口径" data-tip="• 量化后权重体积：5.11 GB&#10;• 模型 GPU 显存：5.28 GB (PyTorch 3.24 + TRT 2.04 GB)&#10;• 离线部署整进程 RSS：8.38 GB（启动峰值 HWM 8.39 GB，较旧在线量化脚本 28.91 GB 压缩 71%）&#10;• 60 分钟满载压测整机 RAM 峰值 18.02 GB，64G 实测剩余 ~43 GB 可用">离线 RSS 8.38 GB</span></td>
+                <td class="mono"><strong>50.0 W</strong><br><span class="txt-xs">单核 93.9%-&gt;7.6%</span></td>
+                <td class="mono">Cos 0.9962<br><span class="txt-xs">前10步 0.145°</span></td>
+                <td><strong>胜 284W 3090</strong> (182.2ms)<br><strong>胜 A800</strong> (237.3ms) · 60分稳</td>
+              </tr>
+              <tr class="hl-blue">
+                <td><strong>FLUX3-action CoT</strong><br><span class="txt-xs">12.71B · 4步 · 8帧</span></td>
+                <td><span class="badge b-violet">Triton v4 13图</span><br><span class="txt-xs tip" data-tip-title="FLUX3-action CoT (S16) 模块量化分工" data-tip="• Video VAE 编码器：BF16（单图编译，36.5 ms）&#10;• Qwen3-VL 32 层：行级 FP8（49.2 ms，省 3.26 GB）&#10;• 53 块 DiT — in_proj 与 mlp_out：SmoothQuant 原生 NVFP4 (289T)&#10;• 53 块 DiT — 注意力与 attn_out：cuDNN 9.22 零拷贝 FP8&#10;• S15 稳健档：额外把少数敏感块留在 FP8 (731.1 ms / GT 1.56°)">Smooth-NVFP4+DBCache</span></td>
+                <td class="mono">3,913.4 ms<br><span class="txt-xs">0.256 FPS</span></td>
+                <td class="mono"><strong>687.5 ms</strong> (683.3)<br><strong style="color:var(--blue);">1.455 FPS</strong> <span class="txt-xs">(无跳852)</span></td>
+                <td class="mono" style="color:var(--blue);"><strong>5.69x</strong></td>
+                <td class="mono">显存 11.20 GB<br><span class="txt-xs">省 55.6%</span></td>
+                <td class="mono"><strong>77.0 W</strong><br><span class="txt-xs">GPU 活跃 99.4%</span></td>
+                <td class="mono">GT <strong>1.63°</strong><br><span class="txt-xs">JPEG 0.069 rad</span></td>
+                <td><strong>胜 348W 3090 10% · 胜 338W 4090 19%</strong><br><span class="txt-xs">4090生产 849ms / 极限 655ms (393W)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Cross-platform visual bar chart SVG -->
+        <div class="svg-box">
+          <svg viewBox="0 0 1160 190" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+            <text x="12" y="20" font-size="12.5" font-weight="800" fill="#0f172a">跨平台同口径延迟直比（ms · 越短越快 · 标注实测功耗）</text>
+
+            <!-- Panel 1: pi0.5 bimanual -->
+            <rect x="12" y="34" width="366" height="146" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+            <text x="26" y="55" font-size="12" font-weight="800" fill="#1e40af">π0.5 双臂 (h=50)</text>
+            <text x="26" y="82" font-size="11" font-weight="700" fill="#059669">Thor NVFP4 (58W)</text>
+            <rect x="148" y="69" width="112" height="18" rx="4" fill="#059669"/><text x="268" y="82" font-size="11" font-family="monospace" font-weight="800" fill="#059669">68.8 ms</text>
+            <text x="26" y="108" font-size="11" fill="#334155">Thor FP8 (61W)</text>
+            <rect x="148" y="95" width="136" height="18" rx="4" fill="#3b82f6"/><text x="292" y="108" font-size="11" font-family="monospace" fill="#1d4ed8">83.8 ms</text>
+            <text x="26" y="134" font-size="11" fill="#334155">云端 A800 (274W)</text>
+            <rect x="148" y="121" width="148" height="18" rx="4" fill="#94a3b8"/><text x="304" y="134" font-size="11" font-family="monospace" fill="#475569">91.1 ms</text>
+            <text x="26" y="162" font-size="10.5" fill="#dc2626" font-weight="700">Orin NX 16G (24W): 1,166 ms (慢 17x · 淘汰)</text>
+
+            <!-- Panel 2: LingBot V2 -->
+            <rect x="396" y="34" width="366" height="146" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+            <text x="410" y="55" font-size="12" font-weight="800" fill="#047857">LingBot-VLA-V2 (6B MoE · 达标 &lt;=250ms)</text>
+            <text x="410" y="82" font-size="11" font-weight="700" fill="#059669">Thor S12 (50W)</text>
+            <rect x="526" y="69" width="118" height="18" rx="4" fill="#059669"/><text x="652" y="82" font-size="11" font-family="monospace" font-weight="800" fill="#059669">167.2 ms</text>
+            <text x="410" y="108" font-size="11" fill="#334155">3090 TRT (284W)</text>
+            <rect x="526" y="95" width="129" height="18" rx="4" fill="#64748b"/><text x="663" y="108" font-size="11" font-family="monospace" fill="#475569">182.2 ms</text>
+            <text x="410" y="134" font-size="11" fill="#334155">Thor S9 FP8 (53W)</text>
+            <rect x="526" y="121" width="142" height="18" rx="4" fill="#3b82f6"/><text x="676" y="134" font-size="11" font-family="monospace" fill="#1d4ed8">201.5 ms</text>
+            <text x="410" y="160" font-size="11" fill="#334155">云端 A800 (197W)</text>
+            <rect x="526" y="147" width="168" height="18" rx="4" fill="#94a3b8"/><text x="702" y="160" font-size="11" font-family="monospace" fill="#475569">237.3 ms</text>
+
+            <!-- Panel 3: FLUX3 4-step -->
+            <rect x="780" y="34" width="368" height="146" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+            <text x="794" y="55" font-size="12" font-weight="800" fill="#5b21b6">FLUX3-action (4步 · 117.35T · 全实测)</text>
+            <text x="794" y="82" font-size="11" fill="#334155">4090 极限 (393W)</text>
+            <rect x="926" y="69" width="97" height="18" rx="4" fill="#64748b"/><text x="1031" y="82" font-size="11" font-family="monospace" fill="#475569">655.0 ms</text>
+            <text x="794" y="108" font-size="11" font-weight="700" fill="#059669">Thor DBCache (77W)</text>
+            <rect x="926" y="95" width="102" height="18" rx="4" fill="#059669"/><text x="1036" y="108" font-size="11" font-family="monospace" font-weight="800" fill="#059669">687.5 ms</text>
+            <text x="794" y="134" font-size="11" fill="#334155">3090 v4+DB (348W)</text>
+            <rect x="926" y="121" width="113" height="18" rx="4" fill="#2563eb"/><text x="1047" y="134" font-size="11" font-family="monospace" fill="#1d4ed8">758.5 ms</text>
+            <text x="794" y="160" font-size="11" fill="#334155">4090 生产 (338W)</text>
+            <rect x="926" y="147" width="126" height="18" rx="4" fill="#94a3b8"/><text x="1060" y="160" font-size="11" font-family="monospace" fill="#475569">849.0 ms</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: PI 0.5 ==================== -->
+    <section class="slide" data-title="模型 ①：π0.5 优化与问题修复" data-desc="纯 TensorRT 10.16 整图 15.7 FPS + 修复 #5012 NVFP4 溢出问题" data-notes="第一个模型是 π0.5。由于结构规整，我们直接整图导出为纯 TensorRT 10.16 引擎并启用 CUDA Graph。过程中遇到一个编译器问题：直接导 NVFP4 时，动作余弦降到了 0.676。逐层排查确认是 TRT 10.16 的 Myelin 编译器（#5012）让 17 层 MLP 共用了同一缩放因子哈希，导致第 16 层激活溢出为 +inf。通过离线合并 gate_proj 和 up_proj 绕开哈希碰撞后，余弦恢复到 0.99938，双臂夹爪准确率 97.44%，延迟降至 63.5 到 68.8 ms（14.5 到 15.7 FPS），内存减少 81%，CPU 占用约 0.1 核。同时对比了 SmoothQuant INT8 和 Orin NX 16G，确认生产交付采用 FP8 或修复后的 NVFP4。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">04 / MODEL 1 · π0.5 (3.2B)</span> PURE TENSORRT 10.16 STATIC GRAPH</div>
+          <h2 class="s-title">π0.5：纯 TRT 10.16 整图达 14.5–15.7 FPS，定位并修复 #5012 NVFP4 溢出问题</h2>
+          <p class="s-sub">58 W 端侧推理快于 274 W 云端 A800 JAX 32.4% · 内存减少 76%–81% · CPU 仅占 ~0.1 核</p>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <div class="grid-2-wide">
+          <!-- Left: Data Table -->
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="tbl-wrap tbl-compact">
+              <table>
+                <thead>
+                  <tr>
+                    <th>任务 / 平台方案</th>
+                    <th>延迟 / FPS</th>
+                    <th>内存 RSS</th>
+                    <th>功耗 / CPU</th>
+                    <th>余弦 / 实测结论</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>LIBERO</strong> · Thor BF16 金标</td>
+                    <td class="mono">158.3ms / 6.32</td>
+                    <td class="mono">21.29 GB</td>
+                    <td class="mono">55.3W · 0.12核</td>
+                    <td class="mono">1.0000 (基准)</td>
+                  </tr>
+                  <tr>
+                    <td>LIBERO · TRT 纯 FP8 整图</td>
+                    <td class="mono">75.8ms / 13.20</td>
+                    <td class="mono">4.79 GB</td>
+                    <td class="mono">62.1W · 0.08核</td>
+                    <td class="mono"><strong>0.99958</strong> 最稳</td>
+                  </tr>
+                  <tr class="hl-red">
+                    <td>LIBERO · NVFP4 (未修 #5012)</td>
+                    <td class="mono">57.9ms / 17.26</td>
+                    <td class="mono">3.99 GB</td>
+                    <td class="mono">55.0W · 0.11核</td>
+                    <td class="mono" style="color:var(--red);"><strong>0.6764 (+inf 溢出)</strong></td>
+                  </tr>
+                  <tr class="hl-green">
+                    <td><strong>LIBERO · NVFP4 (gateup修复)</strong></td>
+                    <td class="mono"><strong style="color:var(--green);">63.5ms / 15.74</strong></td>
+                    <td class="mono"><strong>4.04 GB</strong></td>
+                    <td class="mono">57.5W · 0.09核</td>
+                    <td class="mono" style="color:var(--green);"><strong>0.99938</strong> (省 81%)</td>
+                  </tr>
+                  <tr>
+                    <td>LIBERO · SmoothQuant INT8</td>
+                    <td class="mono">79.5ms / 12.57</td>
+                    <td class="mono">4.73 GB</td>
+                    <td class="mono">54.3W · 0.07核</td>
+                    <td class="mono" style="color:var(--amber);">Min 0.844 (长尾)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>双臂 h=50</strong> · 云端 A800 JAX</td>
+                    <td class="mono">91.1ms / 10.98</td>
+                    <td class="mono">—</td>
+                    <td class="mono">273.6 W</td>
+                    <td class="mono">云端基准</td>
+                  </tr>
+                  <tr>
+                    <td>双臂 h=50 · Thor TRT 纯 FP8</td>
+                    <td class="mono">83.8ms / 11.93</td>
+                    <td class="mono">5.15 GB</td>
+                    <td class="mono">60.5W · 0.09核</td>
+                    <td class="mono"><strong>0.9996</strong> · 夹爪97.4%</td>
+                  </tr>
+                  <tr class="hl-green">
+                    <td><strong>双臂 h=50 · Thor NVFP4 修复</strong></td>
+                    <td class="mono"><strong style="color:var(--green);">68.8ms / 14.53</strong></td>
+                    <td class="mono"><strong>4.41 GB</strong></td>
+                    <td class="mono">58.1W · 0.10核</td>
+                    <td class="mono">0.9988 · <strong>夹爪97.4%</strong></td>
+                  </tr>
+                  <tr>
+                    <td>对照 · Orin NX 16G (4段INT8)</td>
+                    <td class="mono" style="color:var(--red);">1.06-1.17s / &lt;1</td>
+                    <td class="mono">16G 极限</td>
+                    <td class="mono">23.5–24.4 W</td>
+                    <td>25W 功耗墙淘汰</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: #5012 Bug & Chip Selection -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="svg-box">
+              <svg viewBox="0 0 500 220" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+                <text x="10" y="20" font-size="12.5" font-weight="800" fill="#0f172a">TRT 10.16 #5012 NVFP4 缩放因子冲突定位与修复</text>
+                <rect x="10" y="34" width="480" height="74" rx="9" fill="#fef2f2" stroke="#fca5a5"/>
+                <text x="22" y="55" font-size="11.5" font-weight="800" fill="#b91c1c">原导出（独立 gate_proj + up_proj）</text>
+                <text x="22" y="74" font-size="11" fill="#475569">Myelin 编译器令 17 层 MLP 共用同一缩放因子哈希</text>
+                <text x="22" y="94" font-size="11" font-family="monospace" font-weight="700" fill="#dc2626">-&gt; 第 16 层激活溢出 +inf · 余弦降至 0.6764</text>
+
+                <rect x="10" y="122" width="480" height="86" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+                <text x="22" y="143" font-size="11.5" font-weight="800" fill="#047857">离线合并 gateup_proj 重导 ONNX -&gt; TRT NVFP4</text>
+                <text x="22" y="163" font-size="11" fill="#334155">消除同构哈希冲突，同时减少一次矩阵发射</text>
+                <text x="22" y="182" font-size="11" font-family="monospace" font-weight="800" fill="#059669">-&gt; 余弦恢复 0.99938 · LIBERO 63.5ms / 双臂 68.8ms</text>
+                <text x="22" y="199" font-size="10.5" fill="#065f46">（同一合并 gateup 方案已同步复用到 LingBot S10 阶段 VLM NVFP4 引擎）</text>
+              </svg>
+            </div>
+
+            <div class="box-amber">
+              <div class="box-h">为什么不在 Thor 上选 SmoothQuant INT8？</div>
+              <p class="txt-sm" style="margin:0;">INT8 虽功耗略低（54.3 W），但比 NVFP4 慢 25%，且在 LIBERO 第 80 帧出现<strong>长尾精度跳变（Min Cos 0.8438 / maxErr 1.90）</strong>；生产交付推荐 <strong>TRT 纯 FP8（最稳）</strong> 或 <strong>gateup NVFP4（高帧率低内存）</strong>。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-bar green">π0.5 结论：端侧性能余量充足（14.5–15.7 FPS，为 4 FPS 需求的 3.6 倍），可直接作为真机控制底座交付。</div>
+    </section>
+
+    <!-- ==================== SLIDE 5: LINGBOT 12-STEP ==================== -->
+    <section class="slide" data-title="模型 ②：LingBot 12 项优化" data-desc="673.3 -> 167.2 ms (5.98 FPS) · 三阶段优化与 sm_110a 硬件 4-bit MoE" data-notes="第二个模型是 LingBot-VLA-V2。起点跑在 673 ms（1.5 FPS），低于 4 FPS 需求。Perfetto 分析定位到两个主要瓶颈：一是动作专家每帧发了 3.8 万个细碎小核，把单核 CPU 跑满到 94%，GPU 约七成时间在空等；二是 10 步去噪反复搬运 32 个专家的权重，严重受限于内存带宽。我们分三步处理：第一步，把视觉、VLM 和 10 步动作专家打包进 3 张静态 CUDA Graph，让 CPU 每帧只下发 3 次回放指令，省下 245 ms，单核 CPU 占用降到 7.6%；第二步，VLM 交给 TensorRT，动作专家换掉手写 FP32 注意力（85.1 降至 13.5 ms），预分配静态 KV 缓存消掉 720 次拼接拷贝，并合并路由和归一化小核，全帧核数减少 82.5%，全 FP8 版本达到 201.5 ms（近 5 FPS），精度基本无损；第三步，把 32 个 MoE 专家压成 4-bit 搬运，用 Blackwell 原生硬件解包指令在寄存器里瞬时转回 FP16 计算，MoE 从 62.9 ms 降至 44.2 ms，再融合稠密层 FP8，最终达到 167.2 ms（5.98 FPS）、功耗 50 W，快于 3090 和云端 A800。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">05 / MODEL 2 · LINGBOT-VLA-V2 (6.25B MoE)</span> 12-STEP OPTIMIZATION LADDER</div>
+          <h2 class="s-title">LingBot-VLA-V2：三阶段减少 82.5% 小核，由 1.49 FPS 提升至 5.98 FPS (50 W)</h2>
+          <p class="s-sub">Hybrid TensorRT 10.16 (VLM) + 自研 Triton (MoE &amp; 稠密层) + 三张静态 CUDA Graph · 4.03x 提速，快于 RTX 3090 与 A800</p>
+        </div>
+        <div class="s-links">
+          <a class="jump-link" href="lingbot-walkthrough.html" target="_blank">展开 12 项优化交互拆解页</a>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <!-- Waterfall SVG -->
+        <div class="svg-box">
+          <svg viewBox="0 0 1160 176" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+            <text x="12" y="20" font-size="12.5" font-weight="800" fill="#0f172a">12 项优化延迟演进（673.3 ms -&gt; 167.2 ms · 红虚线为 250 ms / 4.0 FPS 业务达标线）</text>
+            <!-- Target 250ms dashed line -->
+            <line x1="16" y1="112" x2="1144" y2="112" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="6 4"/>
+            <text x="1140" y="106" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">250 ms (4.0 FPS 达标线)</text>
+
+            <!-- 7 milestone bars -->
+            <g>
+              <rect x="24" y="34" width="130" height="118" rx="6" fill="#fee2e2" stroke="#dc2626"/>
+              <text x="89" y="54" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#991b1b">673.3 ms</text>
+              <text x="89" y="72" text-anchor="middle" font-size="10.5" fill="#b91c1c">1.49 FPS · CPU 93.9%</text>
+              <text x="89" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S0 BF16 起点</text>
+            </g>
+            <g>
+              <rect x="184" y="76" width="130" height="76" rx="6" fill="#fef3c7" stroke="#d97706"/>
+              <text x="249" y="96" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#92400e">435.4 ms</text>
+              <text x="249" y="114" text-anchor="middle" font-size="10.5" fill="#b45309">-238ms · CPU 7.3%</text>
+              <text x="249" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S1 双静态图</text>
+            </g>
+            <g>
+              <rect x="344" y="89" width="130" height="63" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+              <text x="409" y="109" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#5b21b6">357.0 ms</text>
+              <text x="409" y="126" text-anchor="middle" font-size="10.5" fill="#6d28d9">VLM+MoE 转 FP8</text>
+              <text x="409" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S2-3 全 FP8</text>
+            </g>
+            <g>
+              <rect x="504" y="103" width="130" height="49" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="569" y="123" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#1e40af">279.3 ms</text>
+              <text x="569" y="139" text-anchor="middle" font-size="10" fill="#1d4ed8">cuDNN SDPA -78ms</text>
+              <text x="569" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S4 替换注意力</text>
+            </g>
+            <g>
+              <rect x="664" y="116" width="130" height="36" rx="6" fill="#bfdbfe" stroke="#2563eb"/>
+              <text x="729" y="133" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#1e3a8a">216.7 ms</text>
+              <text x="729" y="147" text-anchor="middle" font-size="9.5" fill="#1d4ed8">KV/mRoPE/Ada/ViT</text>
+              <text x="729" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S5-8 破 4 FPS</text>
+            </g>
+            <g>
+              <rect x="824" y="119" width="130" height="33" rx="6" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.6"/>
+              <text x="889" y="135" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#1e3a8a">201.5 ms (4.96)</text>
+              <text x="889" y="148" text-anchor="middle" font-size="9.5" fill="#1e40af">核 -82.5% 近无损</text>
+              <text x="889" y="168" text-anchor="middle" font-size="11" font-weight="800" fill="#1d4ed8">S9 FP8 主力</text>
+            </g>
+            <g>
+              <rect x="984" y="123" width="152" height="29" rx="6" fill="#059669"/>
+              <text x="1060" y="142" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#ffffff">167.2 ms (5.98 FPS)</text>
+              <text x="1060" y="168" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">S10-12 4-bit 终态</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="box-amber">
+            <div class="box-h">阶段 1｜静态图降调度 (S1, S8) <span class="badge b-amber">-245 ms</span></div>
+            <ul class="clean">
+              <li>利用前缀 <code>P=286</code>、后缀 <code>T=51</code> 固定特性，将 VLM、10 步专家、24L ViT 分别录进 <strong class="tip" data-tip-title="3 张静态 CUDA Graph" data-tip="图 1：24 层 ViT 视觉编码器（20.0 ms）；&#10;图 2：VLM Prefill 的 TRT 引擎（46.4 ms）；&#10;图 3：10 步 × 36 层动作专家整段去噪循环（90.7 ms）。&#10;每帧 CPU 只需调用 3 次 replay()，无需逐条下发 3.8 万个小算子，单核 CPU 从 93.9% 降至 7.6%。">3 张静态 CUDA Graph</strong>。</li>
+              <li>消除 34,332 次动态显存分配与 ViT <code>.max().item()</code> 同步停顿（GPU 打包率达 <strong>99.5%</strong>）。</li>
+              <li>最忙单核 CPU <strong>93.9% -&gt; 6.8–7.6%</strong>，释放 &gt;98% CPU 给机载系统。</li>
+            </ul>
+          </div>
+
+          <div class="box-blue">
+            <div class="box-h">阶段 2｜算子融合与去拷贝 (S4–S9) <span class="badge b-blue">-155.5 ms · 近无损</span></div>
+            <ul class="clean">
+              <li><strong class="tip" data-tip-title="注意力替换（85.1 → 13.5 ms）" data-tip="原版代码因不支持矩形 KV Cache 回退为手写 FP32 注意力，并把 8 头 KV 复制 4 份成 32 头。&#10;改为调用 Blackwell 原生 cuDNN BF16 GQA SDPA，单个核直接完成广播与注意力计算，耗时降为原来的 1/6.3。">注意力替换</strong>：手写 FP32 换 Blackwell cuDNN GQA SDPA（<code>85.1 -&gt; 13.5 ms</code>，KV 减半）。</li>
+              <li><strong>合并小核与拷贝</strong>：<span class="tip" data-tip-title="静态 KV 缓存消除 720 次 torch.cat" data-tip="原版 handle_kv_cache 在 36 层 × 10 步 × 2（K/V 各一次）= 720 次调用 torch.cat 拼接前 286 个不变的图文 KV。&#10;改为启动时预分配一块 ~50 MB 的 [36,1,337,8,128] 静态显存：VLM 写前 0:286，专家每步原地覆写 286:337，零拷贝省 12.4 ms。">静态 KV 槽消 720 次 <code>cat</code></span>；<span class="tip" data-tip-title="合并 QKV + 单核 mRoPE 原地写 KV" data-tip="原版每层将 Q/K/V 分成 3 次小矩阵乘，并用约 15 个逐元素核算位置编码（全帧超 6,000 核）。&#10;离线合并 Q/K/V 为单矩阵，再写 1 个 Triton 核（12.5 µs）在寄存器内算完 mRoPE 并直接原地写入静态 KV 槽位，减少 23.8 ms。">合并 QKV + 单核 <code>mRoPE</code> 原地写 KV</span>；<span class="tip" data-tip-title="36 层 AdaRMS 合并为步首 1 次 GEMM（1,440 → 10）" data-tip="原版每层 2 处 AdaRMS 各用 2 个小线性层（共 4 个）从同一时间步向量 cond 算 gamma/beta，36 层 × 4 × 10 步 = 1,440 次小 GEMM。&#10;因为同一去噪步内 36 层的输入完全相同且无先后依赖，我们将 36 层 × 4 组权重离线拼成 1 个大矩阵：每步进入 36 层前一次性算 1 次即可（10 步共 10 次），配合融合归一化核省 19.0 ms，数学 100% 等价。">36L AdaRMS 合并为步首 1 次 GEMM</span>（<code>1,440 -&gt; 10</code>）。</li>
+              <li><strong class="tip" data-tip-title="Router 18 核合并为 2 核 + 修复 sm_110 乱序写零" data-tip="原版每层 MoE 路由选 Top-4 与尾处理清零拆成 18 个小核（360 层共 6,480 核，耗 18.6 ms）。&#10;① 合并为 2 核（共 3.38 ms）：核 1（7.67 µs）在寄存器里算完分数、选 Top-4 并打包入专家队列；核 2（1.71 µs）算完 MoE+Shared+残差，并顺手将临时缓冲写 0 给下一层复用。&#10;② 修复乱序 Bug：Blackwell sm_110 编译器曾把“写 0 清空”提前重排到“读数据”之前（余弦掉至 0.9898），在读写间加 tl.debug_barrier() 强制先读完再清零后，余弦恢复 0.99961，全帧核数 38,656 → 6,769 (-82.5%)。">Router 18 核压 2 核</strong>：加 <code>tl.debug_barrier()</code> 修复 <code>sm_110</code> 乱序写零 Bug；全帧核数 <strong>38,656 -&gt; 6,769 (-82.5%)</strong>，余弦 <code>0.99961</code>。</li>
+            </ul>
+          </div>
+
+          <div class="box-green">
+            <div class="box-h">阶段 3｜4-bit 硬件解包与稠密 FP8 (S10–S12) <span class="badge b-green">5.98 FPS / 50W</span></div>
+            <ul class="clean">
+              <li><strong>VLM 升 TRT NVFP4</strong>（合并 <code>gate_up</code> 避 <code>#5012</code>，保 <code>v_proj</code> FP8，体积 <code>3.54 -&gt; 2.04 GB</code>）。</li>
+              <li><strong class="tip" data-tip-title="32 专家 MoE 硬件 4-bit 解包 + 分组缩放外提（62.9 → 44.2 ms）" data-tip="LingBot 动作专家为 36 层 × 32 专家 Top-4，51 token × 4 ÷ 32 = 单专家仅 6.4 token：&#10;① 无法走大矩阵 FP4 核（tcgen05）：每个专家输入只有 ~6 行，太薄不划算；&#10;② 软件解压太慢：常规位运算把 4-bit 转 FP16 耗时 88.5 ms（反慢于 FP8 的 62.9 ms）；&#10;③ 硬件指令直解：在 Triton 内联 Blackwell 原生 PTX 指令 cvt.rn.f16x2.e2m1x2，内存搬 4-bit 省带宽，进寄存器 1 条指令同时还原 2 个 FP16；&#10;④ Group-64 缩放外提（乘法分配律）：同组 64 个权重共用 1 个缩放系数 s，先做完矩阵乘再统一乘 1 次 s，省去逐元素预乘。">小批量 MoE 硬件 4-bit 解包</strong>：单专家仅 6.4 token，不适合大矩阵 FP4 核、软件解压反慢至 88.5 ms；改用 Blackwell 原生硬件指令在寄存器还原 FP16，并将分组缩放外提合并（MoE <code>62.9 -&gt; 44.2 ms</code>）。</li>
+              <li><strong class="tip" data-tip-title="双输出动态 FP8 稠密层" data-tip="专家内剩余的 QKV、O_proj 等 5 组稠密层，在前序归一化/残差核的寄存器尾部同时写出 BF16 和 FP8 两个输出，直接喂给原生 FP8 矩阵乘，不增加额外内存读写，再省 13.2 ms，整板功耗降至 50 W。">双输出动态 FP8</strong>：前序归一化核同步写 BF16+FP8 喂 5 组稠密层，整板功耗降至 <strong>50.0 W</strong>（单帧能耗 <code>26.2 -&gt; 8.4 J</code>）。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: LINGBOT 60-MIN SOAK ==================== -->
+    <section class="slide" data-title="LingBot 60 分钟满载长稳压测" data-desc="21,414 帧连续运行 · 无降频 · 无超时 · 显存 Δ0.00 MB 无泄漏" data-notes="为了验证机载长期运行的稳定性，我们对 S12 最终优化版本做了 60 分钟连续满载压测，共运行 21,414 帧。结果如下：第一，端到端均值 166.23 ms（6.016 FPS），最慢帧 170.58 ms，没有出现超过 250 ms 的帧；第二，GPU 频率全程维持在 1530 MHz，风扇约 19% 转速下芯片结温稳定在 77.7 度（峰值 79.9 度），未触发热降频；第三，CUDA 显存增长 0.00 MB，12 核 CPU 平均占用 1.55%。右侧也列出了全套 INT8 对比实验，TRT INT8 VLM 会导致偏差放大约 5 倍且延迟更长，进一步确认 Blackwell 上 NVFP4+FP8 更合适。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">06 / PRODUCTION RELIABILITY</span> LINGBOT-VLA-V2 60-MINUTE SOAK TEST</div>
+          <h2 class="s-title">LingBot 60 分钟满载压测（21,414 帧）：零降频、零超时、显存零泄漏</h2>
+          <p class="s-sub">连续 3,600 秒满载实测（S12 NVFP4/FP8 交付版本）· 验证机载长期运行可靠性</p>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <div class="grid-4">
+          <div class="box-green">
+            <div class="lbl-sm">60 分钟连续推理帧数</div>
+            <div class="metric-big" style="color:var(--green);">21,414 帧</div>
+            <div class="txt-sm">0 NaN / Inf · 冷启动 15.6 s 就绪</div>
+          </div>
+          <div class="box-blue">
+            <div class="lbl-sm">端到端均值 / p99 / 最大值</div>
+            <div class="metric-big" style="color:var(--blue);">166.23 ms</div>
+            <div class="txt-sm">p99 168.4 / 峰 170.6 · <strong>0% 超 250ms</strong></div>
+          </div>
+          <div class="box">
+            <div class="lbl-sm">GPU 频率锁定 &amp; 结温 Tj</div>
+            <div class="metric-big" style="color:var(--text);">1530 MHz</div>
+            <div class="txt-sm"><strong>100% 满频</strong> · Tj 77.7°C (风扇仅 19%)</div>
+          </div>
+          <div class="box">
+            <div class="lbl-sm">整板功耗 / CPU / 显存泄漏</div>
+            <div class="metric-big" style="color:var(--violet);">54.7 W</div>
+            <div class="txt-sm">CPU 均值 <strong>1.55%</strong> · CUDA <strong>Δ0.00 MB</strong></div>
+          </div>
+        </div>
+
+        <div class="grid-2-wide">
+          <!-- Left: Soak Trend Chart SVG -->
+          <div class="svg-box">
+            <svg viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+              <text x="12" y="20" font-size="12.5" font-weight="800" fill="#0f172a">60 分钟连续满载稳态曲线（延迟稳态 + 结温平衡 + 频率满锁）</text>
+              <!-- Grid -->
+              <rect x="48" y="34" width="568" height="168" fill="#ffffff" stroke="#e2e8f0"/>
+              <line x1="48" y1="62" x2="616" y2="62" stroke="#fecaca" stroke-width="1.5" stroke-dasharray="6 4"/>
+              <text x="610" y="56" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">250 ms 目标上限 (0 帧超限)</text>
+
+              <line x1="48" y1="118" x2="616" y2="118" stroke="#f1f5f9"/>
+              <line x1="48" y1="160" x2="616" y2="160" stroke="#f1f5f9"/>
+
+              <!-- Y axis labels -->
+              <text x="42" y="66" text-anchor="end" font-size="10" font-family="monospace" fill="#64748b">250ms</text>
+              <text x="42" y="138" text-anchor="end" font-size="10" font-family="monospace" fill="#2563eb" font-weight="700">166ms</text>
+              <text x="42" y="198" text-anchor="end" font-size="10" font-family="monospace" fill="#64748b">100ms</text>
+
+              <!-- Flat GPU Clock bar at top -->
+              <line x1="54" y1="44" x2="610" y2="44" stroke="#059669" stroke-width="2.5"/>
+              <text x="58" y="40" font-size="10" font-family="monospace" font-weight="700" fill="#059669">GPU Clock: 100.0% 锁满频 1530 MHz (0 OC 降频)</text>
+
+              <!-- Latency band & line (very flat ~166.2ms, -0.39% drift) -->
+              <rect x="54" y="130" width="556" height="12" fill="rgba(37,99,235,0.14)"/>
+              <polyline points="54,136 120,137 190,136 260,136 330,135 400,136 470,135 540,136 610,135" fill="none" stroke="#2563eb" stroke-width="2.6"/>
+              <text x="330" y="124" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1d4ed8">E2E 延迟稳态 166.23 ms (p99 168.37 · 60分漂移 -0.39%)</text>
+
+              <!-- Tj curve rising gently from 58C -> 77.7C -> max 79.9C -->
+              <polyline points="54,186 92,166 140,158 220,155 320,153 440,152 540,151 610,152" fill="none" stroke="#d97706" stroke-width="2.2" stroke-dasharray="4 2"/>
+              <text x="606" y="172" text-anchor="end" font-size="10.2" font-weight="700" fill="#b45309">结温 Tj: 58°C -&gt; 稳态 77.7°C (峰 79.9°C &lt; 85°C 降频线)</text>
+
+              <!-- X axis -->
+              <text x="54" y="218" font-size="10" font-family="monospace" fill="#64748b">0 min</text>
+              <text x="193" y="218" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">15 min</text>
+              <text x="332" y="218" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">30 min</text>
+              <text x="471" y="218" text-anchor="middle" font-size="10" font-family="monospace" fill="#64748b">45 min</text>
+              <text x="610" y="218" text-anchor="end" font-size="10" font-family="monospace" fill="#64748b">60 min (21,414 帧)</text>
+              <text x="332" y="236" text-anchor="middle" font-size="11" fill="#475569">停跑后结温迅速回落至 68.1°C · 进程 RSS 8.30 -&gt; 8.38 GB · 整机 64G 实测剩余 ~43 GB 可用</text>
+            </svg>
+          </div>
+
+          <!-- Right: INT8 control & further 6.9 FPS roadmap -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="box">
+              <div class="box-h">为什么不在 Thor 上采用 INT8 路线？（实测对照）</div>
+              <ul class="clean">
+                <li><strong>延迟更慢</strong>：全 INT8 同阶段 (S12) 为 <code>198.7 ms</code>（比主方案慢 31.5 ms）；即使只把稠密层换 <code>_int_mm</code> 仍慢 <code>+8.0 ms</code>（INT32 反量化多一次读写 + 64 行补齐）。</li>
+                <li><strong>精度掉 5 倍</strong>：TRT INT8 VLM 的 <code>cos_V</code> 仅 <code>0.78</code>，相对 A800 偏差放大至 <code>0.605°</code>（FP8 仅 <code>0.124°</code>），能耗高 27%。</li>
+                <li><strong>结论</strong>：Blackwell 上 <strong>NVFP4+FP8 综合表现更优</strong>，高保真备选直接用 S9 全 FP8 版本（<code>201.5 ms / Cos 0.99961</code>）。</li>
+              </ul>
+            </div>
+
+            <div class="box-blue">
+              <div class="box-h">后续进一步无损优化至 ~6.9 FPS (~145 ms) 的两处空间</div>
+              <ul class="clean">
+                <li><strong>TRT VLM 触发 FMHA_v2</strong>：ONNX 改 FP16 <code>attn_bias</code> + 原生 GQA SDPA，预计再省 <strong>10–12 ms</strong>。</li>
+                <li><strong>ViT 视觉塔融合</strong>：24 层 2D RoPE + LayerNorm 融合或转 TRT，预计再省 <strong>8–11 ms</strong>。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-bar green">LingBot-VLA-V2 结论：50–55 W 满载稳定运行 6.0 FPS，CPU 与内存余量充足，满足真机长期连续运行要求。</div>
+    </section>
+
+    <!-- ==================== SLIDE 7: FLUX3 16-STEP ==================== -->
+    <section class="slide" data-title="模型 ③：FLUX3-action 16 项优化" data-desc="12.71B · 117.35T 算量：由 3,913 ms 降至 687.5 ms (5.69x)" data-notes="第三个模型是 12.7B 的世界-动作模型 FLUX3-action。单帧算量达 117.35 TFLOPs，是 LingBot 的 36 倍，97% 的计算集中在 4 步 DiT 上。直接照搬 4090 的配置在 Thor 上反向变慢到 4.74 秒。我们分四个阶段完成了 16 项优化：第一阶段先解决 ARM 缺少 natten 加速库的问题：VAE 邻域注意力回退 PyTorch 展开会占用 34 GB 显存溢出，我们手写 Triton na2d 滑窗核将其降至 36.5 ms，同时删除推理未用的 VAE Decoder、Qwen lm_head 与 32–35 层（省 1.95 GB）、切到官方 cuDNN 注意力并合并跨块内存读写，纯 BF16 无损从 3.91 秒降至 1.94 秒；第二阶段把 FP8 量化合并到上游算子尾部省去中间读写，并消除 Qwen3-VL 里的 27 处隐性同步，全帧核数减少近七成，降至 1.22 秒；第三阶段将整条链路收口到 13 张静态 CUDA Graph，使 GPU 活跃度达到 99.4%，启用零拷贝 FP8 注意力，手写底层打包核调用 Blackwell 原生 4-bit 算力，配合离线 SmoothQuant 平滑将 4-bit 最差关节误差降低约 3 倍，不跳块降至 852 ms、显存降至 11.2 GB；第四阶段在静态图内捕获全算与跳步两张图，让第 2 步复用上一步中间 26 块残差，最终降至 687.5 ms，比实测 338 W RTX 4090 官方生产版（849 ms）快 19%，距 393 W 极限版（655 ms）差 32.5 ms。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">07 / MODEL 3 · FLUX3-ACTION CoT (12.71B)</span> 16-STEP FULL-STACK OPTIMIZATION</div>
+          <h2 class="s-title">FLUX3-action CoT：4 步 3,913 ms → 687.5 ms (5.69×)，全帧 GPU 活跃度 99.40%</h2>
+          <p class="s-sub">单帧算量 117.35 TFLOPs (LingBot 的 36 倍) · 零 Eager 13 静态图 · 显存减半至 11.20 GB · 0 秒冷编译</p>
+        </div>
+        <div class="s-links">
+          <a class="jump-link" href="flux3-walkthrough.html" target="_blank">展开 16 项优化交互拆解页</a>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <!-- Waterfall SVG -->
+        <div class="svg-box">
+          <svg viewBox="0 0 1160 176" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+            <text x="12" y="20" font-size="12.5" font-weight="800" fill="#0f172a">FLUX3-action 4 步全量 8 帧优化瀑布（红虚线 = 338 W RTX 4090 官方生产版亲测 849.0 ms；极限版 655 ms / 393 W）</text>
+            <line x1="16" y1="126" x2="1144" y2="126" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="6 4"/>
+            <text x="1140" y="120" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">338W RTX 4090 生产版 (849 ms)</text>
+
+            <g>
+              <rect x="16" y="34" width="146" height="118" rx="6" fill="#fee2e2" stroke="#dc2626"/>
+              <text x="89" y="54" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#991b1b">3,913.4 ms</text>
+              <text x="89" y="72" text-anchor="middle" font-size="10" fill="#b91c1c">13,766核 · 25.2G</text>
+              <text x="89" y="88" text-anchor="middle" font-size="9.5" fill="#b91c1c">直搬4090慢至4.74s</text>
+              <text x="89" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S0 BF16 起点</text>
+            </g>
+            <g>
+              <rect x="176" y="93" width="146" height="59" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="249" y="113" text-anchor="middle" font-size="12" font-family="monospace" font-weight="800" fill="#1e40af">1,940.3 ms</text>
+              <text x="249" y="130" text-anchor="middle" font-size="9.8" fill="#1d4ed8">BF16 无损翻倍</text>
+              <text x="249" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S1-5 跨块融合</text>
+            </g>
+            <g>
+              <rect x="336" y="115" width="146" height="37" rx="6" fill="#bfdbfe" stroke="#2563eb"/>
+              <text x="409" y="131" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#1e3a8a">1,224.2 ms</text>
+              <text x="409" y="145" text-anchor="middle" font-size="9.5" fill="#1d4ed8">4,218核 · 13.5G</text>
+              <text x="409" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">S6-9 v3 全FP8</text>
+            </g>
+            <g>
+              <rect x="496" y="118" width="146" height="34" rx="6" fill="#ede9fe" stroke="#7c3aed"/>
+              <text x="569" y="133" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#5b21b6">1,123.9 ms</text>
+              <text x="569" y="147" text-anchor="middle" font-size="9.5" fill="#6d28d9">活跃99.4% · 2.57°</text>
+              <text x="569" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">S11-12 v4 FP8</text>
+            </g>
+            <g>
+              <rect x="656" y="125" width="146" height="27" rx="6" fill="#d1fae5" stroke="#059669"/>
+              <text x="729" y="142" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#065f46">883.9 ms</text>
+              <text x="729" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">S14a 敏感保FP8</text>
+            </g>
+            <g>
+              <rect x="816" y="126" width="146" height="26" rx="6" fill="#10b981"/>
+              <text x="889" y="143" text-anchor="middle" font-size="11.5" font-family="monospace" font-weight="800" fill="#ffffff">852.1 ms</text>
+              <text x="889" y="168" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">S14b 全块无跳步</text>
+            </g>
+            <g>
+              <rect x="976" y="130" width="168" height="22" rx="6" fill="#047857"/>
+              <text x="1060" y="145" text-anchor="middle" font-size="11.2" font-family="monospace" font-weight="800" fill="#ffffff">687.5ms (1.46 FPS)</text>
+              <text x="1060" y="168" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">S16 双图 DBCache</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="grid-4">
+          <div class="box">
+            <div class="box-h">1. OOM 修复与 BF16 提速 <span class="badge b-blue">S0-S5</span></div>
+            <ul class="clean">
+              <li><strong class="tip" data-tip-title="手写 Triton na2d 滑窗核（解决 ARM 34 GB OOM）" data-tip="原因：Video VAE 的 5×5 邻域注意力在 x86 上依赖 natten 加速库，但 ARM 平台缺少预编译包；回退到纯 PyTorch 展开实现会暴力拷贝所有 5×5 邻居，占用 34 GB 显存 OOM（耗时 2,912 ms）。&#10;做法：手写 Triton 滑窗核，在片上寄存器按需读取周围 25 个像素计算，不展开大张量，最终压至 36.5 ms。">ARM 缺 <code>natten</code> 库</strong>：VAE <code>5×5</code> 邻域注意力回退 PyTorch 展开占 <strong>34 GB OOM</strong>；手写 <code>Triton na2d</code> 滑窗核解决溢出，VAE 由 <code>2,912 -&gt; 36.5 ms</code>。</li>
+              <li><strong class="tip" data-tip-title="裁剪未用层 + 53 块 DiT 切 cuDNN FMHA" data-tip="① 动作控制推理不调用视频解码器（VAE Decoder）、文本词表头（Qwen lm_head）以及 Qwen 32–35 层，加载时裁掉零精度损失、省 1.95 GB；&#10;② 7B DiT 结构 = 5 模态 × 5 层前置分模态块（txt / video_cond / action_cond / video / action，共 25 个 Mode Block）+ 28 个跨模态联合块（Joint Single Block）= 53 块；原 PyTorch 默认落入较慢注意力路径，显式切换 Blackwell 原生 cuDNN FMHA 减少 420 ms。">删推理未用层</strong>（VAE Decoder、Qwen <code>lm_head</code> 与 32–35 层）省 <code>1.95 GB</code>；53 块 DiT 切 cuDNN FMHA（<code>-420 ms</code>）。</li>
+              <li><strong class="tip" data-tip-title="跨块融合核 + 原地 8 头 RoPE" data-tip="① 跨块融合核：把第 i 块结尾的残差相加（residual add + gate）与第 i+1 块开头的 LayerNorm 归一化 + adaLN 调制写进同一个 Triton 核。数据算完残差直接留在寄存器里做下一块归一化，28 个单流块间 27 处衔接 × 4 步 = 省掉 108 次 19 MB 特征图 HBM 重读；&#10;② 原地 8 头 RoPE：结果直接覆写原 Q/K 内存，且 1 个计算块同时处理 8 个注意力头共享 cos/sin 表，读量降为 1/8（105 → 46 ms）。">相邻块合并与 RoPE 原地复用</strong>：上一块残差与下一块归一化合为一核（省 108 次内存重读），RoPE 原地覆写且 8 头共享 <code>cos/sin</code>，全 BF16 无损降至 <code>1,940 ms</code>。</li>
+            </ul>
+          </div>
+
+          <div class="box">
+            <div class="box-h">2. 融合 FP8 与去同步 <span class="badge b-violet">S6-S9</span></div>
+            <ul class="clean">
+              <li><span class="tip" data-tip-title="寄存器尾部融合 FP8（SwiGLU 写流量减半，比 TE 快 129 ms）" data-tip="① SwiGLU 是什么：DiT MLP 层的激活函数（SiLU(gate) × up），会产出一张 [3136, 9216] 的大特征表喂给下一层 mlp_out。&#10;② 为什么写流量减半：未合并前（如 TE FP8）需先将 BF16（2 字节/数）写回主内存，占 57.8 MB，再单独起量化核读出转 FP8；我们将 FP8 量化直接写进上游核（跨块核、SwiGLU、注意力后处理）寄存器尾部，写出前顺手转成 FP8（1 字节/数），SwiGLU 写流量直接减半为 28.9 MB，且省去独立量化核。">FP8 量化合并至上游核尾部</span>（SwiGLU 写流量减半），比 TE FP8 <strong>快 129 ms</strong>。</li>
+              <li><strong class="tip" data-tip-title="消除 Qwen3-VL 27 处隐性同步 + L=256 静态桶 + 行级 FP8" data-tip="① 24 处（24 层视觉编码器）：每层调 lengths.tolist() 把长度从 GPU 拷回 CPU 转成 Python 列表，逼 GPU 停等 24 次；改为纯 GPU 批处理消除。&#10;② 3 处（3 层 DeepStack 融合）：源码用 True/False 布尔掩码赋值（hidden[mask] += embed），PyTorch 不知道有几个 True，底层暗调 nonzero() 把个数拷回 CPU，再停等 3 次；改为纯 GPU 整数下标写入（index_add_）消除。&#10;③ 24 + 3 = 27 处同步全清零后，将变长文本末尾补零到固定长度 L=256（全场景只编 1 次），再对 32 层上行级 FP8：Qwen 从 ~100 ms 降至 64 ms（v4 录图 49 ms），省 3.26 GB 显存。">消除 Qwen3-VL 27 处同步</strong>（<code>lengths.tolist</code> + DeepStack 掩码）+ 行级 FP8 省 3.26 GB。</li>
+              <li><strong class="tip" data-tip-title="门控 atomic_max（省 31.5 ms）" data-tip="FP8 延迟缩放需要统计整张张量的全局最大绝对值（amax）。原版 28,080 个计算块无条件争抢同一个全局地址做 atomic_max，引发严重 L2 缓存争用。&#10;加 1 行判断（仅当本块最大值 > 当前全局值时才发起原子写），过滤 99.9% 无效原子指令，数学完全等价，减少 31.5 ms。">门控 <code>atomic_max</code></strong> 降低 L2 争用省 <code>31.5 ms</code>，核数减少 69.4%。</li>
+            </ul>
+          </div>
+
+          <div class="box-green">
+            <div class="box-h">3. v4 静态图与原生 4-bit <span class="badge b-green">S11-S14</span></div>
+            <ul class="clean">
+              <li><span class="tip" data-tip-title="全链路 13 次静态 CUDA Graph 回放明细（7 种静态图）" data-tip="整帧推理全部由 13 次 cudaGraphLaunch 串起（彻底无 Eager 散核，Perfetto 实测）：&#10;① Video VAE 编码器单图：1 次（274 核，36.7 ms）&#10;② Qwen3-VL 24L 视觉 ViT 单图：1 次（595 核，19.9 ms）&#10;③ Qwen3-VL 32L 语言主干单图：1 次（540 核，29.5 ms）&#10;④ 文本条件 prep_text（5层 txt 块）：1 次（134 核，4.7 ms）&#10;⑤ 观测条件 prep_obs（vc+ac 10块）：1 次（328 核，7.6 ms）&#10;⑥ 每步调制 prep_step：4 步 × 1 次 = 4 次（44 核，1.38 ms/次）&#10;⑦ DiT 核心去噪主图（vid+act 10块 + 28 Joint 块）：4 步 × 1 次 = 4 次（412 核；S15/S16 第 2 步切跳步图 g_skip）。&#10;合计 1+1+1+1+1+4+4 = 13 次静态图发射，消除 49.2 ms 调度间隙，GPU 活跃度达 99.4%。">全链路收口 <strong>13 张静态图</strong></span>（消除 49.2 ms 上游间隙，GPU 活跃度 <strong>99.4%</strong>）。</li>
+              <li><strong class="tip" data-tip-title="cuDNN 9.22 零拷贝 FP8 注意力" data-tip="启用 Blackwell 最新 cuDNN 9.22 FP8 FMHA：直接输入 FP8 Q/K/V，注意力结果直接以 FP8 格式输出并送入下一层 attn_out 矩阵乘，省去中间转回 BF16 再量化的开销（单次注意力仅 1.02 ms）。">cuDNN 9.22 零拷贝 FP8 FMHA</strong>（1.02 ms，直接输出 FP8 喂 <code>attn_out</code>）。</li>
+              <li><span class="tip" data-tip-title="移除 TE 手写原生 NVFP4 打包 + SmoothQuant 平滑" data-tip="① 去 TE 手写硬件打包（289T）：原 TE 封装会多起独立转换核（吃 34.5 ms 包装税）。我们移除 TE，在 SwiGLU 与跨块核尾部内联 sm_110a PTX 硬件指令，现场压成 4-bit（E2M1）并直接按硬件要求的交错排布（SWIZZLE_32_4_4）写回内存，直通底层原生 F.scaled_mm 矩阵乘，实测达 289 TFLOPS。&#10;② SmoothQuant 误差降 3 倍：SwiGLU 激活含少数尖峰通道，直接 4-bit 误差高达 21°；利用恒等式 X·W = (X/s)·(W·s) 离线把激活尖峰匀给权重摊平，反缩放融进 SwiGLU 核零开销执行，最差关节误差降至 5.4°–7.1°（降约 3 倍）。">移除 TE，手写 Blackwell 原生 4-bit 打包直通硬件矩阵乘（<strong>289T</strong>）；离线 SmoothQuant 将最差误差降低 <strong>3 倍</strong>。</span></li>
+            </ul>
+          </div>
+
+          <div class="box-blue">
+            <div class="box-h">4. 双静态图 DBCache <span class="badge b-blue">S15-S16</span></div>
+            <ul class="clean">
+              <li><span class="tip" data-tip-title="双静态图步间缓存 [F,F,C,F]" data-tip="4 步去噪中第 1 步与第 2 步中间层的特征变化很小，但仓库自带的缓存方案必须关闭 CUDA Graph 退回慢速 Eager。&#10;我们在同一个共享显存池内同时录制全算图 g_full 和跳步图 g_skip：Step 0/1/3 回放全算图，Step 2 回放跳步图只算首尾 2 块并直接复用 Step 1 中间 26 块残差，减少 153–164 ms。">在 CUDA Graph 共享池内录制 <code>g_full</code> 与 <code>g_skip</code>，按 <code>[F,F,C,F]</code> 调度。</span></li>
+              <li>Step 2 仅算首尾 2 块并复用中间 26 块残差，减少 <strong>153–164 ms</strong>。</li>
+              <li><strong>S15 敏感保FP8</strong>: <code>731.1 ms</code> (GT 1.56°)；<strong>S16 全53块</strong>: <strong>687.5 ms / 11.2 GB</strong>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: FLUX3 FRAMEWORKS + 3090 / 4090 SHOWDOWN ==================== -->
+    <section class="slide" data-title="跨框架验证与 3090 / 4090 对比" data-desc="同机四框架实测对比 + RTX 3090 同引擎与 RTX 4090 官方服务实测" data-notes="这一页回答两个常见问题：第一，为什么没有直接用现成推理框架；第二，对比桌面 RTX 3090 和 RTX 4090，Thor 实测处于什么位置。左侧为同一台 Thor 上四款框架的实测结果：TRT 10.16 单块 NVFP4 触发慢路径慢 6.5 倍；SGLang 1.0.1 丢弃视觉塔不支持视觉 CoT 且行级 FP8 退化，实测慢 3 倍；Nunchaku 缺少 ARM 轮子且 PTX 不兼容 sm_110a，移植 SVDQuant 算法实测因低秩分支增加 258 ms 访存开销。右侧为实机对比数据：把同款 v4 融合 INT8 移植到 RTX 3090 后，3090 降至无跳块 940.7 ms 和 DBCache 758.5 ms，77 W Thor（852 / 687.5 ms）仍快约 10%，每瓦帧率高 5 倍；在 RTX 4090 上实测团队官方 TorchAO+compile 服务（未移植我方 v4 核），生产版 849 ms（338 W / 峰显存 22.8 GiB / GT 1.47°）慢于 Thor 19%，极限常驻版 655 ms（GT 1.56°）比 Thor 快 32.5 ms，但实测功耗 393 W、峰值显存 23.0 GiB 接近 24G 上限，Thor 能效领先 4.9 到 5.4 倍。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">08 / VERIFICATION &amp; COMPARISON</span> 4 FRAMEWORKS + RTX 3090 &amp; RTX 4090 BENCHMARKS</div>
+          <h2 class="s-title">跨框架与跨平台验证：四框架同机对比与 RTX 3090 / 4090 实测</h2>
+          <p class="s-sub">全部数据在 Thor T4000、桌面 RTX 3090 与 RTX 4090 单卡实机运行采集 · 提供三档精度选型方案</p>
+        </div>
+        <div class="s-links">
+          <a class="jump-link" href="index.html" target="_blank">查看网页 Tab 3 完整矩阵</a>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <div class="grid-2">
+          <!-- Left: 4 Frameworks -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="box-h" style="margin:0;">对比 1：为什么未采用现成框架（同机实测）</div>
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>框架 (Thor 亲测)</th>
+                    <th>4 步耗时</th>
+                    <th>实测根因与卡点</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="hl-green">
+                    <td><strong>自研 Triton v4</strong></td>
+                    <td class="mono" style="color:var(--green);"><strong>687.5 / 852 ms</strong></td>
+                    <td><strong>100% 视觉 CoT</strong> · 13 图活跃 99.4% · 0 秒编译</td>
+                  </tr>
+                  <tr>
+                    <td><strong class="tip" data-tip-title="TensorRT 10.16 实测卡点" data-tip="在 Thor T4000 上将单个 Joint Block 导出为 TRT 10.16 引擎实测：&#10;• FP8 单块耗时 10.2 ms（约为我方 v4 的 1.9 倍）；&#10;• NVFP4 单块耗时 34.3 ms（触发 Myelin 慢路径，慢 6.5 倍）。&#10;因此 FLUX3 无法通过整图转 TRT 提速。">TensorRT 10.16</strong></td>
+                    <td class="mono" style="color:var(--red);">慢 1.9x–6.5x</td>
+                    <td>单块 FP8 10.2ms / NVFP4 <code>34.3ms</code> 触发慢路径</td>
+                  </tr>
+                  <tr>
+                    <td><strong class="tip" data-tip-title="SGLang 1.0.1 为什么不支持视觉 CoT" data-tip="① 什么是视觉 CoT：FLUX3-action 的前端 Qwen3-VL 不仅输入文字指令，还必须输入机器人 3 路相机图 + SKU 商品图，先看图理解再指导 DiT 出动作。&#10;② SGLang 缺陷：SGLang 扩散管线加载 Qwen3-VL 时丢弃了视觉编码器（ViT），只能喂纯文本，根本无法支持 3 路相机与 SKU 图像输入；&#10;③ 速度更慢：即使跑残缺纯文本版，mlp_out 行级 FP8 回退至 63.7T，4 步仍耗 2,067 ms（慢 3 倍）。">SGLang 1.0.1</strong></td>
+                    <td class="mono" style="color:var(--red);">2,067.0 ms (3x)</td>
+                    <td><strong class="tip" data-tip-title="视觉 CoT（Visual Chain-of-Thought）" data-tip="FLUX3-action 需要把机器人 3 路相机画面 + 目标 SKU 商品图一起送进 Qwen3-VL 视觉塔理解，再将多模态隐状态喂给 DiT。&#10;SGLang 加载 Qwen3-VL 时直接忽略了视觉塔，只能输入纯文字，功能上不兼容。">不支持视觉 CoT</strong>；<code>mlp_out</code> 行 FP8 回退 63.7T</td>
+                  </tr>
+                  <tr>
+                    <td><strong class="tip" data-tip-title="Nunchaku v1.2.1 与 SVDQuant 实测卡点" data-tip="① 无法直接安装：Nunchaku 官方 56 个预编译包全部为 x86（0 个 ARM 包），且内核编译目标写死了桌面 Blackwell sm_120a 指令集，被 Thor 的 sm_110a 编译器直接拒绝；&#10;② 算法移植实测：我们把它的核心算法 SVDQuant（r=32 低秩分支）移植到 Thor v4 上实测，非融合低秩分支在 242 GB/s 窄带宽下额外多吃 258 ms（1,088.5 ms / DBCache 894.9 ms），速度与带宽效率均不如 SmoothQuant。">Nunchaku v1.2.1</strong><br><span class="txt-xs">+ 移植 SVDQuant</span></td>
+                    <td class="mono" style="color:var(--amber);">1,088.5 ms<br><span class="txt-xs">DBCache 894.9</span></td>
+                    <td>无 ARM 轮子且 <code>sm_120a</code> ISA 阻断；移植低秩分支多吃 <strong>+258 ms</strong> 带宽税</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="box-blue">
+              <div class="box-h">交付三档选型菜单（按业务精度容忍度自选）</div>
+              <ul class="clean">
+                <li><strong>极稳近无损</strong>：<code>v4 全栈 FP8+FP8Attn</code> → <strong>1,123.9 ms</strong> / 13.8 GB / 最差关节差仅 <strong>2.57°</strong>。</li>
+                <li><strong>无跳块主力</strong>：<code>v4 Smooth-NVFP4 + 敏感FP8</code> → <strong>883.9 ms</strong> / 12.3 GB / GT 1.65°（全块 852 ms）。</li>
+                <li><strong>4 步最优延迟档</strong>：叠双图 <code>DBCache</code> → <strong>687.5–731.1 ms</strong> (1.37–1.46 FPS) / 11.2 GB / GT 1.56°–1.63°。</li>
+                <li><strong>短步数探索</strong>：2 步 <code>594–672 ms</code> (1.49–1.68 FPS) / 1 步 <code>363–398 ms</code> (2.75 FPS)，JPEG 扰动均 &lt;0.071 rad。</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Right: Same-engine 3090 + Measured 4090 vs Thor -->
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="box-h" style="margin:0;">对比 2：RTX 3090（同引擎）与 RTX 4090（官方服务）实测</div>
+            <div class="tbl-wrap tbl-compact">
+              <table>
+                <thead>
+                  <tr>
+                    <th>平台与亲测方案 (同 8 窗 4 步)</th>
+                    <th>端到端 (ms)</th>
+                    <th>功耗 / 峰显存</th>
+                    <th>GT 双臂</th>
+                    <th>能效 FPS/W</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>3090 亲测 · TorchAO INT8+编</td>
+                    <td class="mono">1,189.6</td>
+                    <td class="mono">321W · 17.3G</td>
+                    <td class="mono">1.51°</td>
+                    <td class="mono">0.0026</td>
+                  </tr>
+                  <tr class="hl-blue">
+                    <td><strong>3090 亲测 · 同款 v4 INT8</strong></td>
+                    <td class="mono"><strong>940.7</strong></td>
+                    <td class="mono">344W · 14.5G</td>
+                    <td class="mono">1.60°</td>
+                    <td class="mono">0.0031</td>
+                  </tr>
+                  <tr class="hl-green">
+                    <td><strong>Thor 亲测 · v4 无跳块 (S14b)</strong></td>
+                    <td class="mono" style="color:var(--green);"><strong>852.1 (-10%)</strong></td>
+                    <td class="mono"><strong>76.8W · 11.2G</strong></td>
+                    <td class="mono">1.75°</td>
+                    <td class="mono" style="color:var(--green);"><strong>0.0153 (4.9x)</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>4090 亲测 · 官方生产 (FP16+FP8)</strong></td>
+                    <td class="mono"><strong>849.0</strong></td>
+                    <td class="mono">338W · 22.8G</td>
+                    <td class="mono">1.47°</td>
+                    <td class="mono">0.0035</td>
+                  </tr>
+                  <tr class="hl-blue">
+                    <td><strong>3090 亲测 · 同款 v4+DBCache</strong></td>
+                    <td class="mono"><strong>758.5</strong></td>
+                    <td class="mono">348W · 14.5G</td>
+                    <td class="mono">1.52°</td>
+                    <td class="mono">0.0038</td>
+                  </tr>
+                  <tr class="hl-green">
+                    <td><strong>Thor 亲测 · v4+DBCache (S16)</strong></td>
+                    <td class="mono" style="color:var(--green);"><strong>687.5 (-10%)</strong></td>
+                    <td class="mono"><strong>77.0W · 11.2G</strong></td>
+                    <td class="mono">1.63°</td>
+                    <td class="mono" style="color:var(--green);"><strong>0.0189 (5.0x)</strong></td>
+                  </tr>
+                  <tr>
+                    <td><strong>4090 亲测 · 官方极限 (FP8常驻)</strong></td>
+                    <td class="mono"><strong>655.0</strong></td>
+                    <td class="mono" style="color:var(--amber);">393W · <strong>23.0G (近满)</strong></td>
+                    <td class="mono">1.56°</td>
+                    <td class="mono">0.0039</td>
+                  </tr>
+                  <tr>
+                    <td>3090 亲测 · v4 INT8 (2步/1步)</td>
+                    <td class="mono">496.7 / 279.8</td>
+                    <td class="mono">347W · 14.5G</td>
+                    <td class="mono">1.33°/1.28°</td>
+                    <td class="mono">上游带宽占优</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="box-green">
+              <div class="box-h">77 W Thor 与 340–393 W 桌面独显的差异原因</div>
+              <p class="txt-sm" style="margin:0;"><strong>对比 RTX 3090（同款 v4 同引擎）</strong>：3090 无原生 FP8/NVFP4 且受限于 350 W 功耗墙（降频至 1646 MHz），Thor 凭原生 600T NVFP4 快约 10%、能效高 <strong>5.0 倍</strong>。<br><strong>对比 RTX 4090（官方 TorchAO+compile 服务，未移植 v4）</strong>：Thor <code>687.5 ms</code> 快于 4090 生产版（<code>849 ms / 338 W</code>）19%，距极限版（<code>655 ms / 393 W</code>）差 +4.9%，能效高 <strong>4.9–5.4 倍</strong>；且 4090 极限版峰值显存达 <strong>23.0 GiB / 24 G</strong>，余量仅约 1 GiB。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: BOUNDARY & NEXT STEPS ==================== -->
+    <section class="slide" data-title="物理边界与后续计划" data-desc="FLUX3 提升至 5 FPS 的可行路径 + 三轨真机部署与算法协同计划" data-notes="最后说明一下 FLUX3 的性能边界与后续计划。关于 FLUX3 能否仅靠端侧算子压缩到 200 ms（5 FPS），从物理算账看目前 GPU 活跃度已达 99.4%，117.35 TFLOPs 压入 200 ms 需要持续 587 TFLOPS 有效算力，已超过硬件能力上限；且 87% 的算量用于生成推理后丢弃的 8 帧未来视频。端侧消融实测表明，去掉这 8 帧视频后整体耗时可降至 165 到 200 ms（5 到 6 FPS），但不重训直接裁剪会使误差增至 6.86 度。因此建议后续三轨推进：第一轨本周推进真机部署，将 FLUX3 v4 接入生产服务并开启异步 RTC 15 Hz 双缓冲，同时补测 v4 1 到 2 步数据；第二轨补做 60 分钟满载散热压测，评估改善 6.5% 热降频的空间；第三轨与算法团队协同，推进少视频帧纯动作蒸馏或 1 到 2 步一致性蒸馏，从源头打开 5 到 6 FPS 空间。汇报完毕，请各位老师指正。">
+      <div class="s-hd">
+        <div>
+          <div class="s-kicker"><span class="pill-k">09 / LIMITS &amp; ROADMAP</span> PHYSICAL BOUNDARY &amp; NEXT-PHASE ACTION PLAN</div>
+          <h2 class="s-title">性能边界评估与下阶段三轨计划（真机部署 · 散热验证 · 算法协同）</h2>
+          <p class="s-sub">纯端侧算子已接近硬件 Roofline 上限（GPU 活跃度 99.4%）· 算法-硬件协同是 FLUX3 达到 5–6 FPS 的关键路径</p>
+        </div>
+      </div>
+
+      <div class="s-body">
+        <div class="grid-2">
+          <!-- Left: Physical ceiling proof -->
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="box-red">
+              <div class="box-h">物理边界：为什么 FLUX3 难以仅靠端侧算子降至 200 ms (5 FPS)？</div>
+              <ul class="clean">
+                <li><strong>算力上限</strong>：<code>117.35 TFLOPs ÷ 0.2 s = 587 TFLOPS</code> 持续有效算力，已超出 Thor T4000 4-bit 实测上限（当前单层 <code>258–289T</code>、全帧 GPU 活跃度 <strong>99.4%</strong>）。</li>
+                <li><strong>87% 算量用于生成后丢弃的视频</strong>：单帧 <code>3,136</code> token 中有 <code>2,720</code> token 用于生成 8 帧未来视频潜变量，去噪完成后丢弃，仅取 32 个动作 token。</li>
+              </ul>
+            </div>
+
+            <div class="svg-box">
+              <svg viewBox="0 0 540 198" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+                <text x="12" y="20" font-size="12" font-weight="800" fill="#0f172a">减视频帧消融实测（验证端侧计算底盘可达 5–6 FPS）</text>
+                <!-- Bar 1 -->
+                <text x="14" y="54" font-size="11" font-weight="700" fill="#334155">完整 8 帧 (4步 v4)</text>
+                <rect x="160" y="40" width="212" height="22" rx="4" fill="#2563eb"/><text x="380" y="55" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" font-weight="700" fill="#1d4ed8">687–852 ms (GT 1.63°)</text>
+                <!-- Bar 2 -->
+                <text x="14" y="92" font-size="11" font-weight="700" fill="#334155">仅留 1 帧 (不重训)</text>
+                <rect x="160" y="78" width="90" height="22" rx="4" fill="#f59e0b"/><text x="258" y="93" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" fill="#b45309">~280 ms (误差增至 4.9°)</text>
+                <!-- Bar 3 -->
+                <text x="14" y="130" font-size="11" font-weight="800" fill="#047857">0 视频帧 / 纯动作底盘</text>
+                <rect x="160" y="116" width="58" height="22" rx="4" fill="#059669"/><text x="226" y="131" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" font-weight="800" fill="#059669">~165–200 ms (5–6 FPS)</text>
+
+                <rect x="14" y="152" width="512" height="36" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="26" y="174" font-size="11" font-weight="700" fill="#065f46">结论：不重训直接裁帧误差增至 6.86°；若算法重训/蒸馏纯动作版，端侧可达 5–6 FPS。</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Right: 3-Track Action Plan -->
+          <div style="display:flex; flex-direction:column; gap:11px;">
+            <div class="box-green">
+              <div class="box-h">轨道 1｜真机部署与服务端封装 <span class="badge b-green">近期推进</span></div>
+              <ul class="clean">
+                <li><strong>π0.5 &amp; LingBot V2</strong>：推进真机场景闭环验证（离线精度与 60 分钟压测均已达标）。</li>
+                <li><strong>FLUX3 v4 接入生产服务</strong>：将 <code>v4</code> 封装进 <code>serve_zerith_cot.py</code>（支持切换 <code>fp8 / smooth_nvfp4 / dbcache</code>），补测 <code>v4</code> 1–2 步数据（预计 2 步快于 3090 至 ~460 ms）。</li>
+                <li><strong>真机异步 RTC 联调</strong>：单次输出 2.13 秒动作块（32 步 @ 15 Hz），开启双缓冲异步 RTC 跑通连续控制，对比 4 步与 2 步真机任务成功率。</li>
+              </ul>
+            </div>
+
+            <div class="box-amber">
+              <div class="box-h">轨道 2｜机载高功耗热稳态与散热验证 <span class="badge b-amber">1–2 周 · 硬件协同</span></div>
+              <ul class="clean">
+                <li>FLUX3 连续 77–85 W 满载会触发约 <strong>6.5% 热降频</strong>（冷态 821 ms -&gt; 热态 852 ms）。</li>
+                <li>对标 LingBot 补做 <strong>FLUX3 60 分钟满载 + 满速风扇（PWM 255）压测</strong>，量化散热改善空间并明确机载风道需求。</li>
+              </ul>
+            </div>
+
+            <div class="box-violet">
+              <div class="box-h">轨道 3｜算法-硬件协同提升至 5–6 FPS <span class="badge b-violet">算法协同</span></div>
+              <ul class="clean">
+                <li><strong>方向 A（收益最高）</strong>：少视频帧 / 纯动作蒸馏重训（去掉推理期丢弃的 8 帧未来视频，预计可将帧率提升至 <strong>5–6 FPS</strong>）。</li>
+                <li><strong>方向 B（改动较小）</strong>：1–2 步 Consistency / Shortcut 蒸馏（提升 1–2 步轨迹平滑度与精度，向 4 步对齐）。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway-bar green">总结：端侧推理软件栈已接近 Thor T4000 硬件上限；π0.5 / LingBot 可推进真机交付，FLUX3 可先配合异步 RTC 验证真机，并同步推进算法协同。</div>
+    </section>
+
+  </main>
+
+  <!-- Optional Speaker Notes Drawer -->
+  <div id="notes-bar" class="notes-bar">
+    <div class="nhd">SPEAKER NOTES · 当前页口播参考（按 N 键隐藏）</div>
+    <div id="notes-text"></div>
+  </div>
+
+  <!-- Bottom Control Bar -->
+  <footer class="deck-foot">
+    <div class="dots" id="slide-dots"></div>
+    <div class="nav-btns">
+      <span id="page-counter" style="font-family:var(--mono); font-size:12px; font-weight:700; color:var(--muted);">1 / 10</span>
+      <button id="btn-prev" class="tbtn" type="button">&lt; 上一页</button>
+      <button id="btn-next" class="tbtn active" type="button">下一页 &gt;</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Overview Grid Modal -->
+<div id="grid-overlay" class="grid-overlay">
+  <div class="ov-grid" id="ov-grid"></div>
+</div>
+
+<!-- Floating Hover Explanation Card -->
+<div id="floating-tip" class="floating-tip" role="tooltip" aria-hidden="true">
+  <div id="ft-title" class="ft-title"></div>
+  <div id="ft-body" class="ft-body"></div>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll(".slide"));
+let idx = 0;
+let notesOpen = false;
+let gridOpen = false;
+
+function buildDots() {
+  const host = document.getElementById("slide-dots");
+  host.innerHTML = slides.map((el, i) => `
+    <button type="button" class="dot-btn ${i === idx ? "active" : ""}" data-i="${i}" title="P${i+1}: ${el.dataset.title}">P${i+1}</button>
+  `).join("");
+  host.querySelectorAll(".dot-btn").forEach(b => b.addEventListener("click", () => go(Number(b.dataset.i))));
+}
+
+function buildGrid() {
+  const host = document.getElementById("ov-grid");
+  host.innerHTML = slides.map((el, i) => `
+    <div class="ov-card ${i === idx ? "current" : ""}" data-i="${i}">
+      <div class="ov-num">SLIDE ${String(i + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}</div>
+      <div class="ov-title">${el.dataset.title}</div>
+      <div class="ov-desc">${el.dataset.desc}</div>
+    </div>
+  `).join("");
+  host.querySelectorAll(".ov-card").forEach(c => c.addEventListener("click", () => {
+    toggleGrid(false);
+    go(Number(c.dataset.i));
+  }));
+}
+
+function go(nextIdx) {
+  idx = Math.max(0, Math.min(slides.length - 1, nextIdx));
+  slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+  document.getElementById("page-counter").textContent = `${idx + 1} / ${slides.length}`;
+  document.getElementById("progress-fill").style.width = `${((idx + 1) / slides.length) * 100}%`;
+  document.getElementById("btn-prev").disabled = idx === 0;
+  document.getElementById("btn-next").disabled = idx === slides.length - 1;
+  document.getElementById("notes-text").textContent = slides[idx].dataset.notes || "";
+  buildDots();
+  if (gridOpen) buildGrid();
+}
+
+function toggleNotes(force) {
+  notesOpen = typeof force === "boolean" ? force : !notesOpen;
+  document.getElementById("notes-bar").classList.toggle("open", notesOpen);
+  document.getElementById("btn-notes").classList.toggle("active", notesOpen);
+}
+
+function toggleGrid(force) {
+  gridOpen = typeof force === "boolean" ? force : !gridOpen;
+  document.getElementById("grid-overlay").classList.toggle("open", gridOpen);
+  document.getElementById("btn-grid").classList.toggle("active", gridOpen);
+  if (gridOpen) buildGrid();
+}
+
+document.getElementById("btn-prev").addEventListener("click", () => go(idx - 1));
+document.getElementById("btn-next").addEventListener("click", () => go(idx + 1));
+document.getElementById("btn-notes").addEventListener("click", () => toggleNotes());
+document.getElementById("btn-grid").addEventListener("click", () => toggleGrid());
+document.getElementById("btn-print").addEventListener("click", () => window.print());
+document.getElementById("btn-full").addEventListener("click", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.();
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "PageDown" || (e.key === " " && !gridOpen)) {
+    e.preventDefault();
+    go(idx + 1);
+  } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+    e.preventDefault();
+    go(idx - 1);
+  } else if (e.key === "n" || e.key === "N") {
+    toggleNotes();
+  } else if (e.key === "g" || e.key === "G") {
+    toggleGrid();
+  } else if (e.key === "Escape" && gridOpen) {
+    toggleGrid(false);
+  } else if (e.key === "f" || e.key === "F") {
+    document.getElementById("btn-full").click();
+  }
+});
+
+// Floating hover explanation cards for [data-tip] elements
+const tipEl = document.getElementById("floating-tip");
+const tipTitle = document.getElementById("ft-title");
+const tipBody = document.getElementById("ft-body");
+let activeTipTarget = null;
+
+function positionTip(e) {
+  const pad = 14;
+  const rect = tipEl.getBoundingClientRect();
+  let x = e.clientX + 14;
+  let y = e.clientY + 16;
+  if (x + rect.width + pad > window.innerWidth) {
+    x = Math.max(pad, e.clientX - rect.width - 14);
+  }
+  if (y + rect.height + pad > window.innerHeight) {
+    y = Math.max(pad, e.clientY - rect.height - 14);
+  }
+  tipEl.style.left = `${x}px`;
+  tipEl.style.top = `${y}px`;
+}
+
+document.addEventListener("mouseover", (e) => {
+  const t = e.target.closest("[data-tip]");
+  if (!t || t === activeTipTarget) return;
+  activeTipTarget = t;
+  tipTitle.textContent = t.getAttribute("data-tip-title") || "原理解释";
+  tipBody.textContent = t.getAttribute("data-tip") || "";
+  tipEl.classList.add("show");
+  tipEl.setAttribute("aria-hidden", "false");
+  positionTip(e);
+});
+
+document.addEventListener("mousemove", (e) => {
+  if (!activeTipTarget) return;
+  positionTip(e);
+});
+
+document.addEventListener("mouseout", (e) => {
+  if (!activeTipTarget) return;
+  const to = e.relatedTarget;
+  if (to && activeTipTarget.contains(to)) return;
+  activeTipTarget = null;
+  tipEl.classList.remove("show");
+  tipEl.setAttribute("aria-hidden", "true");
+});
+
+go(0);
+</script>
+</body>
+</html>
