@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261228v1', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261228v2', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -500,18 +500,18 @@
     },
     pi05_bimanual: {
       title: 'π0.5 · 双臂操作任务 A (h=50) 一页结论',
-      badge: '58W Thor 反超 274W A800',
-      body: '车载 58W <b>Thor T4000</b> 三套 TRT 引擎（<b>68.8–88.4 ms / 11.3–14.5 FPS</b>）端到端全部<b>反超 274W 云端 A800 原版 JAX</b>（91.1 ms）：<code>纯 FP8</code> 长尾最稳（120 帧最差余弦 0.9989），<code>SmoothQuant INT8</code> 护头后均值最贴原版且功耗仅 52.6W；<b>Orin NX 16G</b> 4 块零 PyTorch 免 OOM（8.58 GB），但顶满 25W 仅 <b>0.86 FPS</b>，实测淘汰。'
+      badge: '58W Thor 快于 274W A800',
+      body: '车载 58W <b>Thor T4000</b> 三套 TRT 引擎（<b>68.8–88.4 ms / 11.3–14.5 FPS</b>）端到端全部<b>快于 274W 云端 A800 原版 JAX</b>（91.1 ms）：<code>纯 FP8</code> 长尾最稳（120 帧最差余弦 0.9989），<code>SmoothQuant INT8</code> 护头后均值最贴原版且功耗仅 52.6W；<b>Orin NX 16G</b> 4 块零 PyTorch 免 OOM（8.58 GB），但顶满 25W 仅 <b>0.86 FPS</b>，实测淘汰。'
     },
     lingbot_vla_v2: {
       title: 'LingBot-VLA-V2 · 6B MoE 一页结论',
-      badge: '12步 5.98 FPS · 反超 3090 & A800',
-      body: '在 50W <b>Thor T4000</b> 上经 Perfetto 定位 37,008 个细碎核并完成 <b>12 步实测优化</b>，端到端从 673.3 ms 压至 <b>167.15 ms (5.98 FPS / 4.03× / 5.11 GB / 8.4 J/帧)</b>，正式反超云端 <b>A800 BF16 (237 ms)</b> 与桌面 <b>RTX 3090 INT8 (182 ms)</b>；其中 <b>第 9 步全 FP8 融合版</b>（201.5 ms / 4.96 FPS / Cos 0.99961）几乎无损，且端侧 <b>最忙单核 CPU 从 93.9% 骤降至 6.8%–7.6%</b>（全核均值 1.2%–1.8%，释放 &gt;98% CPU 给 ROS2/SLAM）。'
+      badge: '12步 5.98 FPS · 快于 3090 & A800',
+      body: '在 50W <b>Thor T4000</b> 上经 Perfetto 定位 37,008 个细碎核并完成 <b>12 步实测优化</b>，端到端从 673.3 ms 压至 <b>167.15 ms (5.98 FPS / 4.03× / 5.11 GB / 8.4 J/帧)</b>，快于云端 <b>A800 BF16 (237 ms)</b> 与桌面 <b>RTX 3090 INT8 (182 ms)</b>；其中 <b>第 9 步全 FP8 融合版</b>（201.5 ms / 4.96 FPS / Cos 0.99961）几乎无损，且端侧 <b>最忙单核 CPU 从 93.9% 降至 6.8%–7.6%</b>（全核均值 1.2%–1.8%，释放 &gt;98% CPU 给 ROS2/SLAM）。'
     },
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
-      badge: '4步 688ms 胜3090/4090 · 四框架实测完胜',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：Thor <b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>；<b>4 步无跳块</b>压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（11.16 GB，76.8W 追平亲测 338W 4090 生产版 849 ms）</b>；叠双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，胜 4090 生产版 19%，距亲测 393W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×，4090 极限版峰显存 23.0 GiB 逼近 24G OOM）</b>。在自有 <b>RTX 3090</b> 上跑满同款 <b>v4 融合 Triton INT8 引擎</b>（4 步 <b>940.7 ms / DBCache 758.5 ms / 2 步 496.7 ms / 1 步 279.8 ms</b>），77 W Thor 4 步仍快 10%（能效 <b>5×</b>）；且同机四框架横评全面胜出 <b>TensorRT 10.16</b>、<b>SGLang 1.0.1</b>（2,067 ms）与 <b>Nunchaku v1.2.1</b>。'
+      badge: '4步 688ms 胜3090/4090 · 四框架实测领先',
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：Thor <b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>；<b>4 步无跳块</b>压至 <b>884 ms（均衡档 GT 1.65°）/ 852 ms（11.16 GB，76.8W 追平亲测 338W 4090 生产版 849 ms）</b>；叠双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，胜 4090 生产版 19%，距亲测 393W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×，4090 极限版峰显存 23.0 GiB 逼近 24G OOM）</b>。在自有 <b>RTX 3090</b> 上跑满同款 <b>v4 融合 Triton INT8 引擎</b>（4 步 <b>940.7 ms / DBCache 758.5 ms / 2 步 496.7 ms / 1 步 279.8 ms</b>），77 W Thor 4 步仍快 10%（能效 <b>5×</b>）；且同机四框架横评全面胜出 <b>TensorRT 10.16</b>、<b>SGLang 1.0.1</b>（2,067 ms）与 <b>Nunchaku v1.2.1</b>。'
     }
   };
 
@@ -1370,7 +1370,7 @@
               <td class="num">${r.gpuUtil != null ? fmt(r.gpuUtil, 1) + '%' : '—'}</td>
               <td class="num" title="${esc(r.cpuNote || '')}">${r.cpuCoresUsed != null ? fmt(r.cpuCoresUsed, 2) + '核' : '—'}</td>
               <td class="num">${r.powerW != null ? fmt(r.powerW, 1) : '—'}</td>
-              <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);">${esc(r.note || '')}</td>
+              <td class="wrap-cell" style="font-size:0.75rem;color:var(--text-secondary);"><div class="note-clamp" title="${esc(r.note || '')}">${esc(r.note || '')}</div></td>
             </tr>
           `;
         }).join('')}
@@ -1641,7 +1641,7 @@
       window.VLACharts.renderFluxPerfettoCompareChart($('chart-spotlight-left'), DATA.flux3PerfettoProfiles);
 
       $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 砍视频帧（8→0 帧）';
-      $('spotlight-right-desc').textContent = '绿/紫线保 8 帧减步数：2步 594–672 ms (1.5–1.7 FPS / JPEG 0.06 rad)、1步 363–398 ms (2.5–2.75 FPS / JPEG 0.05 rad)；红线不重训截断视频帧误差飙至 6.86°，证实 5 FPS 需算法重训纯动作';
+      $('spotlight-right-desc').textContent = '绿/紫线保 8 帧减步数：2步 594–672 ms (1.5–1.7 FPS / JPEG 0.06 rad)、1步 363–398 ms (2.5–2.75 FPS / JPEG 0.05 rad)；红线不重训截断视频帧误差升至 6.86°，证实 5 FPS 需算法重训纯动作';
       window.VLACharts.renderFluxAblationTradeoffChart($('chart-spotlight-right'), DATA.flux3Ablations);
     } else {
       $('spotlight-left-title').textContent = 'TRT 10.16 #5012 NVFP4 掉精度排查与 gateup_proj 满血修复';
@@ -1715,7 +1715,7 @@
     $('cpu-focus-lingbot').classList.toggle('hidden', !isLb);
     $('cpu-focus-generic').classList.toggle('hidden', isLb);
     if (isLb && DATA.lingbotSteps12) {
-      $('cpu-focus-title').textContent = 'LingBot-VLA-V2 · Thor T4000 端侧 CPU 占用专题：12 步优化中最忙单核的两级骤降';
+      $('cpu-focus-title').textContent = 'LingBot-VLA-V2 · Thor T4000 端侧 CPU 占用专题：12 步优化中最忙单核的两阶段下降';
       $('cpu-focus-desc').innerHTML = '只看全核均值会漏掉问题，要盯「最忙单核」：起点 Python 逐算子派发顶满单核 93.9%，经双 Graph + ViT 静态图后降至 6.8%–7.6%，释放 &gt;98% 算力给 ROS2 / SLAM / 运控';
       window.VLACharts.renderCpuStepCurveChart($('chart-cpu-step-curve'), DATA.lingbotSteps12);
       window.VLACharts.renderPowerMemoryStepChart($('chart-power-step-curve'), DATA.lingbotSteps12);
