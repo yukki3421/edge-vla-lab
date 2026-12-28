@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261225v6', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261228v1', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -511,7 +511,7 @@
     flux3_action: {
       title: 'FLUX3-action CoT · 12.7B 世界-动作 DiT 一页结论',
       badge: '4步 688ms 胜3090/4090 · 四框架实测完胜',
-      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：Thor <b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>；<b>4 步无跳块</b>压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（11.16 GB，77W 追平 450W 4090）</b>；叠双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，反超 450W 4090 19%）</b>。即便在自有 <b>RTX 3090 (24G)</b> 上跑满我方同款 <b>v4 融合 Triton INT8 引擎</b>（4 步从同事 1,690 ms 暴压至 <b>940.7 ms / DBCache 758.5 ms / 2 步 496.7 ms / 1 步 279.8 ms</b>，全常驻仅 13.8 GB），77 W Thor 在 4 步仍快过 345 W 3090 约 10%（能效高 <b>5×</b>）；且同机四框架横评全面胜出 <b>TensorRT 10.16</b>、<b>SGLang 1.0.1</b>（2,067 ms 无视觉 CoT）与 <b>Nunchaku v1.2.1</b>（sm_110a 阻断）。'
+      body: '与带宽受限的 π0.5 / LingBot 不同，<b>FLUX3-action</b> 单帧算量高达 <b>117.35 TFLOPs</b>（97.3% 在 4 步 DiT，算术强度 <b>2,400 ≫ 549</b>），属<b>极端算力受限</b>。经 <b>v4 全链路 13 静态图（GPU 活跃度 99.1%–99.4%）+ sm_110a PTX 原生 NVFP4 + SmoothQuant + 零拷贝 cuDNN 9.22 FP8 注意力</b>：Thor <b>4 步近无损全 FP8</b> 压至 <b>1,124 ms</b>；<b>4 步无跳块</b>压至 <b>884 ms（甜点 GT 1.65°）/ 852 ms（11.16 GB，76.8W 追平亲测 338W 4090 生产版 849 ms）</b>；叠双静态图 <b>DBCache [F,F,C,F]</b> 压至 <b>731.1 ms（敏感块 FP8，GT 1.56°）/ 687.5 ms（全块 1.46 FPS，11.20 GB，胜 4090 生产版 19%，距亲测 393W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×，4090 极限版峰显存 23.0 GiB 逼近 24G OOM）</b>。在自有 <b>RTX 3090</b> 上跑满同款 <b>v4 融合 Triton INT8 引擎</b>（4 步 <b>940.7 ms / DBCache 758.5 ms / 2 步 496.7 ms / 1 步 279.8 ms</b>），77 W Thor 4 步仍快 10%（能效 <b>5×</b>）；且同机四框架横评全面胜出 <b>TensorRT 10.16</b>、<b>SGLang 1.0.1</b>（2,067 ms）与 <b>Nunchaku v1.2.1</b>。'
     }
   };
 

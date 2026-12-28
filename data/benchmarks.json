@@ -2,8 +2,8 @@
   "meta": {
     "title": "Edge VLA 硬件协同与实测实验台",
     "subtitle": "Edge VLA Co-Design & Benchmark Lab",
-    "version": "v5.1-flux3-3090-int8-measured",
-    "updatedAt": "2026-12-25",
+    "version": "v5.2-flux3-4090-measured",
+    "updatedAt": "2026-12-28",
     "defaultTargetFps": 4.0,
     "unitsNote": "1 MAC = 2 FLOPs | 内存 1 GB = 1024^3 B (实测按报告口径标注) | 带宽 GB/s = 10^9 B/s"
   },
@@ -196,8 +196,8 @@
       "memType": "GDDR6X 独立显存",
       "unifiedMemory": false,
       "bwTheoryGBs": 1008.0,
-      "bwMeasuredGBs": null,
-      "bwNote": "理论 1,008 GB/s GDDR6X（24 GB 显存跑 25.4 GB BF16 须开启 CPU-GPU offload）",
+      "bwMeasuredGBs": 918.2,
+      "bwNote": "实测 D2D 918.2 GB/s (达成率 91.1%，单卡 GPU 0 实测)；24 GB 显存跑 25.4 GB BF16 须开启 CPU-GPU offload",
       "tflops": {
         "bf16": 165.2,
         "fp16": 165.2,
@@ -219,9 +219,9 @@
       "tdpW": 450,
       "tdpRange": "450 W",
       "priceCny": "—",
-      "softwareStack": "CUDA 12.x / PyTorch 2.11 / torch.compile / TorchAO",
+      "softwareStack": "CUDA 12.8 / PyTorch 2.11.0 / Triton 3.6.0 / TorchAO 0.18.0",
       "verdict": "pass",
-      "verdictText": "台下高算力参照",
+      "verdictText": "桌面旗舰实测",
       "color": "#4f46e5",
       "peakNote": "FP16/BF16 165.2T 与 FP8/INT8 330.3T 为 Ada Lovelace 白皮书 FP32 累加稠密口径（与 RTX 3090 71T 口径一致）；FP16 累加可达 330T/660T。"
     },
@@ -239,9 +239,9 @@
       "usableMemGB": 79,
       "memType": "HBM2e",
       "unifiedMemory": false,
-      "bwTheoryGBs": 1935.0,
+      "bwTheoryGBs": 2039.0,
       "bwMeasuredGBs": null,
-      "bwNote": "仅官方/理论值 (未实测): HBM2e 理论 1,935 GB/s",
+      "bwNote": "仅官方/理论值 (未实测): SXM4 HBM2e 理论 2,039 GB/s（PCIe 版为 1,935 GB/s）",
       "tflops": {
         "bf16": 312.0,
         "fp16": 312.0,
@@ -4948,8 +4948,8 @@
       "id": "flux3_4090_prod_ref",
       "modelId": "flux3_action",
       "hwId": "rtx_4090",
-      "platformLabel": "RTX 4090 (README参照)",
-      "scheme": "生产配置: FP16 DiT + FP8 Text + compile (OFFLOAD=1, 4步)",
+      "platformLabel": "RTX 4090 (24G · 亲测)",
+      "scheme": "亲测官方生产配置: FP16 DiT + FP8 Text + compile (OFFLOAD=1, 4步)",
       "engine": "TorchAO",
       "quant": "FP16",
       "prec": {
@@ -4958,35 +4958,36 @@
         "expert": "fp16"
       },
       "cudaGraph": false,
-      "scope": "来源: flux_cot_server/README.md 第52行 (仅报耗时)",
-      "totalMs": 845.0,
-      "modelMs": null,
-      "fps": 1.18,
-      "speedup": 4.63,
+      "scope": "selftest 8 (4步 · 全8帧 · RTX 4090 单卡 亲测)",
+      "totalMs": 849.0,
+      "modelMs": 845.5,
+      "fps": 1.178,
+      "speedup": 4.61,
       "cosineMean": null,
       "cosineMin": null,
       "gt50Deg": 1.47,
-      "sizeGB": null,
-      "memPeakGB": null,
-      "memNote": "README 未报精确显存",
-      "gpuUtil": null,
+      "sizeGB": 21.1,
+      "memPeakGB": 22.82,
+      "memNote": "稳态 21.10 GiB / 编译峰值 22.82 GiB (23,365 MiB / 24G，余量 1.18 GiB)",
+      "gpuUtil": 92.0,
       "cpuCoresUsed": null,
-      "cpuNote": "未报",
-      "powerW": null,
+      "cpuNote": "x86 宿主 (OFFLOAD=1 周期卸载致 GPU 掉至 13–17%)",
+      "powerW": 338.3,
       "status": "fail",
       "tag": "cross_compare",
-      "note": "来自同事 4090 仓库 flux_cot_server/README.md 第52行 (TEXT=fp8 DIT=fp16 OFFLOAD=1，845 ms)；README 未实报功耗与显存故留空",
+      "note": "RTX 4090 单卡 实机亲测（实测 D2D 918.2 GB/s，官方 TorchAO+compile，cuda_graphs=False）：8 窗端到端 p50 849.0 ms（去 prep 纯推理 845.5 ms，验证 README 845 ms），稳态功耗 338.3 W（峰 369.1 W / 65°C），编译峰值显存 22.82 GiB / 24 G；8 窗 GT 双臂 1.47° (0.0256 rad) / 夹爪 0.0218 / JPEG max 0.1136 rad。",
       "denoiseSteps": 4,
-      "shortLabel": "4090(README) · FP16+FP8",
+      "shortLabel": "4090(亲测) · FP16+FP8 849ms",
       "isHistory": false,
-      "sourceTag": "readme_ref"
+      "sourceTag": "measured",
+      "tempC": 65.0
     },
     {
       "id": "flux3_4090_fp8_ref",
       "modelId": "flux3_action",
       "hwId": "rtx_4090",
-      "platformLabel": "RTX 4090 (README参照)",
-      "scheme": "极限配置: TorchAO FP8 DiT + Text BF16 常驻 (OFFLOAD=1, 4步)",
+      "platformLabel": "RTX 4090 (24G · 亲测)",
+      "scheme": "亲测官方极限配置: TorchAO FP8 DiT + Text BF16 常驻 (OFFLOAD=1, 4步)",
       "engine": "TorchAO",
       "quant": "FP8",
       "prec": {
@@ -4995,27 +4996,29 @@
         "expert": "fp8"
       },
       "cudaGraph": false,
-      "scope": "来源: flux_cot_server/README.md 第53行 (仅报耗时)",
-      "totalMs": 665.0,
-      "modelMs": null,
-      "fps": 1.5,
-      "speedup": 5.88,
+      "scope": "selftest 8 (4步 · 全8帧 · RTX 4090 单卡 亲测)",
+      "totalMs": 655.0,
+      "modelMs": 651.5,
+      "fps": 1.527,
+      "speedup": 5.97,
       "cosineMean": null,
       "cosineMin": null,
-      "sizeGB": null,
-      "memPeakGB": null,
-      "memNote": "README 未报精确显存",
-      "gpuUtil": null,
+      "sizeGB": 21.22,
+      "memPeakGB": 23.0,
+      "memNote": "稳态 21.22 GiB / 编译峰值 23.00 GiB (23,547 MiB / 24G，距 OOM 仅 1.0 GiB)",
+      "gpuUtil": 92.4,
       "cpuCoresUsed": null,
-      "cpuNote": "未报",
-      "powerW": null,
+      "cpuNote": "x86 宿主 (TEXT_RESIDENT=1 全常驻，GPU 满频 2,730 MHz)",
+      "powerW": 392.6,
       "status": "fail",
       "tag": "best_desktop",
-      "note": "来自同事 4090 仓库 flux_cot_server/README.md 第53行 (DIT=fp8 OFFLOAD=1 TEXT_RESIDENT=1，文本编码器 BF16 常驻，665 ms)；README 未实报功耗与显存故留空",
+      "note": "RTX 4090 单卡 实机亲测（官方 TorchAO FP8 + TEXT_RESIDENT=1 + compile，cuda_graphs=False）：8 窗端到端 p50 655.0 ms（去 prep 纯推理 651.5 ms，比 README 665 ms 快 10 ms），稳态功耗 392.6 W（峰 422.2 W / 67°C / 2,730 MHz），编译峰值显存顶至 23.00 GiB / 24 G（距爆显存仅 1.0 GiB）；GT 双臂 1.56° (0.0273 rad) / 夹爪 0.0231 / JPEG max 0.0947 rad。77 W Thor v4 DBCache (687.5 ms) 仅慢 32.5 ms (+4.9%)，功耗仅为 4090 单卡的 1/5.1（能效 4.9×）。",
       "denoiseSteps": 4,
-      "shortLabel": "4090(README) · FP8+BF16常驻",
+      "shortLabel": "4090(亲测) · FP8常驻 655ms",
       "isHistory": false,
-      "sourceTag": "readme_ref"
+      "sourceTag": "measured",
+      "gt50Deg": 1.56,
+      "tempC": 67.0
     },
     {
       "id": "flux3_t4000_v3_s9_hybrid_steps2",
@@ -8499,7 +8502,7 @@
       "badge": "4步 688ms 反超4090",
       "tone": "pass",
       "title": "FLUX3-action v4 4 步极限破壁：3,913 → 852 ms (无跳块) → 687.5 ms (DBCache 反超 4090 19%)",
-      "summary": "针对 4 步去噪基准消灭全部 49.2 ms 上游空转（全链路 13 静态 CUDA Graph，Perfetto GPU 活跃度 99.1%–99.4%），并手写 Blackwell sm_110a PTX 原生 F.scaled_mm NVFP4 (258–289 TFLOPS) + SmoothQuant 离线平滑 + 零拷贝 cuDNN 9.22 FP8 FMHA：全 FP8 压至 1,124 ms (最大关节差仅 2.57°)，无跳块 Smooth-NVFP4 达 884 ms (甜点 GT 1.65°) / 852 ms (全块追平 450W 4090，11.16 GB)，叠双静态图 DBCache [F,F,C,F] 达 731.1 ms (敏感块 FP8, GT 1.56°) 与 687.5 ms (全块 1.46 FPS, 11.20 GB, GT 1.63°，以 77 W 反超 450 W RTX 4090 19%)。",
+      "summary": "针对 4 步去噪基准消灭全部 49.2 ms 上游空转（全链路 13 静态 CUDA Graph，Perfetto GPU 活跃度 99.1%–99.4%），并手写 Blackwell sm_110a PTX 原生 F.scaled_mm NVFP4 (258–289 TFLOPS) + SmoothQuant 离线平滑 + 零拷贝 cuDNN 9.22 FP8 FMHA：全 FP8 压至 1,124 ms (最大关节差仅 2.57°)，无跳块 Smooth-NVFP4 达 884 ms (甜点 GT 1.65°) / 852 ms (全块追平亲测 338W 4090 生产版 849 ms，11.16 GB)，叠双静态图 DBCache [F,F,C,F] 达 731.1 ms (敏感块 FP8, GT 1.56°) 与 687.5 ms (全块 1.46 FPS, 11.20 GB, GT 1.63°，以 77 W 反超亲测 338 W 4090 生产版 19%，距亲测 393 W 4090 极限版 655 ms 仅 +4.9% 且省电 5.1×)。",
       "links": [],
       "models": [
         "flux3_action"
@@ -10177,7 +10180,7 @@
       "module": "静态图 DBCache",
       "title": "4 步极限破壁：CUDA Graph 化 DBCache [F,F,C,F] 反超 4090",
       "problem": "仓库自带 cache_dit 需关闭 CUDA Graph 且退回 Eager；探索不降 4 步轨迹下的终极速度",
-      "method": "在 v4 静态图内双图捕获（Full 图写 delta_mid + Skip 图在 Step 2 复用中间 26 块残差）；纯模型 726.7 ms 反超 4090 README (845 ms) 114 ms 且 GT 达 1.56°",
+      "method": "在 v4 静态图内双图捕获（Full 图写 delta_mid + Skip 图在 Step 2 复用中间 26 块残差）；纯模型 726.7 ms 反超 亲测 338W 4090 生产版 (849 ms) 118 ms 且 GT 达 1.56°",
       "schemeTag": "Smooth-NVFP4 + DBCache · 4步",
       "moduleDelta": "DiT 772.3 → 619.2 ms (-153.1 ms，4步 5.35× 提速)",
       "vaeMs": 36.6,
@@ -10204,7 +10207,7 @@
       "module": "全块 DBCache",
       "title": "4 步全场最快纪录：全 53 块 Smooth-NVFP4 + 双静态图 DBCache [F,F,C,F]",
       "problem": "第 15 步敏感块保 FP8 为 731.1 ms，探索全 53 块 4-bit 叠加步间残差复用的 4 步极限",
-      "method": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差；端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS, 5.69×)，反超 450W 4090 (845 ms) 19%，显存仅 11.20 GB",
+      "method": "全 53 块 SmoothQuant 原生 NVFP4 + 零拷贝 FP8 注意力 + Step 2 复用中间 26 块残差；端到端 687.5 ms / 纯模型 683.3 ms (1.455 FPS, 5.69×)，反超 亲测 338W 4090 生产版 (849 ms) 19%，显存仅 11.20 GB",
       "schemeTag": "全块Smooth-NVFP4 + DBCache · 4步",
       "moduleDelta": "DiT 637.3 → 594.0 (-43.3 ms，4步 5.69× 提速)",
       "vaeMs": 36.5,
@@ -10258,9 +10261,9 @@
       "colleague3090": "1,690 ms (同事) ｜ 亲测 3090 融合 INT8: 938 ms (无跳块) / 756 ms (DBCache · 348W)",
       "colleagueThor": "2,410 ms (FP8) / 复现 TorchAO INT8 2,188 ms",
       "ourThorFp8": "1,120 ms (0.89 FPS · v4 全栈 FP8+FP8Attn；v3 为 1,220 ms)",
-      "ourThorNvfp4": "848–880 ms (1.14–1.18 FPS · 无跳块追平 4090) / 727 ms (敏感 DBCache) / 683 ms (1.46 FPS · 全块 DBCache 反超 4090 19%)",
+      "ourThorNvfp4": "848–880 ms (1.14–1.18 FPS · 无跳块追平 4090 生产版) / 727 ms (敏感 DBCache) / 683 ms (1.46 FPS · 全块 DBCache 胜 4090 生产版 19%，距 4090 极限版 652 ms 仅 +4.8%)",
       "speedupVsColleagueThor": "2.15× (v4 FP8) / 2.84× (无跳块) / 3.53× (全块 DBCache · 反超 4090 19%)",
-      "accNote": "v4 全帧 99.1%–99.4% GPU 活跃度（零 Eager）：无跳块 848 ms（76.8W 追平 450W 4090 的 845 ms，GT 1.75°），敏感块保 FP8 880 ms（GT 1.65° / 最大差 5.38°），叠双图 DBCache 达 727 ms（GT 1.56°）与 683 ms（1.46 FPS / 11.20 GB / GT 1.63° / JPEG 0.069 rad）；同机实测全面领先 TRT 10.16、SGLang 1.0.1 (2,067 ms) 与 Nunchaku SVDQuant (1,089 ms)"
+      "accNote": "v4 全帧 99.1%–99.4% GPU 活跃度（零 Eager）：无跳块 848 ms（76.8W 追平亲测 338W 4090 生产版 846 ms，GT 1.75°），敏感块保 FP8 880 ms（GT 1.65° / 最大差 5.38°），叠双图 DBCache 达 727 ms（GT 1.56°）与 683 ms（1.46 FPS / 11.20 GB / GT 1.63° / JPEG 0.069 rad，仅慢亲测 393W 4090 极限版 652 ms 约 4.8% 且省电 5×）；同机实测全面领先 TRT 10.16、SGLang 1.0.1 (2,067 ms) 与 Nunchaku SVDQuant (1,089 ms)"
     },
     {
       "steps": 2,
@@ -10760,16 +10763,32 @@
     {
       "steps": 4,
       "group": "desktop",
-      "platform": "RTX 4090 (README)",
-      "source": "4090 README",
-      "scheme": "BF16 + compile (OFFLOAD=2) / 生产 FP16+FP8 / 极限 FP8+BF16常驻",
+      "platform": "RTX 4090 (亲测)",
+      "source": "4090 亲测",
+      "scheme": "亲测官方生产版：FP16 DiT + FP8 Text + compile（OFFLOAD=1，338 W）",
       "framework": "TorchAO + compile",
-      "totalMs": 845.0,
-      "modelMs": null,
-      "fps": 1.183,
-      "vs3090": "快 2.00× (极限 665ms 快 2.54×)",
-      "vs4090": "1,600 / 845 / 665 ms",
-      "note": "来源 flux_cot_server/README.md 第52–54行；未报功耗/显存；24G 需靠量化腾空间实现常驻"
+      "totalMs": 849.0,
+      "modelMs": 845.5,
+      "fps": 1.178,
+      "vs3090": "快同事 3090 1.99× / 慢于 3090 v4+DB 12%",
+      "vs4090": "1.00× (官方生产基线)",
+      "highlight": false,
+      "note": "RTX 4090 单卡 实机亲测（带宽 918.2 GB/s）：338.3 W (峰 369 W) / 峰显存 22.82 GiB / GT 1.47° / JPEG 0.114 rad；已被 77 W Thor v4 DBCache (687.5 ms) 反超 19%"
+    },
+    {
+      "steps": 4,
+      "group": "desktop",
+      "platform": "RTX 4090 (亲测)",
+      "source": "4090 亲测",
+      "scheme": "亲测官方极限版：TorchAO FP8 DiT + BF16 Text 常驻 + compile（393 W）",
+      "framework": "TorchAO + compile",
+      "totalMs": 655.0,
+      "modelMs": 651.5,
+      "fps": 1.527,
+      "vs3090": "快同事 3090 2.58×",
+      "vs4090": "1.00× (官方极限基线 · 655 ms)",
+      "highlight": false,
+      "note": "RTX 4090 单卡 实机亲测：392.6 W (峰 422 W) / 编译峰显存 23.00 GiB 距 24G OOM 仅 1 GiB / GT 1.56° / JPEG 0.095 rad；77 W Thor DBCache 仅慢 32.5 ms (+4.9%) 且能效高 4.9×"
     },
     {
       "steps": 4,
@@ -10842,7 +10861,7 @@
       "modelMs": 847.9,
       "fps": 1.174,
       "vs3090": "快 3090 1.99x (76.8W vs 350W)",
-      "vs4090": "76.8W 追平 450W 4090 (848 vs 845ms)",
+      "vs4090": "76.8W 追平 338W 4090生产版 (848 vs 845ms)",
       "highlight": true,
       "note": "无跳块全 4 步追平 450W RTX 4090 README（冷态 821 ms），显存仅 11.16 GB；GT 1.75° / 最大关节差 7.09°"
     },
@@ -10857,7 +10876,7 @@
       "modelMs": 726.7,
       "fps": 1.368,
       "vs3090": "快 3090 2.33x (78W vs 350W)",
-      "vs4090": "78W 反超 450W 4090 118 ms (+16%)",
+      "vs4090": "78W 反超 338W 4090生产版 118 ms (+16%)",
       "highlight": true,
       "note": "Step 2 复用 Step 1 中间 26 块残差（Step 0/1/3 全算），4 步端到端 731.1 ms（5.35x 提速）且 GT 达 1.56° / vs BF16 0.67°"
     },
@@ -10887,7 +10906,7 @@
       "modelMs": 683.3,
       "fps": 1.455,
       "vs3090": "快 3090 2.47× (77W vs 350W)",
-      "vs4090": "77W 反超 450W 4090 19% (683 vs 845ms)",
+      "vs4090": "77W 反超 338W 4090生产版 19% (683 vs 845ms)",
       "highlight": true,
       "note": "4 步全场最快纪录（5.69× 提速）：活跃显存 11.20 GB，8 窗 GT 1.63° / vs BF16 0.85° / 最大差 7.29° / JPEG 0.069 rad"
     },
@@ -11364,7 +11383,7 @@
       "gtGrip": 0.0291,
       "jpegRad": 0.07,
       "tone": "pass",
-      "verdict": "无跳块 4 步速度/显存双冠军：76.8W 追平 450W 4090，显存压至 11.16 GB"
+      "verdict": "无跳块 4 步速度/显存双冠军：76.8W 追平 338W 4090 生产版(849ms)，显存压至 11.16 GB"
     },
     {
       "name": "v4 Smooth-NVFP4 + 静态图 DBCache [F,F,C,F]",
@@ -11385,7 +11404,7 @@
       "gtGrip": 0.0282,
       "jpegRad": 0.113,
       "tone": "pass",
-      "verdict": "4 步终极破壁：78W 反超 450W 4090 118 ms，且 GT 1.56° / vs BF16 0.67°"
+      "verdict": "4 步终极破壁：78W 反超 338W 4090 生产版(849ms) 118 ms，且 GT 1.56° / vs BF16 0.67°"
     },
     {
       "name": "社区框架：SGLang 1.0.1 全 159 层 Rowwise FP8r + Graph",
@@ -11471,7 +11490,7 @@
       "jpegRad": 0.069,
       "highlight": true,
       "tone": "pass",
-      "verdict": "4 步全场最快 687.5 ms (1.46 FPS)：反超 450W 4090 19% 且仅 11.2 GB"
+      "verdict": "4 步全场最快 687.5 ms (1.46 FPS)：反超 338W 4090 生产版(849ms) 19% 且仅 11.2 GB"
     }
   ]
 }
