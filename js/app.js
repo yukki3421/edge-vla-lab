@@ -789,6 +789,128 @@
       <tbody>${rows.map(r => `<tr><td class="mono"><b>${r[0]}</b></td><td>${r[1]}</td><td class="mono">${r[2]}</td><td style="color:var(--text-secondary)">${r[3]}</td></tr>`).join('')}</tbody>`;
   }
 
+  function renderBottleneckMatrix(an) {
+    const tbl = $('table-bottleneck-matrix');
+    if (!tbl) return;
+    const chipEl = $('bn-chip-name');
+    const bwEl = $('bn-chip-bw');
+    if (chipEl) chipEl.textContent = an.hw.name;
+    if (bwEl) bwEl.textContent = `${an.hw.shortName} · 有效带宽 ${fmt(an.bwGBs, 1)} GB/s (${an.bwIsMeasured ? '实测' : '理论'})`;
+
+    const allRows = [];
+    const modelSummaries = [];
+
+    DATA.models.forEach(m => {
+      const mIsFlux = m.id === 'flux3_action';
+      const baseSt = Object.assign({}, state, {
+        modelId: m.id,
+        cameras: m.defaultCameras || 3,
+        horizon: m.defaultHorizon || 10,
+        denoiseSteps: m.defaultDenoiseSteps || 10
+      });
+      const stM = nativeState(an.hw, baseSt);
+      const aM = window.VLAEngine.computeAnalysis(DATA, stM);
+
+      const stageDefs = mIsFlux ? [
+        { code: '① Video VAE', mod: aM.modules.vision, share: aM.shares.visionPct },
+        { code: '② Qwen3-VL CoT', mod: aM.modules.vlm, share: aM.shares.vlmPct },
+        { code: '③ FLUX.3 DiT (4步)', mod: aM.modules.expert, share: aM.shares.expertPct }
+      ] : [
+        { code: '① 视觉 ViT', mod: aM.modules.vision, share: aM.shares.visionPct },
+        { code: '② VLM 预填充', mod: aM.modules.vlm, share: aM.shares.vlmPct },
+        { code: '③ 动作专家 (10步)', mod: aM.modules.expert, share: aM.shares.expertPct }
+      ];
+
+      let domStage = stageDefs[0];
+      stageDefs.forEach((sd, idx) => {
+        if (sd.share > domStage.share) domStage = sd;
+        const mod = sd.mod;
+        const ridgeAI = aM.bwGBs > 0 ? (mod.peakTflops * 1000) / aM.bwGBs : 0;
+        const ratio = ridgeAI > 0 ? mod.ai / ridgeAI : 1;
+        let boundLabel, boundCls, actionTip;
+        if (ratio < 0.8) {
+          boundLabel = '访存带宽受限';
+          boundCls = 'badge-warn';
+          actionTip = mod.weightReadGB > 5
+            ? '权重重读主导：优先 FP8/NVFP4 压体积 + 静态 KV / 融合降访存'
+            : '访存主导：优先降位宽与算子融合减少中间读写';
+        } else if (ratio > 1.25) {
+          boundLabel = '算力受限';
+          boundCls = 'badge-info';
+          actionTip = mIsFlux && idx === 2
+            ? '超高算量主导：降去噪步数（4→2步）+ 原生 FP8/NVFP4 提算力 + 融合提 MFU'
+            : 'TensorCore 算力主导：原生低比特算力 + TRT/融合提高 MFU';
+        } else {
+          boundLabel = '算力/带宽均衡';
+          boundCls = 'badge-pass';
+          actionTip = '紧贴屋顶拐点：需同时兼顾权重量化与算子融合';
+        }
+        allRows.push({
+          modelId: m.id,
+          modelName: m.shortName,
+          isFirst: idx === 0,
+          isCurModel: m.id === state.modelId,
+          code: sd.code,
+          label: mod.label,
+          precLabel: mod.precLabel,
+          native: mod.nativeSupport,
+          flopsG: mod.flopsG,
+          weightGB: mod.weightReadGB,
+          ai: mod.ai,
+          ridgeAI,
+          ratio,
+          share: sd.share,
+          boundLabel,
+          boundCls,
+          actionTip
+        });
+      });
+
+      const domRidge = aM.bwGBs > 0 ? (domStage.mod.peakTflops * 1000) / aM.bwGBs : 0;
+      const domRatio = domRidge > 0 ? domStage.mod.ai / domRidge : 1;
+      const domType = domRatio < 0.8 ? '访存带宽受限' : (domRatio > 1.25 ? '算力受限' : '算力/带宽均衡');
+      modelSummaries.push(`<b>${esc(m.shortName)}</b> 主耗时在 <b>${esc(domStage.code)}</b>（占 ${fmt(domStage.share, 0)}% · <b>${domType}</b>，AI ${fmt(domStage.mod.ai, 0)} vs 拐点 ${fmt(domRidge, 0)}）`);
+    });
+
+    const sumEl = $('bottleneck-summary');
+    if (sumEl) {
+      sumEl.innerHTML = `<div class="finding-item tone-info"><b>${esc(an.hw.shortName)} 全模型主导瓶颈速览</b>：${modelSummaries.join('；')}。</div>`;
+    }
+
+    tbl.innerHTML = `
+      <thead>
+        <tr>
+          <th>模型</th>
+          <th>阶段 / 模块</th>
+          <th>原生精度</th>
+          <th class="num">算量 (GFLOPs)</th>
+          <th class="num">访存 (GB)</th>
+          <th class="num">算术强度 AI</th>
+          <th class="num">芯片拐点 I*</th>
+          <th class="num">AI / I*</th>
+          <th class="num">耗时占比</th>
+          <th>瓶颈判定</th>
+          <th>优化抓手</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${allRows.map(r => `
+          <tr style="${r.isCurModel ? 'background:var(--accent-soft);' : ''}${r.isFirst ? 'border-top:2px solid var(--border-strong);' : ''}">
+            ${r.isFirst ? `<td rowspan="3" style="vertical-align:middle;font-weight:700;background:${r.isCurModel ? 'var(--accent-soft)' : 'var(--bg-subtle)'};">${esc(r.modelName)}${r.isCurModel ? '<div style="font-size:0.68rem;color:var(--accent);font-weight:600;margin-top:2px;">当前查看</div>' : ''}</td>` : ''}
+            <td><b>${esc(r.code)}</b><div style="font-size:0.71rem;color:var(--text-muted);">${esc(r.label)}</div></td>
+            <td><span class="badge ${r.native ? 'badge-info' : 'badge-fail'}">${esc(r.precLabel)}</span></td>
+            <td class="num">${fmt(r.flopsG, 1)}</td>
+            <td class="num">${fmt(r.weightGB, 2)}</td>
+            <td class="num"><b>${fmt(r.ai, 1)}</b></td>
+            <td class="num" style="color:var(--text-muted);">${fmt(r.ridgeAI, 0)}</td>
+            <td class="num mono" style="font-weight:700;color:${r.ratio < 0.8 ? 'var(--color-warn)' : (r.ratio > 1.25 ? 'var(--accent)' : 'var(--color-pass)')};">${fmt(r.ratio, 2)}×</td>
+            <td class="num"><b>${fmt(r.share, 1)}%</b></td>
+            <td><span class="badge ${r.boundCls}">${r.boundLabel}</span></td>
+            <td class="wrap-cell" style="font-size:0.74rem;color:var(--text-secondary);">${esc(r.actionTip)}</td>
+          </tr>`).join('')}
+      </tbody>`;
+  }
+
   function renderCostStack(an) {
     const items = [];
     const bm = an.bestMeasured;
@@ -993,6 +1115,7 @@
     });
     window.VLACharts.renderRooflineChart($('chart-roofline'), chips, an, measuredPts);
 
+    renderBottleneckMatrix(an);
     renderCostStack(an);
 
     const rows = isFlux ? [

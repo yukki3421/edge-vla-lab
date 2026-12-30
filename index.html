@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Edge VLA 硬件协同与实测实验台 - 面向机器人端侧芯片 (Jetson Thor T4000 / AGX Orin 64G / Orin NX 16G / 香橙派 AIpro 20T / RTX 3090 / 4090) 与 VLA 模型 (π0.5 / LingBot-VLA-V2 / FLUX3-action CoT) 的实测看板、Roofline 建模、CPU/显存/功耗分析与 A/B 对比工具">
   <title>Edge VLA 硬件协同与实测实验台 / Robotics Co-Design Lab</title>
-  <link rel="stylesheet" href="styles.css?v=20261230v8">
+  <link rel="stylesheet" href="styles.css?v=20261230v9">
 </head>
 <body>
   <!-- Sticky Top Header -->
@@ -446,6 +446,20 @@
             </div>
           </div>
           <div class="chart-wrap" id="chart-roofline"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">§3.5 全模型 × 分阶段瓶颈诊断（算力受限 vs 访存带宽受限）</h2>
+              <p class="card-desc">以当前选中芯片（<b id="bn-chip-name">—</b>）各精度实测拐点 <b>I* = 峰值算力 / 有效带宽</b> 为标尺：<b>AI &lt; I* → 访存带宽受限</b>（降位宽/压权重有效），<b>AI &gt; I* → 算力受限</b>（提算力/降步数/融合有效）</p>
+            </div>
+            <span class="src-pill src-model" id="bn-chip-bw">—</span>
+          </div>
+          <div id="bottleneck-summary" class="finding-stack" style="margin-bottom:10px;"></div>
+          <div class="table-scroll">
+            <table class="data-table" id="table-bottleneck-matrix"></table>
+          </div>
         </div>
 
         <div class="card">
@@ -1329,10 +1343,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261230v8"></script>
-  <script src="js/engine.js?v=20261230v8"></script>
-  <script src="js/charts.js?v=20261230v8"></script>
-  <script src="js/app.js?v=20261230v8"></script>
+  <script src="js/data.js?v=20261230v9"></script>
+  <script src="js/engine.js?v=20261230v9"></script>
+  <script src="js/charts.js?v=20261230v9"></script>
+  <script src="js/app.js?v=20261230v9"></script>
 </body>
 </html>
 
