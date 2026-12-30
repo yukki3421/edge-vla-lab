@@ -24,6 +24,7 @@
     if (hwId === 'thor_t4000') return (label || '').includes('7.1') ? 'T4000(7.1)' : 'T4000';
     if (hwId === 'rtx_3090') return '3090';
     if (hwId === 'rtx_4090') return '4090';
+    if (hwId === 'agx_orin_64g') return 'AGXOrin';
     if (hwId === 'orin_nx_16g') return 'OrinNX';
     if (hwId === 'orangepi_aipro_20t') return 'OPi20T';
     if (hwId === 'a800_80g') return 'A800';
@@ -113,6 +114,7 @@
       thor_t5000: '#0891b2',
       rtx_3090: '#2563eb',
       rtx_4090: '#4f46e5',
+      agx_orin_64g: '#0d9488',
       orin_nx_16g: '#dc2626',
       orangepi_aipro_20t: '#d97706',
       a800_80g: '#7c3aed',
@@ -374,8 +376,9 @@
     const bestThor = valid.filter(r => r.hwId === 'thor_t4000' && r.tag === 'best').sort((a, b) => b.cosineMean - a.cosineMean)[0];
     const stableThor = valid.filter(r => r.hwId === 'thor_t4000' && r.tag === 'recommended_stable')[0];
     const best3090 = valid.filter(r => r.hwId === 'rtx_3090' && r.tag === 'best_desktop')[0];
+    const bestAgx = valid.filter(r => r.hwId === 'agx_orin_64g').sort((a, b) => b.fps - a.fps)[0];
     const bestOrin = valid.filter(r => r.hwId === 'orin_nx_16g').sort((a, b) => b.fps - a.fps)[0];
-    [bestThor, stableThor, best3090, bestOrin].filter(Boolean).forEach(r => labelIds.add(r.id));
+    [bestThor, stableThor, best3090, bestAgx, bestOrin].filter(Boolean).forEach(r => labelIds.add(r.id));
 
     const sorted = valid.slice().sort((a, b) => (b.powerW || 60) - (a.powerW || 60));
     const placedLabels = [];

@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261228v2', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261230v8', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -345,7 +345,7 @@
   function populateSelectors() {
     // Hardware dropdown grouped nicely
     const groups = [
-      { key: 'handson', label: '★ 手头实测 4 款芯片' },
+      { key: 'handson', label: '★ 手头实测 5 款芯片' },
       { key: 'reference', label: '云端 / 旗舰对照锚点' },
       { key: 'survey', label: '调研候选芯片试算' },
       { key: 'custom', label: '自定义芯片' }
@@ -355,7 +355,7 @@
     const fltHw = $('flt-hw');
     hwSel.innerHTML = '';
     addHw.innerHTML = '';
-    fltHw.innerHTML = '<option value="all">全部平台</option><option value="handson">仅手头 4 款芯片</option>';
+    fltHw.innerHTML = '<option value="all">全部平台</option><option value="handson">仅手头 5 款芯片</option>';
 
     groups.forEach(g => {
       const items = DATA.hardware.filter(h => h.group === g.key);
@@ -416,7 +416,7 @@
 
     // Hands-on 4 chips quick switcher
     const handsonBox = $('handson-chips');
-    handsonBox.innerHTML = '<span style="font-size:0.74rem;color:var(--text-muted);font-weight:600;">手头 4 款：</span>';
+    handsonBox.innerHTML = '<span style="font-size:0.74rem;color:var(--text-muted);font-weight:600;">手头 5 款：</span>';
     DATA.hardware.filter(h => h.group === 'handson').forEach(h => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -732,7 +732,7 @@
      Tab 2: Roofline & Cost Model
      ------------------------------------------------------------------------ */
   const CLS_LABEL = { trt: 'TRT 静态图', fused: 'PyTorch+Triton 融合', ptg: 'PyTorch + Graph', pte: 'PyTorch Eager' };
-  const HANDSON_IDS = ['thor_t4000', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090'];
+  const HANDSON_IDS = ['thor_t4000', 'agx_orin_64g', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090'];
   const memo = { val: null, valKey: '', ds: null, dsKey: '' };
 
   function errClass(e) {
@@ -905,7 +905,7 @@
       const hwList = HANDSON_IDS.map(id => DATA.hardware.find(h => h.id === id)).filter(Boolean);
       const base = Object.assign({}, state, { rosReserveGB: state.rosReserveGB });
       const steps = Array.from({ length: 20 }, (_, i) => i + 1);
-      const colors = { thor_t4000: '#059669', orin_nx_16g: '#dc2626', orangepi_aipro_20t: '#d97706', rtx_3090: '#2563eb' };
+      const colors = { thor_t4000: '#059669', agx_orin_64g: '#0d9488', orin_nx_16g: '#dc2626', orangepi_aipro_20t: '#d97706', rtx_3090: '#2563eb' };
       const stepSeries = hwList.map(hw => {
         const st2 = nativeState(hw, base);
         const probe = window.VLAEngine.computeAnalysis(DATA, st2);
@@ -966,8 +966,8 @@
 
     const isFlux = state.modelId === 'flux3_action';
     const chipIds = isFlux
-      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'a800_80g']
-      : ['thor_t4000', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'a800_80g'];
+      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'agx_orin_64g', 'orin_nx_16g', 'a800_80g']
+      : ['thor_t4000', 'agx_orin_64g', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'a800_80g'];
     if (!chipIds.includes(state.hwId)) chipIds.unshift(state.hwId);
     const chips = window.VLAEngine.computeMultiChipRoofline(DATA, state, chipIds, state.rooflinePrec);
 
@@ -1051,8 +1051,8 @@
     renderDesignSpace(an);
 
     const simIds = isFlux
-      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'a800_80g', 'thor_t5000']
-      : ['thor_t4000', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090', 'a800_80g', 'thor_t5000'];
+      ? ['thor_t4000', 'rtx_4090', 'rtx_3090', 'agx_orin_64g', 'orin_nx_16g', 'a800_80g', 'thor_t5000']
+      : ['thor_t4000', 'agx_orin_64g', 'orin_nx_16g', 'orangepi_aipro_20t', 'rtx_3090', 'a800_80g', 'thor_t5000'];
     const simRows = simIds.map(id => {
       const subState = Object.assign({}, state, { hwId: id, hwOverride: id === state.hwId ? state.hwOverride : { enabled: false } });
       return window.VLAEngine.computeAnalysis(DATA, subState);
@@ -1140,6 +1140,7 @@
     const hwColorMap = {
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
+      agx_orin_64g: '#0d9488',
       rtx_4090: '#4f46e5',
       rtx_3090: '#2563eb',
       orin_nx_16g: '#dc2626',
@@ -1149,6 +1150,7 @@
     const hwNameMap = {
       thor_t4000: 'Thor T4000',
       thor_t5000: 'Thor T5000',
+      agx_orin_64g: 'AGX Orin 64G',
       rtx_4090: 'RTX 4090',
       rtx_3090: 'RTX 3090',
       orin_nx_16g: 'Orin NX 16G',
@@ -1157,7 +1159,7 @@
     };
 
     // Preferred display order: edge chips first, cloud A800 last
-    const preferredOrder = ['thor_t4000', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'thor_t5000', 'a800_80g'];
+    const preferredOrder = ['thor_t4000', 'agx_orin_64g', 'rtx_4090', 'rtx_3090', 'orin_nx_16g', 'orangepi_aipro_20t', 'thor_t5000', 'a800_80g'];
     const hwCounts = new Map();
     allStageRuns.forEach(r => {
       const k = r.hwId || 'other';
@@ -1948,6 +1950,14 @@
           <td class="mono">0.76–1.01 核 (单核 100%)</td>
           <td class="mono" style="color:var(--color-pass);font-weight:700;">0.04–0.16 核 (0.3%–1.4%)；最忙单核均值 5.0%–8.5%</td>
           <td class="wrap-cell">必须保持整图/双图 CUDA Graph，释放 >98.7% CPU 给真机 ROS2、相机驱动与 SLAM</td>
+        </tr>
+        <tr>
+          <td><b>Jetson AGX Orin 64G</b></td>
+          <td>12 核 Arm Cortex-A78AE @ 2.2 GHz</td>
+          <td>tegrastats + /proc 隔离进程 250ms 稳态</td>
+          <td class="mono">0.90 核 (最忙线程均值 88.7%, 峰 95.2%)</td>
+          <td class="mono" style="color:var(--color-pass);font-weight:700;">0.026 核 (0.21%)；最忙线程均值 2.2% (峰 7.8%)</td>
+          <td class="wrap-cell">TRT 10.3 3 块单图 CUDA Graph 达 5.85 FPS (55.3 W, 2.4 GB HWM)，CPU 占用压低 97% 释放绝大部分核给 ROS2；受 Ampere 无 FP8/FP4 限制仍慢于 Thor 2.15×</td>
         </tr>
         <tr>
           <td><b>Jetson Orin NX 16G</b></td>
