@@ -582,6 +582,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button id="btn-glossary-toggle" class="btn" type="button">代号速查</button>
       <button id="btn-play" class="btn" type="button">自动演示 S0 -&gt; S16</button>
       <a class="btn" href="lingbot-walkthrough.html">查看 LingBot 12 步拆解</a>
       <a class="btn" href="index.html">返回 Edge VLA 实测实验台</a>
@@ -618,6 +619,41 @@
       <div class="kpi-sub">胜 3090 同款 v4（758.5 ms）10% · 胜 4090 19%</div>
     </div>
   </section>
+
+  <!-- Collapsible Codename Glossary -->
+  <details id="glossary-card" class="card" style="padding:0;">
+    <summary class="card-hd" style="cursor:pointer;list-style:none;user-select:none;">
+      <div class="card-title">
+        <span class="step-badge" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">GLOSSARY</span>
+        代号速查卡：v1–v4 是什么？S12 / S14a / S14b / S15 / S16 / DBCache / vpred 一眼看懂（点击展开 / 收起）
+      </div>
+      <span style="font-size:12px;color:#64748b;font-weight:600;">怕忘代号随时点开</span>
+    </summary>
+    <div class="card-bd" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;font-size:12.5px;line-height:1.65;color:#334155;">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">① v1 → v4：推理引擎四代演进</div>
+        <div>• <strong>起点 (S0)</strong>：原版 PyTorch BF16 Eager（<code>3,913 ms</code>，13,766 碎核）</div>
+        <div>• <strong>v1 / v2</strong>：早期 NVIDIA TE 过渡引擎，低带宽下杂项开销大（已淘汰）</div>
+        <div>• <strong>v3</strong>：手写 Triton 融合过渡版（<code>1,060–1,224 ms</code>，留少量 Eager）</div>
+        <div>• <strong>v4（最终完全体）</strong>：全链路 13 静态图（GPU 活跃 <strong>99.4%</strong>）+ 底层 PTX 4-bit + SmoothQuant + 零拷贝 FP8 注意力</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">② v4 最终常用档位（同一引擎，两个开关）</div>
+        <div>• <strong>v4 S12（纯 FP8 最高精度）</strong>：全 8-bit、不跳层（<code>1,094–1,124 ms</code>，最差差 <code>2.57°</code>）</div>
+        <div>• <strong>v4 S14a（混精均衡档）</strong>：敏感块保 FP8 + 其余 4-bit、不跳层（<code>884 ms</code>）</div>
+        <div>• <strong>v4 S14b（无跳步速度极限）</strong>：全 53 块 4-bit、<strong>不跳层</strong>（<code>821–852 ms / 1.22 FPS</code>）</div>
+        <div>• <strong>v4 S15</strong>：<code>S14a</code> + DBCache 跳层（<code>731 ms</code>）</div>
+        <div>• <strong>v4 S16（全场最快主力档）</strong>：<code>S14b</code> + <strong>DBCache 跳层</strong>（<code>672–687 ms / 1.48 FPS</code>，GT <code>1.59°</code>）</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">③ 高频缩写白话速查</div>
+        <div>• <strong>DBCache [F,F,C,F]</strong>：4 步去噪里第 1/2/4 步全算(Full)，第 3 步跳过中间 26 层直接复用缓存差值(Cache)</div>
+        <div>• <strong>vpred=8/4/2/1/0</strong>：DiT 推理时顺带生成的未来视频帧数（算完丢弃；0 帧跳过 5 块视频块省 <code>1.52 GB</code>）</div>
+        <div>• <strong>SmoothQuant</strong>：4-bit 量化前的削峰填谷，最差单关节误差压低 3×</div>
+        <div>• <strong>离线预量化 (prequant)</strong>：直接加载 <code>10.83 GB</code> 成品权重，冷启动峰值内存从 <code>51.7 GB</code> 降至 <code>17.1 GB</code></div>
+      </div>
+    </div>
+  </details>
 
   <!-- Section 1: Interactive 17-step Waterfall Selector -->
   <section class="card">
@@ -705,6 +741,7 @@
       <div class="anatomy-tabs">
         <button class="pill active" id="tab-block-v4" type="button">v4 Smooth-NVFP4 + FP8 Attn 核链路</button>
         <button class="pill" id="tab-block-cmp" type="button">全部 18 阶段分段耗时总表</button>
+        <button class="pill" id="tab-block-vpred" type="button">减未来帧消融实测 (8→0 帧 · Roofline)</button>
         <button class="pill" id="tab-block-why" type="button">为什么不用现成框架 (TRT/SGLang/Nunchaku)</button>
       </div>
     </div>
@@ -2053,6 +2090,30 @@ function renderXray(s) {
   document.getElementById("xray-caption").innerHTML = `<strong>原理速记：</strong>${s.xrayCaption}`;
 }
 
+let vpredSuite = "s14b";
+const VPRED_ABLATION = {
+  s14b: {
+    name: "v4 S14b 无跳步（4步全 53 块 Smooth-NVFP4 + 零拷贝 FP8 FMHA）",
+    rows: [
+      { f: 8, tok: "3,113", e2e: 821.4, p99: 827.1, fps: 1.22, up: 107.4, dit: 711.8, fl: 117.35, wt: 18.63, aiNv4: 2310, aiFp8: 1541, achT: 143.7, achDitT: 160.4, pW: 80.8, gW: 50.1, jpf: 66.4, tj: 78.4, vram: 10.74, gt: "1.72°", grip: "0.0291", maxD: "7.67°", cos: "0.99925", reg: "纯算力受限", col: "#2563eb" },
+      { f: 4, tok: "1,753", e2e: 464.7, p99: 471.8, fps: 2.15, up: 107.0, dit: 355.9, fl: 62.83, wt: 18.63, aiNv4: 2019, aiFp8: 1293, achT: 136.4, achDitT: 167.7, pW: 76.9, gW: 46.2, jpf: 35.8, tj: 73.9, vram: 10.58, gt: "2.88°", grip: "0.0823", maxD: "33.57°", cos: "0.98801", reg: "算力主导", col: "#4f46e5" },
+      { f: 2, tok: "1,073", e2e: 326.3, p99: 327.1, fps: 3.06, up: 107.0, dit: 217.6, fl: 37.82, wt: 18.63, aiNv4: 1708, aiFp8: 1048, achT: 117.5, achDitT: 159.4, pW: 74.0, gW: 43.7, jpf: 24.2, tj: 70.8, vram: 10.47, gt: "4.63°", grip: "0.1718", maxD: "44.98°", cos: "0.96547", reg: "算力+带宽混合", col: "#7c3aed" },
+      { f: 1, tok: "733",   e2e: 256.1, p99: 256.6, fps: 3.90, up: 106.8, dit: 147.4, fl: 25.88, wt: 18.63, aiNv4: 1442, aiFp8: 854,  achT: 102.8, achDitT: 154.2, pW: 70.8, gW: 40.7, jpf: 18.1, tj: 67.6, vram: 10.39, gt: "6.11°", grip: "0.2048", maxD: "44.12°", cos: "0.94612", reg: "偏带宽受限", col: "#d97706" },
+      { f: 0, tok: "393",   e2e: 186.0, p99: 187.1, fps: 5.38, up: 106.5, dit: 78.0,  fl: 14.31, wt: 17.11, aiNv4: 1011, aiFp8: 568,  achT: 78.7,  achDitT: 143.2, pW: 66.8, gW: 38.5, jpf: 12.4, tj: 64.2, vram: 10.33, gt: "6.87°", grip: "0.2151", maxD: "44.61°", cos: "0.93702", reg: "全链路带宽受限", col: "#059669" }
+    ]
+  },
+  s16: {
+    name: "v4 S16 双图 DBCache [F,F,C,F]（第 2 步跳过 26 块 Joint · 最快 4 步档）",
+    rows: [
+      { f: 8, tok: "3,113", e2e: 677.1, p99: 681.6, fps: 1.48, up: 107.5, dit: 567.6, fl: 94.39, wt: 16.63, aiNv4: 2310, aiFp8: 1541, achT: 140.3, achDitT: 160.8, pW: 81.1, gW: 50.1, jpf: 54.9, tj: 83.2, vram: 10.82, gt: "1.59°", grip: "0.0280", maxD: "5.60°", cos: "0.99924", reg: "纯算力受限", col: "#2563eb" },
+      { f: 4, tok: "1,753", e2e: 400.4, p99: 405.3, fps: 2.50, up: 107.0, dit: 291.9, fl: 50.66, wt: 16.63, aiNv4: 2019, aiFp8: 1293, achT: 127.8, achDitT: 162.8, pW: 77.1, gW: 46.1, jpf: 30.9, tj: 80.6, vram: 10.62, gt: "2.76°", grip: "0.0841", maxD: "32.78°", cos: "0.98938", reg: "算力主导", col: "#4f46e5" },
+      { f: 2, tok: "1,073", e2e: 281.7, p99: 283.1, fps: 3.55, up: 106.9, dit: 172.8, fl: 30.61, wt: 16.63, aiNv4: 1708, aiFp8: 1048, achT: 110.4, achDitT: 159.0, pW: 74.5, gW: 43.3, jpf: 21.0, tj: 78.3, vram: 10.50, gt: "4.49°", grip: "0.1709", maxD: "44.10°", cos: "0.96677", reg: "算力+带宽混合", col: "#7c3aed" },
+      { f: 1, tok: "733",   e2e: 228.9, p99: 229.7, fps: 4.37, up: 106.9, dit: 120.2, fl: 21.03, wt: 16.63, aiNv4: 1442, aiFp8: 854,  achT: 93.6,  achDitT: 148.8, pW: 71.7, gW: 40.5, jpf: 16.4, tj: 75.7, vram: 10.40, gt: "6.05°", grip: "0.2055", maxD: "43.70°", cos: "0.94700", reg: "偏带宽受限", col: "#d97706" },
+      { f: 0, tok: "393",   e2e: 169.9, p99: 170.6, fps: 5.89, up: 106.6, dit: 61.8,  fl: 11.75, wt: 15.11, aiNv4: 1011, aiFp8: 568,  achT: 71.0,  achDitT: 139.4, pW: 68.3, gW: 38.6, jpf: 11.6, tj: 73.7, vram: 10.33, gt: "6.84°", grip: "0.2172", maxD: "44.60°", cos: "0.93753", reg: "全链路带宽受限", col: "#059669" }
+    ]
+  }
+};
+
 function renderAnatomy() {
   const host = document.getElementById("anatomy-panel");
   if (anatomyTab === "v4") {
@@ -2188,6 +2249,87 @@ function renderAnatomy() {
         selectStep(Number(tr.dataset.idx));
       });
     });
+  } else if (anatomyTab === "vpred") {
+    const suite = VPRED_ABLATION[vpredSuite];
+    const maxMs = 860;
+    const barScale = 460 / maxMs;
+    const barsSvg = suite.rows.map((r, i) => {
+      const y = 42 + i * 38;
+      const wUp = Math.max(12, r.up * barScale);
+      const wDit = Math.max(8, r.dit * barScale);
+      const upPct = ((r.up / r.e2e) * 100).toFixed(0);
+      return `
+        <text x="12" y="${y + 15}" font-size="11.5" font-weight="800" fill="#0f172a">${r.f} 帧 · ${r.tok} tok</text>
+        <rect x="128" y="${y}" width="${wUp.toFixed(1)}" height="22" rx="4" fill="#f59e0b"/>
+        <rect x="${(128 + wUp + 2).toFixed(1)}" y="${y}" width="${wDit.toFixed(1)}" height="22" rx="4" fill="${r.col}"/>
+        <text x="${(128 + wUp / 2).toFixed(1)}" y="${y + 14.5}" text-anchor="middle" font-size="9.2" font-weight="700" fill="#fff">${upPct}%</text>
+        <text x="${(128 + wUp + wDit + 10).toFixed(1)}" y="${y + 15}" font-size="10.8" font-family="Consolas, Microsoft YaHei, monospace" font-weight="700" fill="#0f172a">${r.e2e.toFixed(1)} ms (${r.fps.toFixed(2)} FPS) · GPU ${r.gW.toFixed(1)}W · GT ${r.gt} · [${r.reg}]</text>
+      `;
+    }).join("");
+    host.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <div style="font-size:13px;font-weight:700;color:#0f172a;">${suite.name}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="pill ${vpredSuite === "s14b" ? "active" : ""}" id="btn-vpred-s14b">无跳步 S14b · 全4-bit不跳层 (821 → 186 ms)</button>
+          <button type="button" class="pill ${vpredSuite === "s16" ? "active" : ""}" id="btn-vpred-s16">双图 DBCache S16 · 第3步跳26层 (677 → 170 ms)</button>
+        </div>
+      </div>
+      <div class="arch-wrap" style="margin-bottom:12px;overflow-x:hidden;">
+        <svg viewBox="0 0 980 242" style="min-width:0;width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+          <text x="12" y="20" font-size="12" font-weight="800" fill="#0f172a">同引擎 v4 分段堆叠（橙段 = 上游 VAE+Qwen+Prep 恒定 ~107 ms 纯带宽受限；彩段 = 4 步 DiT 随帧数线性缩放）</text>
+          ${barsSvg}
+          <text x="12" y="234" font-size="11" fill="#475569">Thor T4000 锁频 1,530 MHz · 离线预量化权重 10.83 GB + 冻结静态缩放 + 13 静态图实测 · 0 帧跳过 5 块视频专属块省 1.52 GB 权重读，GPU 功耗从 50.1 W 降至 38.5 W</text>
+        </svg>
+      </div>
+      <div class="stage-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>未来帧 (Token)</th>
+              <th>端到端 p50 / p99</th>
+              <th>FPS</th>
+              <th>上游固定 / DiT</th>
+              <th>算量 / 权重访存</th>
+              <th>单层精确 AI (NVFP4/FP8)</th>
+              <th>全帧 / DiT 实测算力</th>
+              <th>整机 / GPU 功耗 (J/帧)</th>
+              <th>GT 双臂 / 夹爪</th>
+              <th>最差单关节 / 余弦</th>
+              <th>Roofline 瓶颈</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${suite.rows.map(r => `
+              <tr style="${r.f === 0 ? "background:#ecfdf5;" : (r.f === 8 ? "background:#eff6ff;" : "")}">
+                <td class="mono"><strong>${r.f} 帧</strong> (${r.tok})</td>
+                <td class="mono"><strong>${r.e2e.toFixed(1)}</strong> / ${r.p99.toFixed(1)} ms</td>
+                <td class="mono"><strong>${r.fps.toFixed(2)}</strong></td>
+                <td class="mono">${r.up.toFixed(1)} / ${r.dit.toFixed(1)} ms</td>
+                <td class="mono">${r.fl.toFixed(2)}T / <strong>${r.wt.toFixed(2)} GB</strong></td>
+                <td class="mono">${r.aiNv4} / ${r.aiFp8}</td>
+                <td class="mono">${r.achT.toFixed(1)}T / ${r.achDitT.toFixed(1)}T</td>
+                <td class="mono">${r.pW.toFixed(1)}W / ${r.gW.toFixed(1)}W (${r.jpf.toFixed(1)}J)</td>
+                <td class="mono" style="color:${r.f === 8 ? "#059669" : "#dc2626"};"><strong>${r.gt}</strong> / ${r.grip}</td>
+                <td class="mono" style="color:${r.f === 8 ? "#059669" : "#dc2626"};"><strong>${r.maxD}</strong> / ${r.cos}</td>
+                <td><strong>${r.reg}</strong></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:12.5px;line-height:1.65;color:#334155;">
+          <strong style="color:#0f172a;">① 为什么 2 帧是“算力+带宽混合区”？（精确算术强度验证）</strong><br>
+          Thor 实测脊点为 NVFP4 <code>1,194</code>（289T÷242GB/s）、FP8 <code>806</code>。2 帧时单看 DiT GEMM 仍在算力区（AI <code>1,708 / 1,048</code>，DiT 实测仍跑 <code>159T</code>），但纯带宽受限的上游（Qwen AI <code>414</code> + VAE/Prep）已吃掉整帧 <strong>33%–38%</strong> 时间；到 0 帧时连 DiT NVFP4(<code>1,011</code>) 与 FP8(<code>568</code>) 也双双跌破脊点，全帧落入 <code>242 GB/s</code> 带宽墙。
+        </div>
+        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;font-size:12.5px;line-height:1.65;color:#7f1d1d;">
+          <strong style="color:#991b1b;">② 为什么 0 帧权重访存少 1.52 GB？且不能免重训硬裁帧？</strong><br>
+          1–8 帧权重矩阵尺寸不变，4 步去噪权重访存恒为 <code>18.63 GB</code>（DBCache <code>16.63 GB</code>）；唯独 0 帧跳过 5 块视频专属块（<code>0.38 GB × 4 步</code>）省下 <strong>1.52 GB</strong>。但推理期硬裁帧会破坏联合扩散分布：8→4 帧最差单关节即歪 <strong>33.6°</strong>、夹爪误差 <strong>3×</strong>；0 帧夹爪误差 <strong>7.4×</strong>。端侧 <strong>5.4–5.9 FPS</strong> 须靠算法重训纯动作版解锁。
+        </div>
+      </div>
+    `;
+    document.getElementById("btn-vpred-s14b").addEventListener("click", () => { vpredSuite = "s14b"; renderAnatomy(); });
+    document.getElementById("btn-vpred-s16").addEventListener("click", () => { vpredSuite = "s16"; renderAnatomy(); });
   } else {
     host.innerHTML = `
       <div class="stage-table-wrap">
@@ -2269,6 +2411,12 @@ function stopAutoPlay() {
   }
 }
 
+document.getElementById("btn-glossary-toggle").addEventListener("click", () => {
+  const card = document.getElementById("glossary-card");
+  card.open = !card.open;
+  if (card.open) card.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 document.getElementById("btn-play").addEventListener("click", () => {
   if (playTimer) {
     stopAutoPlay();
@@ -2312,6 +2460,12 @@ document.getElementById("tab-block-v4").addEventListener("click", (e) => {
 });
 document.getElementById("tab-block-cmp").addEventListener("click", (e) => {
   anatomyTab = "cmp";
+  document.querySelectorAll(".anatomy-tabs .pill").forEach(p => p.classList.remove("active"));
+  e.target.classList.add("active");
+  renderAnatomy();
+});
+document.getElementById("tab-block-vpred").addEventListener("click", (e) => {
+  anatomyTab = "vpred";
   document.querySelectorAll(".anatomy-tabs .pill").forEach(p => p.classList.remove("active"));
   e.target.classList.add("active");
   renderAnatomy();

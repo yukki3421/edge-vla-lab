@@ -1659,7 +1659,7 @@
     </section>
 
     <!-- ==================== SLIDE 9: BOUNDARY & NEXT STEPS ==================== -->
-    <section class="slide" data-title="物理边界与后续计划" data-desc="FLUX3 提升至 5 FPS 的可行路径 + 三轨真机部署与算法协同计划" data-notes="最后说明一下 FLUX3 的性能边界与后续计划。关于 FLUX3 能否仅靠端侧算子压缩到 200 ms（5 FPS），从物理算账看目前 GPU 活跃度已达 99.4%，117.35 TFLOPs 压入 200 ms 需要持续 587 TFLOPS 有效算力，已超过硬件能力上限；且 87% 的算量用于生成推理后丢弃的 8 帧未来视频。端侧消融实测表明，去掉这 8 帧视频后整体耗时可降至 165 到 200 ms（5 到 6 FPS），但不重训直接裁剪会使误差增至 6.86 度。因此建议后续三轨推进：第一轨本周推进真机部署，将 FLUX3 v4 接入生产服务并开启异步 RTC 15 Hz 双缓冲，同时补测 v4 1 到 2 步数据；第二轨补做 60 分钟满载散热压测，评估改善 6.5% 热降频的空间；第三轨与算法团队协同，推进少视频帧纯动作蒸馏或 1 到 2 步一致性蒸馏，从源头打开 5 到 6 FPS 空间。汇报完毕，请各位老师指正。">
+    <section class="slide" data-title="物理边界与后续计划" data-desc="FLUX3 提升至 5 FPS 的可行路径 + 三轨真机部署与算法协同计划" data-notes="最后说明一下 FLUX3 的性能边界与后续计划。关于 FLUX3 能否仅靠端侧算子压缩到 200 ms（5 FPS），从物理算账看目前 GPU 活跃度已达 99.4%，117.35 TFLOPs 压入 200 ms 需要持续 587 TFLOPS 有效算力，已超过硬件能力上限；且 87% 的算量用于生成推理后丢弃的 8 帧未来视频。我们在最新 v4 同引擎上实测了 8、4、2、1、0 帧五档消融：8 帧 677 到 821 ms，4 帧 400 到 465 ms，2 帧 282 到 326 ms，1 帧 229 到 256 ms，去掉全部 8 帧未来视频后的 0 帧纯动作底盘实测可达 170 到 186 ms（5.4 到 5.9 FPS），但不重训直接裁剪会使双臂误差增至 6.87 度、夹爪误差放大 7.4 倍。因此建议后续三轨推进：第一轨本周推进真机部署，将 FLUX3 v4 接入生产服务并开启异步 RTC 15 Hz 双缓冲；第二轨落实高功耗机载主动风道与离线权重落盘；第三轨与算法团队协同，推进少视频帧纯动作蒸馏或 1 到 2 步一致性蒸馏，从源头打开 5 到 6 FPS 空间。汇报完毕，请各位老师指正。">
       <div class="s-hd">
         <div>
           <div class="s-kicker"><span class="pill-k">09 / LIMITS &amp; ROADMAP</span> PHYSICAL BOUNDARY &amp; NEXT-PHASE ACTION PLAN</div>
@@ -1681,20 +1681,27 @@
             </div>
 
             <div class="svg-box">
-              <svg viewBox="0 0 540 198" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
-                <text x="12" y="20" font-size="12" font-weight="800" fill="#0f172a">减视频帧消融实测（验证端侧计算底盘可达 5–6 FPS）</text>
-                <!-- Bar 1 -->
-                <text x="14" y="54" font-size="11" font-weight="700" fill="#334155">完整 8 帧 (4步 v4)</text>
-                <rect x="160" y="40" width="212" height="22" rx="4" fill="#2563eb"/><text x="380" y="55" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" font-weight="700" fill="#1d4ed8">687–852 ms (GT 1.63°)</text>
-                <!-- Bar 2 -->
-                <text x="14" y="92" font-size="11" font-weight="700" fill="#334155">仅留 1 帧 (不重训)</text>
-                <rect x="160" y="78" width="90" height="22" rx="4" fill="#f59e0b"/><text x="258" y="93" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" fill="#b45309">~280 ms (误差增至 4.9°)</text>
-                <!-- Bar 3 -->
-                <text x="14" y="130" font-size="11" font-weight="800" fill="#047857">0 视频帧 / 纯动作底盘</text>
-                <rect x="160" y="116" width="58" height="22" rx="4" fill="#059669"/><text x="226" y="131" font-size="10.5" font-family="Consolas, Microsoft YaHei, monospace" font-weight="800" fill="#059669">~165–200 ms (5–6 FPS)</text>
+              <svg viewBox="0 0 540 256" xmlns="http://www.w3.org/2000/svg" font-family="Inter, PingFang SC, Microsoft YaHei, sans-serif">
+                <text x="12" y="19" font-size="11.8" font-weight="800" fill="#0f172a">同引擎 v4 减未来帧实测（DBCache – 无跳步 · 4 步全 53 块 NVFP4）</text>
+                <!-- Bar 1: 8 frames -->
+                <text x="12" y="50" font-size="10.8" font-weight="700" fill="#334155">8 帧 · 3,113 tok</text>
+                <rect x="132" y="37" width="154" height="20" rx="4" fill="#2563eb"/><text x="293" y="51" font-size="10.2" font-family="Consolas, Microsoft YaHei, monospace" font-weight="700" fill="#1d4ed8">677–821 ms · 1.2–1.5 FPS (GT 1.59°)</text>
+                <!-- Bar 2: 4 frames -->
+                <text x="12" y="83" font-size="10.8" font-weight="700" fill="#334155">4 帧 · 1,753 tok</text>
+                <rect x="132" y="70" width="88" height="20" rx="4" fill="#4f46e5"/><text x="227" y="84" font-size="10.2" font-family="Consolas, Microsoft YaHei, monospace" fill="#4338ca">400–465 ms · 2.2–2.5 FPS (GT 2.88°)</text>
+                <!-- Bar 3: 2 frames -->
+                <text x="12" y="116" font-size="10.8" font-weight="700" fill="#334155">2 帧 · 1,073 tok</text>
+                <rect x="132" y="103" width="62" height="20" rx="4" fill="#7c3aed"/><text x="201" y="117" font-size="10.2" font-family="Consolas, Microsoft YaHei, monospace" fill="#6d28d9">282–326 ms · 3.1–3.6 FPS (GT 4.63°)</text>
+                <!-- Bar 4: 1 frame -->
+                <text x="12" y="149" font-size="10.8" font-weight="700" fill="#334155">1 帧 · 733 tok</text>
+                <rect x="132" y="136" width="48" height="20" rx="4" fill="#f59e0b"/><text x="187" y="150" font-size="10.2" font-family="Consolas, Microsoft YaHei, monospace" fill="#b45309">229–256 ms · 3.9–4.4 FPS (GT 6.11°)</text>
+                <!-- Bar 5: 0 frames -->
+                <text x="12" y="182" font-size="10.8" font-weight="800" fill="#047857">0 帧 · 纯动作</text>
+                <rect x="132" y="169" width="35" height="20" rx="4" fill="#059669"/><text x="174" y="183" font-size="10.2" font-family="Consolas, Microsoft YaHei, monospace" font-weight="800" fill="#059669">170–186 ms · 5.4–5.9 FPS (GT 6.87°)</text>
 
-                <rect x="14" y="152" width="512" height="36" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
-                <text x="26" y="174" font-size="11" font-weight="700" fill="#065f46">结论：不重训直接裁帧误差增至 6.86°；若算法重训/蒸馏纯动作版，端侧可达 5–6 FPS。</text>
+                <rect x="12" y="204" width="516" height="40" rx="7" fill="#ecfdf5" stroke="#a7f3d0"/>
+                <text x="22" y="220" font-size="10.5" font-weight="700" fill="#065f46">实测结论：不重训裁帧双臂误差增至 6.87°（夹爪增 7.4×），且 0 帧后跌回 242 GB/s 带宽墙；</text>
+                <text x="22" y="236" font-size="10.5" font-weight="700" fill="#065f46">若算法重训/蒸馏纯动作版，端侧实测可达 5.4–5.9 FPS（170–186 ms，功耗降至 66.5 W）。</text>
               </svg>
             </div>
           </div>

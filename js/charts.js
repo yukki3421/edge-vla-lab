@@ -682,7 +682,7 @@
     const hwMap = Object.fromEntries((hardwareList || []).map(h => [h.id, h]));
 
     let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="Memory Usage vs Capacity">`;
-    svg += `<text x="${m.l}" y="14" font-size="10.5" font-weight="700" fill="var(--chart-muted)">峰值内存/显存占可用容量比例 (%)</text>`;
+    svg += `<text x="${m.l}" y="14" font-size="10.5" font-weight="700" fill="var(--chart-muted)">实测核心显存 / 内存占可用容量比例 (%)</text>`;
 
     rows.forEach((r, i) => {
       const y = m.t + i * rowH;
@@ -690,7 +690,8 @@
       const cap = hw ? hw.usableMemGB : 64;
       const pct = Math.min(100, (r.memPeakGB / cap) * 100);
       const fill = pct >= 85 ? '#dc2626' : (pct >= 60 ? '#d97706' : hwColor(r.hwId));
-      const tip = `<b>${esc(r.platformLabel)} · ${esc(r.scheme)}</b><br/>峰值占用: <b>${fmt(r.memPeakGB, 2)} GB</b> / 可用 ${fmt(cap, 1)} GB (${fmt(pct, 1)}%)<br/>权重体积: ${r.sizeGB ? fmt(r.sizeGB, 2) + ' GB' : '—'}<br/>明细: ${esc(r.memNote || '—')}`;
+      const offLine = r.rssOfflineGB != null ? `<br/>离线部署 RSS: <b>${fmt(r.rssOfflineGB, 2)} GB</b>` : '';
+      const tip = `<b>${esc(r.platformLabel)} · ${esc(r.scheme)}</b><br/>核心显存 / 内存: <b>${fmt(r.memPeakGB, 2)} GB</b> / 可用 ${fmt(cap, 1)} GB (${fmt(pct, 1)}%)${offLine}<br/>权重体积: ${r.sizeGB ? fmt(r.sizeGB, 2) + ' GB' : '—'}<br/>明细: ${esc(r.memNote || '—')}`;
 
       if (i % 2 === 1) svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="var(--chart-surface)" opacity="0.65" />`;
       const lbl = shortRunLabel(r, 27);
@@ -1632,9 +1633,10 @@
     let svg = `<svg viewBox="0 0 ${W} ${H}" class="lab-svg" role="img" aria-label="FLUX3 Speed vs Accuracy Tradeoff">`;
     svg += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="var(--chart-surface)" rx="4" />`;
 
-    svg += `<rect x="${m.l}" y="10" width="10" height="10" rx="2" fill="#059669" /><text x="${m.l + 14}" y="19" font-size="9.2" font-weight="700" fill="var(--chart-text)">减步数 (保 8 帧视频)</text>`;
-    svg += `<rect x="${m.l + 150}" y="10" width="10" height="10" rx="2" fill="#dc2626" /><text x="${m.l + 164}" y="19" font-size="9.2" font-weight="700" fill="var(--chart-text)">不重训减视频帧 (8→0 帧)</text>`;
-    svg += `<rect x="${m.l + 326}" y="10" width="10" height="10" rx="2" fill="#7c3aed" /><text x="${m.l + 340}" y="19" font-size="9.2" font-weight="600" fill="var(--chart-text)">NVFP4 对照</text>`;
+    svg += `<rect x="${m.l}" y="10" width="9" height="9" rx="2" fill="#059669" /><text x="${m.l + 13}" y="18.5" font-size="8.8" font-weight="700" fill="var(--chart-text)">减步数(保8帧)</text>`;
+    svg += `<rect x="${m.l + 106}" y="10" width="9" height="9" rx="2" fill="#7c3aed" /><text x="${m.l + 119}" y="18.5" font-size="8.8" font-weight="600" fill="var(--chart-text)">NVFP4对照</text>`;
+    svg += `<rect x="${m.l + 194}" y="10" width="9" height="9" rx="2" fill="#dc2626" /><text x="${m.l + 207}" y="18.5" font-size="8.8" font-weight="700" fill="var(--chart-text)">v4无跳步(8→0帧)</text>`;
+    svg += `<rect x="${m.l + 318}" y="10" width="9" height="9" rx="2" fill="#ea580c" /><text x="${m.l + 331}" y="18.5" font-size="8.8" font-weight="700" fill="var(--chart-text)">v4 DBCache(8→0帧)</text>`;
 
     // Safe accuracy zone (<= 2.0 deg)
     const y2 = sy(2.0);
@@ -1648,7 +1650,7 @@
       svg += `<line x1="${m.l}" y1="${y}" x2="${m.l + pw}" y2="${y}" stroke="var(--chart-grid)" stroke-width="0.7" />`;
       svg += `<text x="${m.l - 7}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="var(--chart-muted)" class="mono">${v}°</text>`;
     });
-    [0, 1, 2, 3, 4].forEach(v => {
+    [0, 1, 2, 3, 4, 5, 6].forEach(v => {
       if (v > maxFps) return;
       const x = sx(v);
       svg += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${m.t + ph}" stroke="var(--chart-grid)" stroke-width="0.7" />`;
@@ -1657,22 +1659,29 @@
 
     const stepCurve = ablations.filter(a => a.series === 'steps').sort((a, b) => a.fps - b.fps);
     const vpredCurve = ablations.filter(a => a.series === 'vpred').sort((a, b) => a.fps - b.fps);
+    const vpredDbCurve = ablations.filter(a => a.series === 'vpred_dbcache').sort((a, b) => a.fps - b.fps);
     if (stepCurve.length > 1) {
       svg += `<polyline points="${stepCurve.map(a => `${sx(a.fps).toFixed(1)},${sy(a.gtDeg).toFixed(1)}`).join(' ')}" fill="none" stroke="#059669" stroke-width="2.3" />`;
     }
     if (vpredCurve.length > 1) {
       svg += `<polyline points="${vpredCurve.map(a => `${sx(a.fps).toFixed(1)},${sy(a.gtDeg).toFixed(1)}`).join(' ')}" fill="none" stroke="#dc2626" stroke-width="2.1" stroke-dasharray="4,2" />`;
     }
+    if (vpredDbCurve.length > 1) {
+      svg += `<polyline points="${vpredDbCurve.map(a => `${sx(a.fps).toFixed(1)},${sy(a.gtDeg).toFixed(1)}`).join(' ')}" fill="none" stroke="#ea580c" stroke-width="2.0" stroke-dasharray="2,2" />`;
+    }
 
     ablations.forEach(a => {
       const cx = sx(a.fps), cy = sy(a.gtDeg);
-      const col = a.series === 'steps' ? '#059669' : (a.series === 'nvfp4' ? '#7c3aed' : '#dc2626');
-      const tip = `<b>${esc(a.label)}</b><br/>延迟 / 帧率: <b>${fmt(a.totalMs, 1)} ms (${fmt(a.fps, 2)} FPS)</b><br/>DiT 耗时: ${fmt(a.ditMs, 1)} ms · 功耗: ${fmt(a.powerW, 1)} W<br/>8窗 GT 双臂: <b>${fmt(a.gtDeg, 2)}°</b> (${fmt(a.gtRad, 4)} rad) · 夹爪: ${fmt(a.gtGrip, 3)}<br/>vs BF16 余弦: <b>${a.cos.toFixed(5)}</b> (偏 ${fmt(a.vsBf16Deg, 2)}°)<br/>结论: ${esc(a.verdict)}`;
+      const col = a.series === 'steps' ? '#059669' : (a.series === 'nvfp4' ? '#7c3aed' : (a.series === 'vpred_dbcache' ? '#ea580c' : '#dc2626'));
+      const extra = (a.vsBf16MaxDeg != null ? ` · 最差单关节: <b>${fmt(a.vsBf16MaxDeg, 2)}°</b>` : '') + (a.wtGB != null ? `<br/>权重访存: ${fmt(a.wtGB, 2)} GB · 瓶颈: <b>${esc(a.regime || '')}</b>` : '');
+      const tip = `<b>${esc(a.label)}</b><br/>延迟 / 帧率: <b>${fmt(a.totalMs, 1)} ms (${fmt(a.fps, 2)} FPS)</b><br/>DiT 耗时: ${fmt(a.ditMs, 1)} ms · 功耗: ${fmt(a.powerW, 1)} W<br/>8窗 GT 双臂: <b>${fmt(a.gtDeg, 2)}°</b> (${fmt(a.gtRad, 4)} rad) · 夹爪: ${fmt(a.gtGrip, 3)}<br/>vs BF16 余弦: <b>${a.cos.toFixed(5)}</b> (偏 ${fmt(a.vsBf16Deg, 2)}°)${extra}<br/>结论: ${esc(a.verdict)}`;
       svg += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.8" fill="${col}" stroke="var(--chart-bg)" stroke-width="1.4" data-tip="${esc(tip)}" style="cursor:pointer" />`;
       if (a.tagLabel) {
+        const dx = a.labelDx != null ? a.labelDx : 0;
         const dy = a.labelDy != null ? a.labelDy : -8;
-        const anchor = cx > m.l + pw - 50 ? 'end' : (cx < m.l + 45 ? 'start' : 'middle');
-        svg += `<text x="${cx.toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anchor}" font-size="8.4" font-weight="700" fill="${col}">${esc(a.tagLabel)}</text>`;
+        const tx = cx + dx;
+        const anchor = a.labelAnchor || (tx > m.l + pw - 50 ? 'end' : (tx < m.l + 45 ? 'start' : 'middle'));
+        svg += `<text x="${tx.toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anchor}" font-size="8.4" font-weight="700" fill="${col}">${esc(a.tagLabel)}</text>`;
       }
     });
 

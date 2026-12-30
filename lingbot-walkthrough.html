@@ -509,6 +509,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button id="btn-glossary-toggle" class="btn" type="button">代号速查</button>
       <button id="btn-play" class="btn" type="button">自动演示 S0 -&gt; S12</button>
       <a class="btn" href="flux3-walkthrough.html">查看 FLUX3 16 步拆解</a>
       <a class="btn" href="index.html">返回 Edge VLA 实测实验台</a>
@@ -545,6 +546,40 @@
       <div class="kpi-sub">60 分钟 <strong>21,414 帧</strong> · 100% 锁满频 1530 MHz · 0 泄漏</div>
     </div>
   </section>
+
+  <!-- Collapsible Codename Glossary -->
+  <details id="glossary-card" class="card" style="padding:0;">
+    <summary class="card-hd" style="cursor:pointer;list-style:none;user-select:none;">
+      <div class="card-title">
+        <span class="step-badge" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">GLOSSARY</span>
+        代号速查卡：S0–S12、Hybrid TRT+Triton、三段量化配比、小批量硬件解包 / Group-64 / tl.debug_barrier 一眼看懂
+      </div>
+      <span style="font-size:12px;color:#64748b;font-weight:600;">点击展开 / 收起</span>
+    </summary>
+    <div class="card-bd" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;font-size:12.5px;line-height:1.65;color:#334155;">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">① 12 步关键里程碑（记住 5 个节点就行）</div>
+        <div>• <strong>S0（起点）</strong>：PyTorch BF16 Eager（<code>673.3 ms</code>，38,656 碎核，单核 CPU 93.9%）</div>
+        <div>• <strong>S1（双 Graph）</strong>：VLM + 专家双静态图，单核 CPU 从 93.9% 降至 <strong>7.3%</strong></div>
+        <div>• <strong>S6（过线档）</strong>：首次跨过 4.0 FPS 业务线（<code>236.7 ms / 4.22 FPS</code>）</div>
+        <div>• <strong>S9（全 FP8 主力）</strong>：近无损全 FP8 达 <code>201.8 ms / 4.96 FPS</code></div>
+        <div>• <strong>S12（最终交付）</strong>：<code>167.2 ms / 5.98 FPS / 50.0 W</code>，胜 3090 与 A800</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">② 三段量化配比（如 NVFP4 / NVFP4 / FP8）</div>
+        <div>• <strong>第 1 段（VLM 主干）</strong>：36 层语言主干，交 <strong>TensorRT 10.16</strong> 跑 NVFP4</div>
+        <div>• <strong>第 2 段（专家 MoE）</strong>：36×32 稀疏路由 FFN（1.36B），手写 <strong>Triton NVFP4</strong></div>
+        <div>• <strong>第 3 段（专家稠密层）</strong>：不走路由的 QKV/O/Shared/AdaRMS（0.43B），走 <strong>FP8</strong></div>
+        <div>• <strong>保高精度</strong>：ViT、Router、SDPA 与 Norm 全程保持 BF16/FP32</div>
+      </div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;">③ 底层黑话白话翻译</div>
+        <div>• <strong>Hybrid TRT+Triton</strong>：规整 VLM 交 TRT、稀疏 MoE 手写 Triton + 三静态图</div>
+        <div>• <strong>小批量硬件解包 + Group-64 缩放外提</strong>：单专家仅 6.4 token 进不了 4-bit 矩阵核，改单条 PTX <code>cvt.rn.f16x2.e2m1x2</code> 解包并把每 64 权重共用缩放提至乘加外</div>
+        <div>• <strong>Router 18→2 核 + tl.debug_barrier()</strong>：压减碎核并加显式屏障修 sm_110 乱序写零 Bug（全帧核数 <code>38,656 → 6,769</code>）</div>
+      </div>
+    </div>
+  </details>
 
   <!-- Section 1: Interactive 13-step Waterfall Selector -->
   <section class="card">
@@ -1918,6 +1953,12 @@ function stopAutoPlay() {
     btn.textContent = "自动演示 S0 -> S12";
   }
 }
+
+document.getElementById("btn-glossary-toggle").addEventListener("click", () => {
+  const card = document.getElementById("glossary-card");
+  card.open = !card.open;
+  if (card.open) card.scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 document.getElementById("btn-play").addEventListener("click", () => {
   if (playTimer) { stopAutoPlay(); return; }

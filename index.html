@@ -38,6 +38,7 @@
         </button>
         <button type="button" id="btn-open-add" class="btn btn-primary">+ 新增 / 导入实测</button>
         <button type="button" id="btn-export-json" class="btn" title="导出完整 benchmarks.json (含新增记录)">导出 JSON</button>
+        <button type="button" id="btn-open-glossary" class="btn btn-soft" title="查看通用术语、π0.5、LingBot-VLA-V2 与 FLUX3 全部代号白话速查">代号速查</button>
       </div>
     </div>
 
@@ -540,7 +541,7 @@
               <option value="4">4 步去噪 (FLUX3 默认)</option>
               <option value="2">2 步去噪 (减步加速)</option>
               <option value="1">1 步去噪 (极限探底)</option>
-              <option value="arch_ablation">减视频帧消融 (4/0帧)</option>
+              <option value="arch_ablation">减视频帧消融 (8/4/2/1/0帧)</option>
               <option value="10">10 步去噪 (π0.5 / LingBot)</option>
             </select>
             <select id="flt-hw" class="select-control" style="font-size:0.8rem;">
@@ -607,6 +608,32 @@
             </div>
             <span class="src-pill src-measured">真机 12 步 Perfetto 实测</span>
           </div>
+          <details class="detail-fold" style="margin-bottom:10px;">
+            <summary>代号速查：Step 0–12、Hybrid TRT+Triton、三段量化配比、小批量解包 / Group-64 / tl.debug_barrier 一眼看懂</summary>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px;font-size:0.78rem;line-height:1.6;color:var(--text-secondary);">
+              <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">① 关键里程碑（S0 → S12）</div>
+                <div>• <b>S0（起点）</b>：PyTorch BF16 Eager（<code>673.3 ms</code>，38,656 碎核，单核 CPU 93.9%）</div>
+                <div>• <b>S1（双 Graph）</b>：套 VLM+Expert 双静态图，单核 CPU 断崖降到 7.6%</div>
+                <div>• <b>S6（过线档）</b>：首次突破 <code>4.0 FPS</code> 达标线（<code>236.7 ms</code>）</div>
+                <div>• <b>S9（全 FP8 近无损主力）</b>：全栈 FP8 达 <code>201.8 ms / 4.96 FPS</code></div>
+                <div>• <b>S12（最终交付档）</b>：<code>167.2 ms / 5.98 FPS / 50.0 W</code>，胜 3090 与 A800</div>
+              </div>
+              <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">② 三段量化配比（如 NVFP4 / NVFP4 / FP8）</div>
+                <div>• <b>第 1 段（VLM 主干）</b>：36 层语言主干，交给 <b>TensorRT 10.16</b> 跑 NVFP4</div>
+                <div>• <b>第 2 段（专家 MoE）</b>：动作专家 36×32 稀疏路由 FFN（1.36B），手写 <b>Triton NVFP4</b></div>
+                <div>• <b>第 3 段（专家稠密层）</b>：不走路由的 QKV/O/Shared/AdaRMS（0.43B），走 <b>FP8</b></div>
+                <div>• <b>全程保高精度</b>：ViT、Router、SDPA 与 Norm 保持 BF16/FP32</div>
+              </div>
+              <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">③ 底层算子黑话白话翻译</div>
+                <div>• <b>Hybrid TRT+Triton</b>：规整的 VLM 交 TRT，稀疏 MoE 手写 Triton，各取所长</div>
+                <div>• <b>小批量硬件解包 + Group-64 缩放外提</b>：单专家仅 6.4 token 无法走 4-bit 矩阵核，改单条 PTX <code>cvt.rn.f16x2.e2m1x2</code> 硬件解包并把每 64 个权重共用缩放系数提到乘加外</div>
+                <div>• <b>Router 18→2 核 + tl.debug_barrier()</b>：合并路由碎核并加屏障修 sm_110 乱序写零 Bug，全帧核数 <code>38,656→6,769</code></div>
+              </div>
+            </div>
+          </details>
           <div class="chart-wrap" id="chart-steps12"></div>
           <details class="detail-fold" open style="margin-top:10px;">
             <summary>12 步逐项优化明细（改动模块、优化做法、量化方案、耗时与精度变化）</summary>
@@ -647,6 +674,33 @@
               </div>
             </summary>
             <div class="card-fold-body">
+              <details class="detail-fold" style="margin-bottom:10px;">
+                <summary>代号速查：v1–v4 是什么？S12 / S14a / S14b / S15 / S16 / DBCache / vpred 一眼看懂</summary>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px;font-size:0.78rem;line-height:1.6;color:var(--text-secondary);">
+                  <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">① 引擎大版本（v1 → v4）</div>
+                    <div>• <b>起点 (S0)</b>：原版 PyTorch BF16 Eager（<code>3,913 ms</code>）</div>
+                    <div>• <b>v1 / v2</b>：旧版 NVIDIA TE 过渡引擎（已淘汰）</div>
+                    <div>• <b>v3</b>：手写 Triton 融合过渡版（<code>1,060–1,224 ms</code>）</div>
+                    <div>• <b>v4（最终完全体）</b>：全链路 13 张静态图（GPU 活跃 <code>99.4%</code>）+ 底层 PTX 原生 4-bit + SmoothQuant + 零拷贝 FP8 注意力</div>
+                  </div>
+                  <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">② v4 最终常用交付档位（同一引擎、两个开关）</div>
+                    <div>• <b>v4 S12（纯 FP8 最高精度）</b>：全 8-bit、不跳层（<code>1,094–1,124 ms</code>，最差差 <code>2.57°</code>）</div>
+                    <div>• <b>v4 S14a（混精均衡档）</b>：敏感块保 FP8 + 其余 4-bit、不跳层（<code>884 ms</code>）</div>
+                    <div>• <b>v4 S14b（无跳步速度极限）</b>：全 53 块 4-bit、<b>不跳层</b>（<code>821–852 ms / 1.22 FPS</code>）</div>
+                    <div>• <b>v4 S15</b>：<code>S14a</code> + DBCache 跳层（<code>731 ms</code>）</div>
+                    <div>• <b>v4 S16（全场最快主力档）</b>：<code>S14b</code> + <b>DBCache 跳层</b>（<code>672–687 ms / 1.48 FPS</code>）</div>
+                  </div>
+                  <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:9px 11px;">
+                    <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">③ 高频缩写白话翻译</div>
+                    <div>• <b>DBCache [F,F,C,F]</b>：4 步去噪里第 1/2/4 步全算(Full)，第 3 步跳过中间 26 层直接加缓存差值(Cache)</div>
+                    <div>• <b>vpred=8/4/2/1/0</b>：DiT 推理时附带预测的未来视频帧数（算完即丢）</div>
+                    <div>• <b>SmoothQuant</b>：4-bit 量化前的削峰填谷，最差单关节误差压低 3×</div>
+                    <div>• <b>离线预量化 (prequant)</b>：直接落盘 <code>10.83 GB</code> 成品权重，开机峰值内存从 <code>51.7 GB</code> 降至 <code>17.1 GB</code></div>
+                  </div>
+                </div>
+              </details>
               <div class="chart-wrap" id="chart-flux3-waterfall"></div>
               <details class="detail-fold" open style="margin-top:10px;">
                 <summary>核心对比 ①：Thor 四框架实测横评（Triton v4 vs TRT 10.16 vs SGLang 1.0.1 vs Nunchaku）&amp; 自有 RTX 3090 同款融合亲测 / RTX 4090 亲测</summary>
@@ -664,6 +718,21 @@
                 </p>
                 <div class="table-scroll">
                   <table class="data-table" id="table-flux3-precision-matrix"></table>
+                </div>
+              </details>
+              <details class="detail-fold" open style="margin-top:8px;">
+                <summary>核心对比 ③：同引擎 v4 减未来视频帧消融实测（8 → 4 → 2 → 1 → 0 帧 · Roofline 算力→带宽拐点与精度代价）</summary>
+                <p style="font-size:0.78rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+                  <b>严格同引擎实测</b>（同台 Thor T4000 锁频 <code>1,530 MHz</code>，同一份离线预量化权重 <code>10.83 GB</code> + 冻结静态缩放 + 13 张静态图）：无跳步 S14b <code>821.4 → 464.7 → 326.3 → 256.1 → 186.0 ms</code>（<code>1.22 → 5.38 FPS</code>），双图 DBCache S16 <code>677.1 → 400.4 → 281.7 → 228.9 → 169.9 ms</code>（<code>1.48 → 5.89 FPS</code>）。<b>物理拐点</b>：上游 VAE(<code>36.5 ms</code>)+Qwen(<code>49.2 ms</code>)+Prep(<code>17 ms</code>)+前处理(<code>4.4 ms</code>) 恒占 <b>~107 ms 纯带宽受限</b>；在 <code>2 帧</code> 时 DiT GEMM 仍算力受限但上游已占 33%–38% 形成整帧混合区；到 <code>0 帧</code> 时跳过 5 块视频专属块省 <code>1.52 GB</code> 权重读，DiT NVFP4(<code>AI 1,011 &lt; 1,194</code>) 与 FP8(<code>568 &lt; 806</code>) 双双跌破脊点撞满 <code>242 GB/s</code> 带宽墙，GPU 功耗从 <code>50.1 W</code> 降至 <code>38.5 W</code>。<b>精度结论</b>：不重训硬裁帧不可上线（8→4 帧最差单关节已歪出 <code>33.6°</code>、夹爪放大 <code>3×</code>；0 帧双臂 <code>6.87°</code>、夹爪 <code>7.4×</code>），端侧 <code>5.4–5.9 FPS</code> 须由算法侧重训/蒸馏纯动作版解锁。
+                </p>
+                <div class="stage-filter-bar" id="flux3-vpred-filter" style="margin-bottom:8px;">
+                  <span class="stage-filter-label">筛选引擎档位：</span>
+                  <button type="button" class="step-pill active" data-vpred-suite="all">全部对比 <span class="step-cnt">10</span></button>
+                  <button type="button" class="step-pill" data-vpred-suite="s14b">无跳步 S14b · 全4-bit不跳层 (821→186 ms) <span class="step-cnt">5</span></button>
+                  <button type="button" class="step-pill" data-vpred-suite="s16">双图 DBCache S16 · 全4-bit+第3步跳26层 (677→170 ms) <span class="step-cnt">5</span></button>
+                </div>
+                <div class="table-scroll">
+                  <table class="data-table" id="table-flux3-vpred-ablation"></table>
                 </div>
               </details>
               <details class="detail-fold" style="margin-top:8px;">
@@ -739,7 +808,10 @@
           </div>
           <details class="detail-fold" open>
             <summary>Thor T4000 12 步全量硬件资源实测明细（CPU 均值 / 最忙单核 / GPU 显存 / RSS / 整板功耗 / 单帧能耗）</summary>
-            <div class="table-scroll" style="margin-top:8px;max-height:380px;overflow-y:auto;">
+            <p style="font-size:0.76rem;color:var(--text-secondary);margin:8px 0 6px;line-height:1.55;">
+              <b>内存口径说明</b>：跨步骤对比请统一看 <b>GPU 核显存</b> 列（<code>12.14 → 5.28 GB</code>，随量化单调下降）；<b>RSS (HWM)</b> 列中标 <span style="color:var(--color-pass);font-weight:700;">离线</span> 的为正式离线部署包实测（第 9 步 <code>10.72 GB</code>、第 12 步 <code>8.38 GB</code>），标 <span style="color:var(--text-muted);font-weight:600;">在线</span> 的为开发期在线量化脚本实测（启动先载入 12.75 GB BF16 原权重再释放，glibc 内存池留存导致 RSS 虚高至 22–28 GB，非真实部署占用）。
+            </p>
+            <div class="table-scroll" style="margin-top:4px;max-height:380px;overflow-y:auto;">
               <table class="data-table" id="table-steps12-hw"></table>
             </div>
           </details>
@@ -1079,6 +1151,175 @@
     </div>
   </div>
 
+  <!-- Glossary / Codename Cheat Sheet Modal (All 3 Models + Global Terms) -->
+  <div id="modal-glossary" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-glossary-title">
+    <div class="modal-card" style="width:min(960px,94vw);max-width:960px;max-height:88vh;overflow-y:auto;">
+      <div class="modal-header">
+        <h3 id="modal-glossary-title" style="font-size:1rem;font-weight:700;">全站代号与术语白话速查卡（通用指标 · π0.5 · LingBot-VLA-V2 · FLUX3-action）</h3>
+        <button type="button" id="btn-close-glossary" class="btn btn-ghost" style="padding:2px 8px;">✕</button>
+      </div>
+
+      <div class="stage-filter-bar" id="glossary-tabs" style="margin-bottom:12px;">
+        <button type="button" class="step-pill active" data-glossary-tab="common">通用术语 &amp; 硬件口径</button>
+        <button type="button" class="step-pill" data-glossary-tab="pi05">π0.5 (3.2B VLA)</button>
+        <button type="button" class="step-pill" data-glossary-tab="lingbot">LingBot-VLA-V2 (6.25B MoE)</button>
+        <button type="button" class="step-pill" data-glossary-tab="flux3">FLUX3-action CoT (12.7B WAM)</button>
+      </div>
+
+      <!-- Pane 1: Common Terms & Hardware Metrics -->
+      <div data-glossary-pane="common" style="display:flex;flex-direction:column;gap:12px;font-size:0.82rem;line-height:1.6;">
+        <div style="font-weight:700;color:var(--text-primary);">三款模型共用的硬件、Roofline、内存、CPU 与精度口径</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;color:var(--text-secondary);">
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Roofline / 算术强度 (AI) / 脊点</div>
+            <code>AI = 计算量(FLOPs) ÷ 访存量(Bytes)</code>。芯片实测脊点 = <code>有效峰值算力 ÷ 实测带宽</code>（Thor 242 GB/s 下：BF16≈500、FP8≈806、NVFP4≈1,194）。<code>AI &lt; 脊点</code> 说明卡显存带宽（如 π0.5 / LingBot），<code>AI &gt; 脊点</code> 说明卡算力（如 FLUX3 8帧）。
+          </div>
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Cost Model / η 系数 / LOO 留一法</div>
+            真机跑不满纸面峰值，<code>η<sub>c</sub> / η<sub>b</sub></code> 是由实测反推的算力/带宽达成率；<b>LOO（Leave-One-Out）</b>把每条记录剔除出训练集再预测，用来验证公式没过拟合。带「先验外推」标签的芯片（如香橙派 20T）尚未实测。
+          </div>
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">VRAM / RSS / HWM（内存三口径）</div>
+            Thor 是 64 GB 统一内存（实际可用 ~59 GB）。<b>VRAM</b> = GPU 张量显存；<b>RSS</b> = 进程当前占用的总物理内存（含显存+CPU栈+框架）；<b>HWM</b> = 进程自启动以来的历史峰值内存（冷启动防 OOM 最看它）。
+          </div>
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">CPU 三口径（不要混用）</div>
+            ① <b>CPU 占核</b> = 12 核利用率之和 ÷ 100；② <b>最忙单核均值</b> = 稳态窗口里最忙那个核的平均占用（Perfetto 口径，单核顶满会拖死 GPU）；③ <b>单核峰值</b> = 瞬时最高毛刺值。
+          </div>
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">全帧 / 权重访存 / CUDA Graph</div>
+            <b>全帧</b> = 完成 1 次完整端到端推理（<code>FPS = 1000 ÷ 全帧ms</code>）；<b>权重访存</b> = 1 次推理累计从显存搬运的权重总字节（多步去噪每步都要重搬）；<b>CUDA Graph</b> = 把成千上万个 GPU 算子录成静态图一键回放，消灭 CPU 派发空转。
+          </div>
+          <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+            <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Cosine / GT 角度 / 最差单关节 / JPEG 峰</div>
+            <b>Cosine</b> = 量化版与 BF16 原版输出轨迹余弦相似度（越近 1 越准）；<b>GT 角度</b> = 预测双臂关节角相对真机示教真值的平均绝对误差（°）；<b>最差单关节</b> = 所有关节/步数里的最大偏差；<b>JPEG 峰</b> = 喂无损原图与 JPEG95 的最大输出差（rad）。
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 2: π0.5 -->
+      <div data-glossary-pane="pi05" class="hidden" style="display:flex;flex-direction:column;gap:12px;font-size:0.82rem;line-height:1.6;">
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">一、π0.5 两个评测任务版本与模型结构（3.2B 稠密 VLA · 5.00 TFLOPs）</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>代号</th><th>白话含义</th><th>结构与瓶颈特征</th><th class="num">Thor T4000 最优实测</th></tr></thead>
+              <tbody>
+                <tr><td class="mono"><b>pi05_libero (h=10)</b></td><td>开源 LIBERO 仿真基准</td><td class="wrap-cell">单次输出 <code>h=10</code> 步动作块，用于对齐开源社区与跨平台（Orin/3090/Thor）基准</td><td class="num mono cell-good"><b>~65 ms (15+ FPS)</b></td></tr>
+                <tr style="background:var(--accent-soft);"><td class="mono"><b>双臂操作任务 A (h=50)</b></td><td>真机双臂任务（主力交付）</td><td class="wrap-cell">3 路相机 SigLIP ViT (400M) + PaliGemma VLM (2.6B) + 10 步稠密动作专家 (0.3B，无 MoE 路由)，单次输出 <code>h=50</code> 步动作块</td><td class="num mono cell-good"><b>68.5 ms (14.60 FPS)</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">二、π0.5 方案代号与关键结论</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;color:var(--text-secondary);">
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>为什么用「纯 TRT 10.16 整图」而不手写 Triton？</b><br>
+              π0.5 动作专家是规整稠密网络（没有稀疏 MoE 路由），TensorRT 10.16 可直接整图融合 + 编译，一步到位压到 <code>68.5 ms</code>（相对原版提速 <b>4.2×</b>），维护成本最低。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>精度配比：`FP8+NVFP4` vs `纯 FP8`</b><br>
+              VLM (2.6B) 走 <code>NVFP4</code> 或 <code>FP8</code>，10 步动作专家 (0.3B) 走 <code>FP8</code>；全链路显存仅 <b>~2.6 GB</b>（省 70%），CPU 仅占 <code>0.16/12 核</code>，双臂余弦 <b>99.94%</b>。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>耗时五五开（VLM vs 动作专家）</b><br>
+              虽然算量 79% 在 VLM、专家仅 8%，但专家 10 步要反复搬权重 <code>8.6 GB</code>，因此 VLM（41%）与动作专家（48%）几乎平分耗时，两者都受 Thor <code>242 GB/s</code> 带宽约束。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 3: LingBot-VLA-V2 -->
+      <div data-glossary-pane="lingbot" class="hidden" style="display:flex;flex-direction:column;gap:12px;font-size:0.82rem;line-height:1.6;">
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">一、LingBot-VLA-V2（6.25B MoE · 10 步）关键里程碑（Step 0 → Step 12）</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>代号</th><th>白话定位</th><th>核心优化动作</th><th class="num">端到端 (FPS)</th><th class="num">最忙单核 CPU</th></tr></thead>
+              <tbody>
+                <tr><td class="mono"><b>S0（起点）</b></td><td>PyTorch BF16 Eager</td><td class="wrap-cell">38,656 个碎核，Python 调度把单个 CPU 核打满拖死 GPU</td><td class="num mono">673.3 ms (1.49)</td><td class="num mono cell-over">93.9%</td></tr>
+                <tr><td class="mono"><b>S1</b></td><td>双 CUDA Graph</td><td class="wrap-cell">VLM + 动作专家套双静态图，一刀切掉 228.9 ms CPU 派发气泡</td><td class="num mono">444.4 ms (2.25)</td><td class="num mono cell-good">7.3%</td></tr>
+                <tr><td class="mono"><b>S6</b></td><td>首次过 4 FPS 红线</td><td class="wrap-cell">VLM 转 TRT FP8 + 专家 RoPE/Norm/Router/Attn 全融合</td><td class="num mono">236.7 ms (4.22)</td><td class="num mono">~7.6%</td></tr>
+                <tr><td class="mono"><b>S9</b></td><td>全 FP8 近无损主力</td><td class="wrap-cell">全栈 FP8（无 4-bit），极高精度下稳跑近 5 FPS</td><td class="num mono">201.8 ms (4.96)</td><td class="num mono">~7.6%</td></tr>
+                <tr style="background:rgba(5,150,105,0.08);"><td class="mono"><b>S12（交付终态）</b></td><td><b>Hybrid TRT+Triton 最终版</b></td><td class="wrap-cell"><b>NVFP4(VLM) / NVFP4(MoE 硬件解包) / FP8(专家稠密层) + 三静态图</b>；胜 284W 3090 与云端 A800，60 分钟 21,414 帧稳跑</td><td class="num mono cell-good"><b>167.2 ms (5.98)</b></td><td class="num mono cell-good"><b>7.6%</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">二、LingBot 专属术语与三段量化写法</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;color:var(--text-secondary);">
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>三段配比（如 <code>NVFP4 / NVFP4 / FP8</code>）</b><br>
+              依次指 <b>VLM 主干 / 动作专家 MoE 稀疏层(1.36B) / 动作专家稠密层(0.43B, QKV+O+Shared+AdaRMS)</b>；ViT、Router、SDPA 与 Norm 全程保 BF16/FP32。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>小批量 MoE 硬件解包 + Group-64 缩放外提</b><br>
+              batch=1 时单个专家仅分到 <code>6.4</code> token，进不了 4-bit 矩阵指令；改用单条 PTX <code>cvt.rn.f16x2.e2m1x2</code> 硬件解包，并用乘法分配律把每 64 个权重共用的缩放系数提到乘加外。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
+              <b>Router 18→2 核 + <code>tl.debug_barrier()</code></b><br>
+              把 36 层路由碎核压减 9 倍，并插入显式内存屏障修复 Blackwell <code>sm_110</code> 乱序写零 Bug；全帧核数从 <code>38,656</code> 砍到 <code>6,769 (-82.5%)</code>。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pane 4: FLUX3-action CoT -->
+      <div data-glossary-pane="flux3" class="hidden" style="display:flex;flex-direction:column;gap:14px;font-size:0.82rem;line-height:1.6;">
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">一、v1 / v2 / v3 / v4 是什么？（FLUX3 推理引擎的四代演进）</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>代号</th><th>白话含义</th><th>核心特征</th><th class="num">4 步典型耗时</th></tr></thead>
+              <tbody>
+                <tr><td class="mono"><b>起点 (S0)</b></td><td>原版 PyTorch BF16</td><td class="wrap-cell">裸跑 Eager，仅修复 Thor 缺 natten 导致的 OOM，13,766 个碎核</td><td class="num mono">3,913 ms</td></tr>
+                <tr><td class="mono"><b>v1 / v2</b></td><td>旧版 NVIDIA TE 过渡引擎</td><td class="wrap-cell">靠 TransformerEngine 跑量化，低带宽下拷贝与杂项核太重，已淘汰</td><td class="num mono">1,300–1,800 ms</td></tr>
+                <tr><td class="mono"><b>v3</b></td><td>手写 Triton 融合过渡版</td><td class="wrap-cell">自写 Triton 融合核 + 优化 VAE/Qwen（去 27 处 CPU 同步），仍留少量 Eager</td><td class="num mono">1,060–1,224 ms</td></tr>
+                <tr style="background:var(--accent-soft);"><td class="mono"><b>v4（最终版）</b></td><td><b>自研完全体引擎</b></td><td class="wrap-cell"><b>全链路 13 张静态图（GPU 活跃 99.4%）+ 底层 PTX 原生 4-bit + SmoothQuant + 零拷贝 FP8 注意力</b></td><td class="num mono cell-good"><b>672–1,124 ms</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">二、S12 / S14a / S14b / S15 / S16 是什么？（全在 v4 同一引擎上，靠“精度 × 是否跳层”两个开关区分）</div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>代号</th><th>白话全称</th><th>开关组合（精度 / 是否跳层）</th><th class="num">4 步实测延迟</th><th>什么时候选它？</th></tr></thead>
+              <tbody>
+                <tr><td class="mono"><b>v4 S12</b></td><td>纯 FP8 最高精度档</td><td>全 8-bit FP8 · <b>不跳层</b></td><td class="num mono">1,094–1,124 ms</td><td class="wrap-cell">追求最接近原版 BF16（最差单关节差仅 2.57°）</td></tr>
+                <tr><td class="mono"><b>v4 S14a</b></td><td>混精均衡档</td><td>敏感块保 FP8 + 其余 4-bit · <b>不跳层</b></td><td class="num mono">884 ms</td><td class="wrap-cell">不跳层且希望把最差单关节误差压在 5.4° 以内</td></tr>
+                <tr><td class="mono"><b>v4 S14b</b></td><td>无跳步速度极限档</td><td>全 53 块 4-bit NVFP4 · <b>不跳层</b></td><td class="num mono"><b>821–852 ms</b></td><td class="wrap-cell">不想引入任何跳层近似时的最快档（追平 4090 生产版）</td></tr>
+                <tr><td class="mono"><b>v4 S15</b></td><td>混精 + 跳层缓存档</td><td><code>S14a</code> + <b>开 DBCache 跳层</b></td><td class="num mono">731 ms</td><td class="wrap-cell">兼顾跳层提速与敏感块高精度（GT 1.56°）</td></tr>
+                <tr style="background:rgba(5,150,105,0.08);"><td class="mono"><b>v4 S16</b></td><td><b>全场最快 4 步主力档</b></td><td><code>S14b</code> + <b>开 DBCache 跳层</b></td><td class="num mono cell-good"><b>672–687 ms</b></td><td class="wrap-cell"><b>综合交付主力</b>：1.48 FPS / 77 W，快于 4090 生产版 19%，GT 1.59°</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">三、FLUX3 专属缩写速查</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;color:var(--text-secondary);">
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;">
+              <b>DBCache [F,F,C,F]</b>：4 步去噪中 <code>F</code>=Full（28 块全算）、<code>C</code>=Cache（第 3 步跳过中间 26 块，直接加上一步的变化量），双图共享显存池。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;">
+              <b>vpred (8/4/2/1/0 帧)</b>：FLUX3 推理时顺带预测的未来视频帧数（算完即丢）；0 帧跳过 5 块视频专属块省 <code>1.52 GB</code> 权重读，但免重训硬裁帧会掉精度。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;">
+              <b>SmoothQuant / 离线预量化</b>：前者把激活尖峰搬到权重侧将最差误差降 3×；后者落盘 <code>10.83 GB</code> 成品权重，冷启动峰值内存从 <code>51.7</code> 降至 <code>17.1 GB</code>。
+            </div>
+            <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;">
+              <b>13 张静态图 / 27 处隐性同步</b>：1 VAE + 4 Qwen/Prep + 4 步首调制 + 4 DiT 主图；清零视觉层 24 处 <code>.tolist()</code> 与 3 处布尔掩码 CPU 急刹车。
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Chart Tooltip -->
   <div id="chart-tooltip" role="tooltip"></div>
 
@@ -1088,10 +1329,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261228v3"></script>
-  <script src="js/engine.js?v=20261228v3"></script>
-  <script src="js/charts.js?v=20261228v3"></script>
-  <script src="js/app.js?v=20261228v3"></script>
+  <script src="js/data.js?v=20261230v6"></script>
+  <script src="js/engine.js?v=20261230v6"></script>
+  <script src="js/charts.js?v=20261230v6"></script>
+  <script src="js/app.js?v=20261230v6"></script>
 </body>
 </html>
 

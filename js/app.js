@@ -661,7 +661,7 @@
           ${best && best.memPeakGB ? '<span class="src-pill src-measured">含实测对照</span>' : simPill}
         </div>
         <span class="kpi-value" style="color:${memColor}">${best && best.memPeakGB ? fmt(best.memPeakGB, 2) : fmt(an.totals.totalMemReqGB, 1)} / ${fmt(an.hw.usableMemGB, 0)} GB</span>
-        <span class="kpi-sub">${best && best.memPeakGB ? `实测峰 ${fmt(best.memPeakGB, 2)} GB · 模型推算需求 ${fmt(an.totals.totalMemReqGB, 1)} GB` : `模型权重 ${fmt(an.totals.weightGB, 2)} GB + 运行时/系统预留`}</span>
+        <span class="kpi-sub">${best && best.memPeakGB ? `实测${best.rssOfflineGB ? `核心显存 ${fmt(best.memPeakGB, 2)} GB · 离线 RSS ${fmt(best.rssOfflineGB, 2)} GB` : `峰 ${fmt(best.memPeakGB, 2)} GB`} · 理论推算 ${fmt(an.totals.totalMemReqGB, 1)} GB` : `模型权重 ${fmt(an.totals.weightGB, 2)} GB + 运行时/系统预留`}</span>
       </div>
       <div class="kpi-card">
         <div class="kpi-top">
@@ -1329,7 +1329,7 @@
       { key: 'fps', label: 'FPS', num: true },
       { key: 'cosineMean', label: '余弦均值', num: true },
       { key: 'sizeGB', label: '体积 (GB)', num: true },
-      { key: 'memPeakGB', label: '峰值内存 (GB)', num: true },
+      { key: 'memPeakGB', label: '核心显存 / 内存 (GB)', num: true },
       { key: 'gpuUtil', label: 'GPU%', num: true },
       { key: 'cpuCoresUsed', label: 'CPU 占核', num: true },
       { key: 'powerW', label: '功耗 (W)', num: true },
@@ -1366,7 +1366,7 @@
               <td class="num"><span class="badge ${statusCls}">${r.fps != null ? fmt(r.fps, 2) : (r.estFpsRange || '待测')}</span></td>
               <td class="num">${r.cosineMean != null ? r.cosineMean.toFixed(5) : '—'}</td>
               <td class="num">${r.sizeGB != null ? fmt(r.sizeGB, 2) : '—'}</td>
-              <td class="num" title="${esc(r.memNote || '')}">${r.memPeakGB != null ? fmt(r.memPeakGB, 2) : '—'}</td>
+              <td class="num" title="${esc(r.memNote || '')}">${r.memPeakGB != null ? fmt(r.memPeakGB, 2) : '—'}${r.rssOfflineGB != null ? `<div style="font-size:0.68rem;color:var(--color-pass);">离线RSS ${fmt(r.rssOfflineGB, 2)}G</div>` : ''}</td>
               <td class="num">${r.gpuUtil != null ? fmt(r.gpuUtil, 1) + '%' : '—'}</td>
               <td class="num" title="${esc(r.cpuNote || '')}">${r.cpuCoresUsed != null ? fmt(r.cpuCoresUsed, 2) + '核' : '—'}</td>
               <td class="num">${r.powerW != null ? fmt(r.powerW, 1) : '—'}</td>
@@ -1551,6 +1551,54 @@
               </tr>`).join('')}
             </tbody>`;
         }
+        const fvaTbl = $('table-flux3-vpred-ablation');
+        const fvaBar = $('flux3-vpred-filter');
+        if (fvaTbl && DATA.flux3VpredAblation) {
+          if (!state.vpredSuite) state.vpredSuite = 'all';
+          const renderVpredTable = () => {
+            const rows = state.vpredSuite === 'all'
+              ? DATA.flux3VpredAblation
+              : DATA.flux3VpredAblation.filter(r => r.suite === state.vpredSuite);
+            fvaTbl.innerHTML = `
+              <thead><tr>
+                <th>引擎档位 / 未来帧</th><th class="num">Token</th><th class="num">端到端 p50 / p99</th><th class="num">FPS</th>
+                <th class="num">上游固定 / DiT</th><th class="num">算量 / 权重访存</th><th class="num">全帧 / DiT 实测算力</th>
+                <th class="num">整机 / GPU 功耗 (J/帧)</th><th class="num">GT 双臂 / 夹爪</th><th class="num">最差单关节 / 余弦</th><th>Roofline 瓶颈定性</th>
+              </tr></thead>
+              <tbody>${rows.map(r => {
+                const rc = r.regimeTone === 'info' ? 'badge-info' : (r.regimeTone === 'warn' ? 'badge-warn' : 'badge-fail');
+                const upPct = ((r.upMs / r.e2e) * 100).toFixed(0);
+                const hl = r.frames === 0 ? 'background:rgba(5,150,105,0.06);' : (r.frames === 8 ? 'background:var(--accent-soft);' : '');
+                const subTag = r.dbcache ? '全 4-bit + 第3步跳26层' : '全 4-bit · 不跳层';
+                return `
+                <tr style="${hl}">
+                  <td><div><b>${esc(r.suiteLabel)}</b> · <span class="mono"><b>${r.frames} 帧</b></span></div><div style="font-size:0.69rem;color:var(--text-muted);">${subTag}</div></td>
+                  <td class="num mono">${r.tok.toLocaleString()}</td>
+                  <td class="num mono"><b>${fmt(r.e2e, 1)}</b> / ${fmt(r.p99, 1)} ms</td>
+                  <td class="num mono ${r.fps >= 5 ? 'cell-good' : ''}"><b>${fmt(r.fps, 2)}</b></td>
+                  <td class="num mono">${fmt(r.upMs, 1)} (${upPct}%) / ${fmt(r.ditMs, 1)}</td>
+                  <td class="num mono">${fmt(r.flopsT, 2)}T / <b>${fmt(r.wtGB, 2)} GB</b></td>
+                  <td class="num mono">${fmt(r.achT, 1)}T / ${fmt(r.achDitT, 1)}T</td>
+                  <td class="num mono">${fmt(r.powerW, 1)}W / ${fmt(r.gpuW, 1)}W (${fmt(r.jpf, 1)}J)</td>
+                  <td class="num mono ${r.gtDeg > 2.5 ? 'cell-over' : 'cell-good'}"><b>${fmt(r.gtDeg, 2)}°</b> / ${r.gtGrip.toFixed(4)}</td>
+                  <td class="num mono ${r.vbMaxDeg > 15 ? 'cell-over' : 'cell-good'}">${fmt(r.vbMaxDeg, 2)}° / ${r.cosMean.toFixed(5)}</td>
+                  <td class="wrap-cell" style="font-size:0.74rem;"><span class="badge ${rc}" style="font-size:0.68rem;margin-right:4px;">${esc(r.regime)}</span><span style="color:var(--text-secondary);">${esc(r.regimeDetail)}</span></td>
+                </tr>`;
+              }).join('')}
+              </tbody>`;
+          };
+          if (fvaBar && !fvaBar.dataset.bound) {
+            fvaBar.dataset.bound = '1';
+            fvaBar.querySelectorAll('[data-vpred-suite]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                state.vpredSuite = btn.dataset.vpredSuite;
+                fvaBar.querySelectorAll('[data-vpred-suite]').forEach(b => b.classList.toggle('active', b === btn));
+                renderVpredTable();
+              });
+            });
+          }
+          renderVpredTable();
+        }
         const fgTbl = $('table-flux3-guide');
         if (fgTbl) {
           fgTbl.innerHTML = `
@@ -1640,8 +1688,8 @@
       $('spotlight-left-desc').textContent = 'Eager 逐元素 (1,597→14.5ms, −99.1%) + 拷贝 (311→5.9ms, −98.1%) + TE 量化税 (127→5.6/40.6ms) + NA2D (34→15.5ms) 全面击破';
       window.VLACharts.renderFluxPerfettoCompareChart($('chart-spotlight-left'), DATA.flux3PerfettoProfiles);
 
-      $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 砍视频帧（8→0 帧）';
-      $('spotlight-right-desc').textContent = '绿/紫线保 8 帧减步数：2步 594–672 ms (1.5–1.7 FPS / JPEG 0.06 rad)、1步 363–398 ms (2.5–2.75 FPS / JPEG 0.05 rad)；红线不重训截断视频帧误差升至 6.86°，证实 5 FPS 需算法重训纯动作';
+      $('spotlight-right-title').textContent = '算法-硬件协同消融：减步数（保 8 帧）vs 同引擎 v4 砍视频帧（8→0 帧）';
+      $('spotlight-right-desc').textContent = '绿/紫线保 8 帧减步数（GT 始终 ≤1.8°）；红/橙线为同引擎 v4 实测 8→4→2→1→0 帧（0 帧达 170–186 ms / 5.4–5.9 FPS，但不重训 4 帧最差单关节即歪 33.6°、0 帧误差升至 6.87°，证实 5–6 FPS 必须算法重训纯动作）';
       window.VLACharts.renderFluxAblationTradeoffChart($('chart-spotlight-right'), DATA.flux3Ablations);
     } else {
       $('spotlight-left-title').textContent = 'TRT 10.16 #5012 NVFP4 掉精度排查与 gateup_proj 满血修复';
@@ -1737,7 +1785,7 @@
               <td class="num"><b>${fmt(s.fps, 2)}</b></td>
               <td class="num">${fmt(s.weightGB, 2)} GB</td>
               <td class="num">${fmt(s.gpuVramGB, 2)} GB</td>
-              <td class="num" title="${esc(s.rssNote || '')}">${fmt(s.rssGB, 2)} <span style="color:var(--text-muted)">(${fmt(s.hwmGB, 1)})</span>${(s.idx === 9 || s.idx === 12) ? ' <span style="font-size:0.68rem;color:var(--color-pass);font-weight:700;">离线</span>' : ''}</td>
+              <td class="num" title="${esc(s.rssNote || '')}">${fmt(s.rssGB, 2)} <span style="color:var(--text-muted)">(${fmt(s.hwmGB, 1)})</span>${(s.idx === 9 || s.idx === 12) ? ' <span style="font-size:0.68rem;color:var(--color-pass);font-weight:700;">离线</span>' : ' <span style="font-size:0.67rem;color:var(--text-muted);">在线</span>'}</td>
               <td class="num">${fmt(s.cpuAvgPct, 1)}%</td>
               <td class="num ${s.cpuMaxCorePct > 50 ? 'cell-over' : (s.cpuMaxCorePct > 10 ? 'cell-warn' : 'cell-good')}"><b>${fmt(s.cpuMaxCorePct, 1)}%</b></td>
               <td class="num">${fmt(s.gpuUtil, 1)}%</td>
@@ -2474,6 +2522,34 @@
     $('btn-close-modal').addEventListener('click', closeModal);
     $('btn-cancel-add').addEventListener('click', closeModal);
     $('modal-add').addEventListener('click', e => { if (e.target === $('modal-add')) closeModal(); });
+
+    // Glossary modal open / close + smart model tab auto-select
+    const modalGlossary = $('modal-glossary');
+    const closeGlossary = () => modalGlossary && modalGlossary.classList.add('hidden');
+    const switchGlossaryTab = (tabKey) => {
+      if (!modalGlossary) return;
+      modalGlossary.querySelectorAll('[data-glossary-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.glossaryTab === tabKey);
+      });
+      modalGlossary.querySelectorAll('[data-glossary-pane]').forEach(p => {
+        p.classList.toggle('hidden', p.dataset.glossaryPane !== tabKey);
+      });
+    };
+    if ($('btn-open-glossary') && modalGlossary) {
+      modalGlossary.querySelectorAll('[data-glossary-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchGlossaryTab(btn.dataset.glossaryTab));
+      });
+      $('btn-open-glossary').addEventListener('click', () => {
+        const autoTab = state.modelId === 'flux3_action'
+          ? 'flux3'
+          : (state.modelId === 'lingbot_vla_v2' ? 'lingbot' : (state.modelId && state.modelId.startsWith('pi05') ? 'pi05' : 'common'));
+        switchGlossaryTab(autoTab);
+        modalGlossary.classList.remove('hidden');
+      });
+      $('btn-close-glossary').addEventListener('click', closeGlossary);
+      modalGlossary.addEventListener('click', e => { if (e.target === modalGlossary) closeGlossary(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeGlossary(); closeModal(); } });
+    }
 
     document.querySelectorAll('[data-modal-pane]').forEach(btn => {
       btn.addEventListener('click', () => {
