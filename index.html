@@ -359,7 +359,7 @@
             </div>
             <div class="guide-item">
               <b>③ 怎么区分实测与外推（§2·§5·§6）</b>
-              标 <span class="src-pill src-measured">实测反推</span> 表示用该芯片真机数据标定过（同模型中位误差 ~10%）；标 <span class="src-pill src-prior">先验外推</span>（如香橙派 20T）表示还没跑出阶段数据，只是按经验估算量级。
+              标 <span class="src-pill src-measured">实测反推</span> 表示用该芯片真机数据标定过（含 Thor / Orin / 3090 / 香橙派 20T）；标 <span class="src-pill src-prior">先验外推</span>（如未借测国产芯片）表示还没跑出阶段数据，只是按经验估算量级。
             </div>
           </div>
         </div>
@@ -414,7 +414,7 @@
           <div class="spec-assume">
             <b>建模假设与边界</b>：峰值算力取稠密口径（不吃稀疏水分）；batch = 1；阶段串行无重叠；
             MoE 门控 / Attention / RoPE / Norm 等非 GEMM 开销没有单列，被吸收进 η<sub>b</sub>（因此 LingBot 的预测误差大于 π0.5，见 §5）；
-            没有实测分阶段数据的芯片（如香橙派 20T）只能用先验效率，结果为<b>外推而非预测</b>。
+            没有实测分阶段数据的未借测芯片只能用先验效率，结果为<b>外推而非预测</b>（手头 Thor / Orin / 3090 / 4090 / 香橙派 20T 均已真机标定）。
           </div>
         </div>
 
@@ -1064,7 +1064,7 @@
       </div>
 
       <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button type="button" class="pill-tab active" data-modal-pane="form">手动录入单条实测 (如香橙派补测)</button>
+        <button type="button" class="pill-tab active" data-modal-pane="form">手动录入单条实测 (如新借测板卡)</button>
         <button type="button" class="pill-tab" data-modal-pane="import">导入 JSON 文件</button>
       </div>
 
@@ -1176,7 +1176,7 @@
           </div>
           <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
             <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">Cost Model / η 系数 / LOO 留一法</div>
-            真机跑不满纸面峰值，<code>η<sub>c</sub> / η<sub>b</sub></code> 是由实测反推的算力/带宽达成率；<b>LOO（Leave-One-Out）</b>把每条记录剔除出训练集再预测，用来验证公式没过拟合。带「先验外推」标签的芯片（如香橙派 20T）尚未实测。
+            真机跑不满纸面峰值，<code>η<sub>c</sub> / η<sub>b</sub></code> 是由实测反推的算力/带宽达成率；<b>LOO（Leave-One-Out）</b>把每条记录剔除出训练集再预测，用来验证公式没过拟合。带「先验外推」标签的芯片（如未借测板卡）尚未实测。
           </div>
           <div style="background:var(--bg-subtle);border:1px solid var(--border-subtle);border-radius:8px;padding:10px 12px;">
             <div style="font-weight:700;color:var(--text-primary);margin-bottom:4px;">VRAM / RSS / HWM（内存三口径）</div>
@@ -1329,10 +1329,10 @@
     <span class="mono" id="footer-meta">1 MAC = 2 FLOPs | 默认达标线 ≥ 4.0 FPS (≤ 250 ms)</span>
   </footer>
 
-  <script src="js/data.js?v=20261230v6"></script>
-  <script src="js/engine.js?v=20261230v6"></script>
-  <script src="js/charts.js?v=20261230v6"></script>
-  <script src="js/app.js?v=20261230v6"></script>
+  <script src="js/data.js?v=20261230v7"></script>
+  <script src="js/engine.js?v=20261230v7"></script>
+  <script src="js/charts.js?v=20261230v7"></script>
+  <script src="js/app.js?v=20261230v7"></script>
 </body>
 </html>
 

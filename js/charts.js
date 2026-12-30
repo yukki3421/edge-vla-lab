@@ -180,7 +180,7 @@
       ...(measuredPoints || []).map(p => (p.ai || 0) * 1.4)
     );
     const minX = 1, maxX = maxDataAI > 4000 ? 12000 : 4000;
-    const minY = 0.2, maxY = 1500;
+    const minY = 0.05, maxY = 1500;
 
     const sx = v => m.l + (Math.log10(Math.max(minX, Math.min(maxX, v))) - Math.log10(minX)) / (Math.log10(maxX) - Math.log10(minX)) * pw;
     const sy = v => m.t + ph - (Math.log10(Math.max(minY, Math.min(maxY, v))) - Math.log10(minY)) / (Math.log10(maxY) - Math.log10(minY)) * ph;
@@ -202,7 +202,7 @@
       }
     });
 
-    const yTicks = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+    const yTicks = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
     const yMajors = new Set([1, 10, 100, 1000]);
     yTicks.forEach(t => {
       const y = sy(t);

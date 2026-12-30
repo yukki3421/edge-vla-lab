@@ -663,7 +663,7 @@
           <ul class="clean">
             <li><strong>64 GB 统一内存</strong>可让 12.7B FLUX3 全权重留在 GPU 显存免来回卸载；<strong>50–80 W</strong> 功耗下，LingBot 与 FLUX3 (4步) 推理快于 RTX 3090，π0.5 双臂与 LingBot 快于云端 A800。</li>
             <li><strong>Orin NX 16G</strong> 即使做成零 PyTorch 4 段 TRT INT8 仍仅 <code>0.86–0.95 FPS</code>（实测淘汰）。</li>
-            <li><strong>香橙派 20T</strong> 算力/带宽低于 Orin，建模淘汰不投入移植。</li>
+            <li><strong>香橙派 20T (昇腾 310B1)</strong> 实测基线 <code>8.39 s (0.12 FPS)</code>，经 8 项 CANN 优化压至 <code>6.80 s</code> 零翻转 / <code>2.68 s (0.37 FPS)</code> 触顶硅片极限（<code>mte2=99.9%</code> 搬运堵死，实测 2.73T INT8），实测淘汰。</li>
           </ul>
         </div>
 
@@ -809,15 +809,15 @@
               <tr class="hl-red">
                 <td style="white-space:nowrap;"><strong>OrangePi 20T</strong></td>
                 <td>端侧</td>
-                <td style="white-space:nowrap;">昇腾 310B1 (1 AI Core)</td>
+                <td style="white-space:nowrap;">昇腾 310B1 (1 AI Core, 1224MHz)</td>
                 <td style="white-space:nowrap;">4核 Arm</td>
                 <td class="mono">24G LPDDR4X</td>
-                <td class="mono">~51.2 GB/s</td>
-                <td class="mono">10T (无BF16)</td>
-                <td class="mono">无FP8 / 20T</td>
+                <td class="mono">~51.2 / <strong>8.3 GB/s</strong></td>
+                <td class="mono">10T (实 1.4T)</td>
+                <td class="mono">无FP8 / 20T (实 2.7T)</td>
                 <td class="mono">不支持</td>
                 <td class="mono">15–20 W</td>
-                <td><span class="badge b-amber">建模淘汰</span></td>
+                <td><span class="badge b-red">实测淘汰</span></td>
               </tr>
               <tr class="hl-blue">
                 <td style="white-space:nowrap;"><strong>RTX 3090 (24G)</strong></td>

@@ -236,28 +236,28 @@
     }
     const runsAll = DATA.runs.filter(r => r.modelId === state.modelId);
     const runs = runsAll.filter(matchesCoreFilter);
-    const cnt = {
-      '4': runs.filter(r => !r.archAblation && getRunSteps(r) === 4).length,
-      '2': runs.filter(r => !r.archAblation && getRunSteps(r) === 2).length,
-      '1': runs.filter(r => !r.archAblation && getRunSteps(r) === 1).length,
-      arch_ablation: runs.filter(r => !!r.archAblation).length,
-      all: runs.length
-    };
+    const mSpec = DATA.models.find(m => m.id === state.modelId);
+    const defSteps = (mSpec && mSpec.defaultDenoiseSteps) || 10;
+    const stepVals = Array.from(new Set(runs.filter(r => !r.archAblation).map(r => getRunSteps(r))))
+      .filter(n => Number.isFinite(n))
+      .sort((a, b) => b - a);
+    const archCnt = runs.filter(r => !!r.archAblation).length;
     const histCnt = runsAll.filter(r => !!r.isHistory).length;
-    const items = [
-      { key: '4', label: '4 步 (默认)', n: cnt['4'] },
-      { key: '2', label: '2 步', n: cnt['2'] },
-      { key: '1', label: '1 步', n: cnt['1'] },
-      { key: 'arch_ablation', label: '减视频帧消融', n: cnt.arch_ablation },
-      { key: 'all', label: '全部', n: cnt.all }
-    ].filter(x => x.n > 0);
+    const items = stepVals.map(s => ({
+      key: String(s),
+      label: s === defSteps ? `${s} 步 (默认)` : `${s} 步`,
+      n: runs.filter(r => !r.archAblation && getRunSteps(r) === s).length
+    }));
+    if (archCnt > 0) items.push({ key: 'arch_ablation', label: '减视频帧消融', n: archCnt });
+    items.push({ key: 'all', label: '全部', n: runs.length });
+    const filteredItems = items.filter(x => x.n > 0);
 
     const coreToggle = histCnt > 0
       ? `<span class="stage-filter-sep"></span><button type="button" class="step-pill ${state.fltCoreOnly ? 'active' : ''}" id="btn-toggle-core-only" title="隐藏旧 v1/v2 与优化中间步骤，仅展示核心对比结论">${state.fltCoreOnly ? '仅看核心方案' : '已含历史过程 (+' + histCnt + ')'}</button>`
       : '';
 
     bar.classList.remove('hidden');
-    bar.innerHTML = `<span class="step-filter-label">去噪步数拆分：</span>` + items.map(it =>
+    bar.innerHTML = `<span class="step-filter-label">去噪步数拆分：</span>` + filteredItems.map(it =>
       `<button type="button" class="step-pill ${state.fltSteps === it.key ? 'active' : ''}" data-step-val="${it.key}">${esc(it.label)} <span class="step-cnt">(${it.n})</span></button>`
     ).join('') + coreToggle;
     bar.querySelectorAll('[data-step-val]').forEach(btn => {
@@ -496,7 +496,7 @@
     pi05_libero: {
       title: 'π0.5 · LIBERO (h=10) 一页结论',
       badge: 'Thor T4000 达标 3.9×',
-      body: '<b>Thor T4000</b> 全面过 4 FPS 红线：<code>gateup NVFP4</code> 实测 <b>63.5 ms (15.74 FPS / 57.5W / 4.04 GB)</b> 全能最优，<code>纯 FP8</code> (<b>75.8 ms / 13.2 FPS / Cos 0.9996</b>) 最稳备选；<b>RTX 3090</b> (57.7 ms / 282W) 作台下对照；<b>Orin NX 16G</b> 实测仅 <b>0.95 FPS</b>（慢 Thor 10.5×）已淘汰；<b>香橙派 20T</b> 算力/带宽弱于 Orin，不建议投入整模移植。'
+      body: '<b>Thor T4000</b> 全面过 4 FPS 红线：<code>gateup NVFP4</code> 实测 <b>63.5 ms (15.74 FPS / 57.5W / 4.04 GB)</b> 全能最优，<code>纯 FP8</code> (<b>75.8 ms / 13.2 FPS / Cos 0.9996</b>) 最稳备选；<b>RTX 3090</b> (57.7 ms / 282W) 作台下对照；<b>Orin NX 16G</b> 实测仅 <b>0.95 FPS</b>（慢 Thor 10.5×）已淘汰；<b>香橙派 20T (昇腾 310B1)</b> 全链路实测基线 <b>8.39 s (0.12 FPS)</b>，经两轮 8 项 CANN 深度优化压至 <b>6.80 s 零翻转 (Cos 0.9983)</b> / <b>V2 剪枝 2.68 s (0.37 FPS, AI_CORE 72–81%)</b>，PMU 实锤 <code>mte2=99.9%</code> 访存堵死（有效 2.73T INT8 / 8.29 GB/s），纯矩阵硬底即达 1.79 s，实测淘汰。'
     },
     pi05_bimanual: {
       title: 'π0.5 · 双臂操作任务 A (h=50) 一页结论',
@@ -848,7 +848,7 @@
     if (exceeds.length) {
       out.push(`<div class="finding-item tone-info"><b>η &gt; 1 的记录 ${exceeds.length} 条</b>：实测吞吐超过所用的标称稠密峰值，说明标称口径需复核（例：RTX 3090 的 FP16 71T 为 FP32 累加口径，TRT FP16 引擎按 FP16 累加可达 142T；INT8 稠密 284 TOPS，不是 142）。</div>`);
     }
-    out.push(`<div class="finding-item tone-info"><b>外推说明</b>：香橙派 AIpro 20T 暂无实测阶段数据，其预测使用先验 η，仅用于量级判断，补测后在「新增实测」里录入分阶段数据即可自动标定。</div>`);
+    out.push(`<div class="finding-item tone-info"><b>昇腾 310B1 实测标定说明</b>：香橙派 AIpro 20T 已补齐 CANN 9.0 分阶段实测进入标定池（<code>mte2_ratio=99.9%</code> 致 <code>mac_ratio</code> 仅 13.3%，有效算力 2.73T INT8 / 8.29 GB/s）；未实测芯片（如地瓜 S600 等）使用先验 η 外推。</div>`);
     $('validation-findings').innerHTML = out.join('');
 
     window.VLACharts.renderParityChart($('chart-parity'), v.rows);
@@ -1754,7 +1754,7 @@
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">${state.modelId === 'flux3_action' ? '24G 独显 vs 64G Thor 显存红线' : 'Orin NX 16G / 香橙派 20T CPU 状态'}</span><span class="src-pill src-measured">真机实测</span></div>
         <span class="kpi-value" style="color:${state.modelId === 'flux3_action' ? 'var(--color-pass)' : 'var(--color-warn)'}">${state.modelId === 'flux3_action' ? 'Thor 零 Offload' : 'Orin 最忙核 82.9%'}</span>
-        <span class="kpi-sub">${state.modelId === 'flux3_action' ? '25.4 GB 权重在 24G 3090/4090 必卸载，Orin 16G 直接 OOM；Thor 64G 全常驻仍剩 &gt;30 GB，但满载功耗达 72–79W' : 'Orin NX 4 块 INT8 隔离进程占 0.83 核（峰 91%，无 CUDA Graph）；香橙派仅 3 Ctrl + 1 AI 核，尚未实测'}</span>
+        <span class="kpi-sub">${state.modelId === 'flux3_action' ? '25.4 GB 权重在 24G 3090/4090 必卸载，Orin 16G 直接 OOM；Thor 64G 全常驻仍剩 &gt;30 GB，但满载功耗达 72–79W' : 'Orin NX 4 块 INT8 隔离进程占 0.83 核（最忙核 82.9%，无 Graph）；香橙派 CANN .om 离线整图仅占 0.05–0.08 核（最忙核 4.3%–7.2%），瓶颈 100% 在 NPU 访存'}</span>
       </div>
     `;
 
@@ -1960,10 +1960,10 @@
         <tr>
           <td><b>香橙派 AIpro 20T</b></td>
           <td>4 核 Arm (3 Ctrl + 1 AI CPU)</td>
-          <td>待修 CANN 后实测</td>
-          <td class="mono">仅 3 Ctrl 核跑系统</td>
-          <td class="mono">—</td>
-          <td class="wrap-cell">根盘余量吃紧且 CANN 8.0/9.0 混装；3 核控制 CPU 紧缺，建议聚焦 2D 质检/轻量任务</td>
+          <td>/proc/self/task + npu-smi 250ms 稳态</td>
+          <td class="mono">0.05–0.08 核 (1.3%–2.1%)；最忙单核均值 4.3%–7.2%</td>
+          <td class="mono" style="color:var(--color-pass);font-weight:700;">CANN .om 离线硬件整图 (低 CPU 调度)</td>
+          <td class="wrap-cell">纯进程 CPU 极低且净内存仅 3.53–4.63 GB，但 NPU 实测 mte2_ratio=99.9% 搬运堵死（仅 0.12–0.37 FPS）；适合 2D 质检 / YOLO / 小脑节点</td>
         </tr>
         <tr>
           <td><b>RTX 3090 (24G)</b></td>

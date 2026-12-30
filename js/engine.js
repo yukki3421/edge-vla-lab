@@ -183,7 +183,7 @@
 
   function implClass(run) {
     const e = run.engine || '';
-    if (e.indexOf('TensorRT') >= 0 || e.indexOf('TRT') >= 0) return 'trt';
+    if (e.indexOf('TensorRT') >= 0 || e.indexOf('TRT') >= 0 || e.indexOf('CANN') >= 0) return 'trt';
     if (e.indexOf('Triton') >= 0 || e.indexOf('TE') >= 0) return 'fused';
     return run.cudaGraph ? 'ptg' : 'pte';
   }
