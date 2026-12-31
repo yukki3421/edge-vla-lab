@@ -89,7 +89,7 @@
     let base = window.VLA_DEFAULT_DATA ? JSON.parse(JSON.stringify(window.VLA_DEFAULT_DATA)) : null;
     if (window.location.protocol.startsWith('http')) {
       try {
-        const res = await fetch('./data/benchmarks.json?v=20261230v8', { cache: 'no-cache' });
+        const res = await fetch('./data/benchmarks.json?v=20261231a', { cache: 'no-cache' });
         if (res.ok) base = await res.json();
       } catch (e) {
         // Fallback silently to embedded window.VLA_DEFAULT_DATA
@@ -1027,7 +1027,7 @@
       const hwList = HANDSON_IDS.map(id => DATA.hardware.find(h => h.id === id)).filter(Boolean);
       const base = Object.assign({}, state, { rosReserveGB: state.rosReserveGB });
       const steps = Array.from({ length: 20 }, (_, i) => i + 1);
-      const colors = { thor_t4000: '#059669', agx_orin_64g: '#0d9488', orin_nx_16g: '#dc2626', orangepi_aipro_20t: '#d97706', rtx_3090: '#2563eb' };
+      const colors = { thor_t4000: '#059669', agx_orin_64g: '#db2777', orin_nx_16g: '#dc2626', orangepi_aipro_20t: '#d97706', rtx_3090: '#2563eb' };
       const stepSeries = hwList.map(hw => {
         const st2 = nativeState(hw, base);
         const probe = window.VLAEngine.computeAnalysis(DATA, st2);
@@ -1263,7 +1263,7 @@
     const hwColorMap = {
       thor_t4000: '#059669',
       thor_t5000: '#0891b2',
-      agx_orin_64g: '#0d9488',
+      agx_orin_64g: '#db2777',
       rtx_4090: '#4f46e5',
       rtx_3090: '#2563eb',
       orin_nx_16g: '#dc2626',

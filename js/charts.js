@@ -114,7 +114,7 @@
       thor_t5000: '#0891b2',
       rtx_3090: '#2563eb',
       rtx_4090: '#4f46e5',
-      agx_orin_64g: '#0d9488',
+      agx_orin_64g: '#db2777',
       orin_nx_16g: '#dc2626',
       orangepi_aipro_20t: '#d97706',
       a800_80g: '#7c3aed',
@@ -257,7 +257,8 @@
 
       const sw = chip.isSelected ? 3.2 : 1.9;
       const op = chip.isSelected ? 1.0 : 0.74;
-      const tip = `<b>${esc(chip.fullName)}</b><br/>精度: ${esc(chip.precLabel)} (${chip.native ? '原生' : '回退'})<br/>稠密峰值: <b>${fmt(peak, 1)} TFLOPS</b><br/>带宽: <b>${fmt(bw, 1)} GB/s</b> (${chip.bwIsMeasured ? '实测' : '理论'})<br/>Roofline 拐点: <b>${fmt(ridge, 0)} FLOPs/B</b>`;
+      const precTxt = chip.native ? chip.precLabel : 'FP16回退';
+      const tip = `<b>${esc(chip.fullName)}</b><br/>精度: ${esc(precTxt)} (${chip.native ? '原生支持' : '不支持原生 ' + esc(chip.precLabel) + '，算力已回退 FP16'})<br/>稠密峰值: <b>${fmt(peak, 1)} TFLOPS</b><br/>带宽: <b>${fmt(bw, 1)} GB/s</b> (${chip.bwIsMeasured ? '实测' : '理论'})<br/>Roofline 拐点: <b>${fmt(ridge, 0)} FLOPs/B</b>`;
 
       svg += `<path d="${pathD}" fill="none" stroke="${chip.color}" stroke-width="${sw}" opacity="${op}" stroke-linecap="round" stroke-linejoin="round" data-tip="${esc(tip)}" style="cursor:pointer" />`;
       if (ridge >= minX && ridge <= maxX) {
@@ -301,18 +302,24 @@
     chips.forEach(chip => {
       svg += `<line x1="${lx}" y1="${ly - 3}" x2="${lx + 16}" y2="${ly - 3}" stroke="${chip.color}" stroke-width="${chip.isSelected ? 3.2 : 2}" />`;
       svg += `<text x="${lx + 22}" y="${ly}" font-size="10.5" font-weight="${chip.isSelected ? 700 : 500}" fill="var(--chart-text)">${esc(chip.name)}</text>`;
-      svg += `<text x="${lx + 22}" y="${ly + 12}" font-size="9.2" fill="var(--chart-muted)" class="mono">${fmt(chip.peakTflops, 0)}T ${chip.precLabel} / ${fmt(chip.bwGBs, 0)}G/s</text>`;
+      const precTxt = chip.native ? chip.precLabel : 'FP16回退';
+      svg += `<text x="${lx + 22}" y="${ly + 12}" font-size="9.2" fill="var(--chart-muted)" class="mono">${fmt(chip.peakTflops, 0)}T ${precTxt} / ${fmt(chip.bwGBs, 0)}G/s</text>`;
       ly += 30;
     });
 
     ly += 8;
     svg += `<text x="${lx}" y="${ly}" font-size="10.5" font-weight="700" fill="var(--chart-muted)">图例标记</text>`;
-    ly += 16;
-    svg += `<circle cx="${lx + 7}" cy="${ly - 4}" r="4.5" fill="#7c3aed" stroke="var(--chart-bg)" stroke-width="1.5" />`;
-    svg += `<text x="${lx + 20}" y="${ly}" font-size="10" fill="var(--chart-text)">当前模型三段仿真点</text>`;
-    ly += 18;
-    svg += `<polygon points="${lx + 7},${ly - 9} ${lx + 12},${ly - 4} ${lx + 7},${ly + 1} ${lx + 2},${ly - 4}" fill="#059669" stroke="var(--chart-bg)" stroke-width="1.2" />`;
-    svg += `<text x="${lx + 20}" y="${ly}" font-size="10" fill="var(--chart-text)">真机实测整网落点</text>`;
+    ly += 15;
+    svg += `<text x="${lx}" y="${ly}" font-size="9.5" font-weight="600" fill="var(--chart-muted)">● 三段仿真点 (${esc(analysis.hw.shortName)})</text>`;
+    ly += 15;
+    modList.forEach(item => {
+      svg += `<circle cx="${lx + 6}" cy="${ly - 3.5}" r="4" fill="${item.color}" stroke="var(--chart-bg)" stroke-width="1.3" />`;
+      svg += `<text x="${lx + 16}" y="${ly}" font-size="9.5" fill="var(--chart-text)">${esc(item.tag)} (AI=${fmt(item.mod.ai, 0)})</text>`;
+      ly += 15;
+    });
+    ly += 4;
+    svg += `<polygon points="${lx + 6},${ly - 8} ${lx + 11},${ly - 3.5} ${lx + 6},${ly + 1} ${lx + 1},${ly - 3.5}" fill="none" stroke="var(--chart-text)" stroke-width="1.6" />`;
+    svg += `<text x="${lx + 16}" y="${ly}" font-size="9.5" font-weight="600" fill="var(--chart-text)">真机实测落点 (色同芯片)</text>`;
 
     svg += `</svg>`;
     container.innerHTML = svg;

@@ -561,6 +561,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* SVG Charts */
 .chart-wrap { width: 100%; overflow-x: auto; }
 .lab-svg { width: 100%; height: auto; display: block; }
+#chart-roofline .lab-svg { max-width: 920px; margin: 0 auto; }
+#chart-cost-stack .lab-svg,
+#chart-stages .lab-svg,
+#chart-steps12 .lab-svg,
+#chart-flux-opt .lab-svg { max-width: 1080px; margin: 0 auto; }
 .lab-svg text { user-select: none; }
 .chart-empty {
   padding: 36px 16px;

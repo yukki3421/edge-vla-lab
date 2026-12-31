@@ -93,7 +93,7 @@ window.VLA_DEFAULT_DATA = {
       "softwareStack": "JetPack 6.2.1 (R36.4.4) / CUDA 12.6 / TRT 10.3.0 / PyTorch 2.8",
       "verdict": "pass",
       "verdictText": "实测达标 (5.85 FPS)",
-      "color": "#0d9488"
+      "color": "#db2777"
     },
     {
       "id": "orin_nx_16g",
